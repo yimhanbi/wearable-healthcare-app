@@ -3,9 +3,9 @@
     android:shape="oval">
     <solid android:color="#CC000000" />
     <stroke 
-        android:width="2dp" 
+        android:width="@dimen/button_stroke_width_thick" 
         android:color="@color/white_50" />
     <size 
-        android:width="64dp" 
-        android:height="64dp" />
+        android:width="@dimen/circle_button_size" 
+        android:height="@dimen/circle_button_size" />
 </shape>

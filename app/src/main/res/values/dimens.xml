@@ -122,4 +122,64 @@
     <dimen name="icon_xxlarge">80dp</dimen>
     <dimen name="icon_xxxlarge">120dp</dimen>
     
+    <!-- QR Scanner Activity -->
+    <dimen name="qr_scan_guide_margin_horizontal">32dp</dimen>
+    <dimen name="qr_scan_guide_margin_top">180dp</dimen>
+    <dimen name="qr_scan_guide_text_size">18sp</dimen>
+    <dimen name="qr_controls_margin_bottom">48dp</dimen>
+    <dimen name="qr_button_size">64dp</dimen>
+    <dimen name="qr_button_icon_size">28dp</dimen>
+    <dimen name="qr_button_icon_margin_top">-46dp</dimen>
+    <dimen name="qr_button_text_margin_top">24dp</dimen>
+    <dimen name="qr_button_text_size">12sp</dimen>
+    <dimen name="qr_button_spacing">80dp</dimen>
+    <dimen name="qr_scan_frame_size">280dp</dimen>
+    <dimen name="qr_scan_frame_old_size">250dp</dimen>
+    
+    <!-- Connection Activity -->
+    <dimen name="connection_instruction_margin_top">200dp</dimen>
+    <dimen name="connection_card_width">300dp</dimen>
+    <dimen name="connection_card_height">400dp</dimen>
+    <dimen name="connection_card_margin_top">60dp</dimen>
+    <dimen name="connection_card_corner_radius">20dp</dimen>
+    <dimen name="connection_card_elevation">8dp</dimen>
+    <dimen name="connection_countdown_text_size">20sp</dimen>
+    <dimen name="connection_main_text_size">18sp</dimen>
+    <dimen name="connection_animation_container_size">200dp</dimen>
+    <dimen name="connection_wave_large">200dp</dimen>
+    <dimen name="connection_wave_medium">150dp</dimen>
+    <dimen name="connection_wave_small">100dp</dimen>
+    <dimen name="connection_bluetooth_container_size">60dp</dimen>
+    <dimen name="connection_bluetooth_icon_size">32dp</dimen>
+    <dimen name="connection_animation_margin_top">32dp</dimen>
+    
+    <!-- Button Styles -->
+    <dimen name="button_corner_radius">15dp</dimen>
+    <dimen name="button_stroke_width">1dp</dimen>
+    <dimen name="button_stroke_width_thick">2dp</dimen>
+    <dimen name="circle_button_size">64dp</dimen>
+    <dimen name="circle_button_old_size">56.55dp</dimen>
+    <dimen name="camera_preview_corner_radius">16dp</dimen>
+    <dimen name="checkbox_corner_radius">3dp</dimen>
+    <dimen name="checkbox_icon_size">12dp</dimen>
+    
+    <!-- Auto Size Text -->
+    <dimen name="auto_text_min_size">10sp</dimen>
+    <dimen name="auto_text_min_size_12">12sp</dimen>
+    <dimen name="auto_text_max_size_18">18sp</dimen>
+    <dimen name="auto_text_max_size_22">22sp</dimen>
+    <dimen name="auto_text_max_size_25">25sp</dimen>
+    <dimen name="auto_text_max_size_28">28sp</dimen>
+    <dimen name="auto_text_max_size_32">32sp</dimen>
+    <dimen name="auto_text_step_granularity">2sp</dimen>
+    
+    <!-- Special Margins -->
+    <dimen name="margin_negative_small">-0.02dp</dimen>
+    <dimen name="margin_zero">0dp</dimen>
+    <dimen name="margin_6dp">6dp</dimen>
+    <dimen name="margin_12dp">12dp</dimen>
+    <dimen name="margin_20dp">20dp</dimen>
+    <dimen name="margin_28dp">28dp</dimen>
+    <dimen name="margin_48dp">48dp</dimen>
+    
 </resources> 
