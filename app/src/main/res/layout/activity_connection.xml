@@ -81,8 +81,8 @@
                     android:layout_width="@dimen/connection_wave_large"
                     android:layout_height="@dimen/connection_wave_large"
                     android:layout_centerInParent="true"
-                    android:background="@drawable/circle_background"
-                    android:alpha="0.2" />
+                    android:alpha="0.2"
+                    android:background="@drawable/circle_background" />
 
                 <!-- 중간 원형 웨이브 2 -->
                 <View
@@ -90,8 +90,8 @@
                     android:layout_width="@dimen/connection_wave_medium"
                     android:layout_height="@dimen/connection_wave_medium"
                     android:layout_centerInParent="true"
-                    android:background="@drawable/circle_background"
-                    android:alpha="0.4" />
+                    android:alpha="0.4"
+                    android:background="@drawable/circle_background" />
 
                 <!-- 내부 원형 웨이브 3 -->
                 <View
@@ -99,8 +99,8 @@
                     android:layout_width="@dimen/connection_wave_small"
                     android:layout_height="@dimen/connection_wave_small"
                     android:layout_centerInParent="true"
-                    android:background="@drawable/circle_background"
-                    android:alpha="0.6" />
+                    android:alpha="0.6"
+                    android:background="@drawable/circle_background" />
 
                 <!-- 중앙 블루투스 아이콘 -->
                 <LinearLayout
