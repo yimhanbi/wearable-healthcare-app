@@ -115,9 +115,6 @@ class QRScanActivity : ComponentActivity() {
         isNavigating = true
         Log.d(TAG, "QR 코드 스캔됨: $qrCode")
         
-        // Stop camera to prevent further detections
-        qrScanController.cleanup()
-        
         // QR 코드 스캔 완료 후 연결 화면으로 이동
         navigateToConnectionScreen(qrCode)
     }

@@ -112,7 +112,7 @@
                     android:layout_height="@dimen/connection_bluetooth_icon_size"
                     android:layout_centerInParent="true"
                     android:contentDescription="블루투스"
-                    android:src="@drawable/ic_bluetooth_new"
+                    android:src="@drawable/ic_bluetooth"
                     app:tint="@color/primary_blue" />
 
             </RelativeLayout>
