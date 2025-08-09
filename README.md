@@ -190,11 +190,11 @@ scanner.process(image)
 
 ## 🏥 헬스케어 통합
 
-### 삼성 헬스 SDK
+### 삼성 센서 SDK
 - PPG 센서 데이터 수집
 - 실시간 심박수 모니터링
 - 혈중산소포화도 측정
-- 스트레스 레벨 분석
+- IMU 허리 각도 측정 
 
 ### 센서 데이터 모델
 ```kotlin
@@ -208,11 +208,11 @@ data class SensorData(
 
 ## 📄 라이센스
 
-이 프로젝트는 Hexar Humancare의 소유입니다.
+이 프로젝트는 (주)헥사휴먼케어의 소유입니다.
 
 ## 👥 개발팀
 
-- **Hexar Humancare** - 산업 및 건설현장 건강 모니터링 솔루션
+- **Hexar Humancare** - 소프트웨어 개발팀 
 
 ## 📞 문의
 
