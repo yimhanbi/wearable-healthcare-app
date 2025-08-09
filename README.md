@@ -1,10 +1,10 @@
-# HexarWork Demo - QR Scanner Android App
+# HexarWork Demo - 생체 신호 모니터링 앱 
 
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat&logo=android&logoColor=white)](https://developer.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-0095D5?style=flat&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Wear OS](https://img.shields.io/badge/Wear%20OS-4285F4?style=flat&logo=wear-os&logoColor=white)](https://wearos.google.com/)
 
-산업 및 건설현장 건강 모니터링을 위한 HexarWork QR 스캐너 앱입니다.
+산업 및 건설현장 건강 모니터링을 위한 HexarWork 생체 신호 모니터링 앱입니다.
 
 ## 📱 주요 기능
 
@@ -37,7 +37,7 @@
 
 ### Wear OS Module
 - **Samsung Health SDK**: v1.4.0
-- **Sensor APIs**: PPG, Heart Rate
+- **Sensor APIs**: PPG, Heart Rate, Temperature(Ambient Temperature)
 - **Foreground Services**: 백그라운드 센서 모니터링
 
 ### 주요 라이브러리
@@ -193,7 +193,7 @@ scanner.process(image)
 ### 삼성 센서 SDK
 - PPG 센서 데이터 수집
 - 실시간 심박수 모니터링
-- 혈중산소포화도 측정
+- 체온 및 주변온도 측정 
 - IMU 허리 각도 측정 
 
 ### 센서 데이터 모델
