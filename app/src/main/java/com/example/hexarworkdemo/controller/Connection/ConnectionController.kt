@@ -63,12 +63,9 @@ class ConnectionController(
         // 실제 구현에서는 블루투스 연결 로직이 들어갑니다
         Log.d(TAG, "블루투스 연결 시도 시작")
         
-        // 시뮬레이션: 3초 후 연결 성공으로 처리
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (isConnecting) {
-                handleSuccessfulConnection()
-            }
-        }, 3000)
+        // 실제 연결은 5분 타이머가 완료될 때까지 또는 실제 연결이 성공할 때까지 대기
+        // 자동 성공 처리 제거 - 5분 타이머가 제대로 작동하도록 함
+        Log.d(TAG, "5분 타이머 동안 연결 대기 중...")
     }
     
     /**

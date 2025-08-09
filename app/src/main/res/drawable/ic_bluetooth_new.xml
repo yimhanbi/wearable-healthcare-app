@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="39dp"
+    android:height="62dp"
+    android:viewportWidth="39"
+    android:viewportHeight="62">
+    
+    <!-- Main Bluetooth shape based on SVG -->
+    <path
+        android:pathData="M18.684,2.191L36.601,17.959L18.684,30.859L36.601,41.609L18.684,59.527V30.859L1.842,41.609M18.684,30.859V2.191M18.684,30.859L1.842,17.959"
+        android:strokeColor="@color/primary_blue"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:fillType="nonZero" />
+</vector>

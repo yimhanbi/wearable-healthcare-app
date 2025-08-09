@@ -3,23 +3,26 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_dark_gray">
+    android:background="#80000000">
 
     <!-- 상단 안내 텍스트 -->
+
+    <!-- 메인 연결 카드 -->
+
     <TextView
         android:id="@+id/tv_instruction"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/connection_instruction_margin_top"
+        android:layout_marginTop="112dp"
         android:gravity="center"
         android:text="아래코드를 스캔하여 기기에 연결하세요"
         android:textColor="@color/text_gray"
         android:textSize="@dimen/text_large"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.496"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- 메인 연결 카드 -->
     <androidx.cardview.widget.CardView
         android:id="@+id/cv_connection_card"
         android:layout_width="@dimen/connection_card_width"
@@ -55,10 +58,10 @@
                 android:id="@+id/tv_connecting"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/large_padding"
+                android:layout_marginTop="15dp"
                 android:gravity="center"
                 android:text="연결중입니다.\n잠시만 기다려주세요."
-                android:textColor="@color/text_dark_gray"
+                android:textColor="@color/black"
                 android:textSize="@dimen/connection_main_text_size"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -81,8 +84,8 @@
                     android:layout_width="@dimen/connection_wave_large"
                     android:layout_height="@dimen/connection_wave_large"
                     android:layout_centerInParent="true"
-                    android:alpha="0.2"
-                    android:background="@drawable/circle_background" />
+                    android:alpha="0.3"
+                    android:background="@drawable/circle_blue_wave" />
 
                 <!-- 중간 원형 웨이브 2 -->
                 <View
@@ -90,8 +93,8 @@
                     android:layout_width="@dimen/connection_wave_medium"
                     android:layout_height="@dimen/connection_wave_medium"
                     android:layout_centerInParent="true"
-                    android:alpha="0.4"
-                    android:background="@drawable/circle_background" />
+                    android:alpha="0.5"
+                    android:background="@drawable/circle_blue_wave" />
 
                 <!-- 내부 원형 웨이브 3 -->
                 <View
@@ -99,27 +102,18 @@
                     android:layout_width="@dimen/connection_wave_small"
                     android:layout_height="@dimen/connection_wave_small"
                     android:layout_centerInParent="true"
-                    android:alpha="0.6"
-                    android:background="@drawable/circle_background" />
+                    android:alpha="0.7"
+                    android:background="@drawable/circle_blue_wave" />
 
                 <!-- 중앙 블루투스 아이콘 -->
-                <LinearLayout
-                    android:layout_width="@dimen/connection_bluetooth_container_size"
-                    android:layout_height="@dimen/connection_bluetooth_container_size"
+                <ImageView
+                    android:id="@+id/iv_bluetooth"
+                    android:layout_width="@dimen/connection_bluetooth_icon_size"
+                    android:layout_height="@dimen/connection_bluetooth_icon_size"
                     android:layout_centerInParent="true"
-                    android:background="@drawable/circle_background"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:id="@+id/iv_bluetooth"
-                        android:layout_width="@dimen/connection_bluetooth_icon_size"
-                        android:layout_height="@dimen/connection_bluetooth_icon_size"
-                        android:contentDescription="블루투스"
-                        android:src="@drawable/ic_bluetooth"
-                        app:tint="@color/primary_blue" />
-
-                </LinearLayout>
+                    android:contentDescription="블루투스"
+                    android:src="@drawable/ic_bluetooth_new"
+                    app:tint="@color/primary_blue" />
 
             </RelativeLayout>
 

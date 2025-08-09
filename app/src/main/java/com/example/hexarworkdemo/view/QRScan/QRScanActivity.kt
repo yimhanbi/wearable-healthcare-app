@@ -26,6 +26,9 @@ class QRScanActivity : ComponentActivity() {
     private lateinit var tvFlashlight: TextView
     
     private lateinit var qrScanController: QRScanController
+    
+    // Flag to prevent multiple navigation calls
+    private var isNavigating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,9 +106,17 @@ class QRScanActivity : ComponentActivity() {
     }
 
     private fun handleQRCodeResult(qrCode: String) {
+        // Prevent multiple navigation calls
+        if (isNavigating) {
+            Log.d(TAG, "이미 네비게이션 중이므로 무시: $qrCode")
+            return
+        }
+        
+        isNavigating = true
         Log.d(TAG, "QR 코드 스캔됨: $qrCode")
-        val message = QRScanUtils.processQRCodeResult(qrCode)
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        
+        // Stop camera to prevent further detections
+        qrScanController.cleanup()
         
         // QR 코드 스캔 완료 후 연결 화면으로 이동
         navigateToConnectionScreen(qrCode)
@@ -114,13 +125,18 @@ class QRScanActivity : ComponentActivity() {
     private fun navigateToConnectionScreen(qrCode: String) {
         Log.d(TAG, "연결 화면으로 이동: $qrCode")
         
-        val intent = Intent(this, ConnectionActivity::class.java).apply {
-            putExtra("QR_CODE", qrCode)
-            putExtra("DEVICE_INFO", "스캔된 기기 정보")
+        try {
+            val intent = Intent(this, ConnectionActivity::class.java).apply {
+                putExtra("QR_CODE", qrCode)
+                putExtra("DEVICE_INFO", "스캔된 기기 정보")
+            }
+            
+            startActivity(intent)
+            finish()
+        } catch (e: Exception) {
+            Log.e(TAG, "ConnectionActivity 시작 실패", e)
+            Toast.makeText(this, "연결 화면을 시작할 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
         }
-        
-        startActivity(intent)
-        finish()
     }
     
     private fun showError(errorMessage: String) {

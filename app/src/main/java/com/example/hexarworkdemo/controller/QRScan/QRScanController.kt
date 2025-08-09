@@ -121,6 +121,7 @@ class QRScanController(
      */
     private class QRCodeAnalyzer(private val onQRCodeDetected: (String) -> Unit) : ImageAnalysis.Analyzer {
         private val scanner = BarcodeScanning.getClient()
+        private var hasDetected = false
         
         @androidx.camera.core.ExperimentalGetImage
         override fun analyze(imageProxy: ImageProxy) {
@@ -130,11 +131,14 @@ class QRScanController(
                 
                 scanner.process(image)
                     .addOnSuccessListener { barcodes ->
-                        for (barcode in barcodes) {
-                            if (barcode.format == Barcode.FORMAT_QR_CODE) {
-                                barcode.rawValue?.let { qrCode ->
-                                    if (QRScanUtils.isValidQRCode(qrCode)) {
-                                        onQRCodeDetected(qrCode)
+                        if (!hasDetected) {
+                            for (barcode in barcodes) {
+                                if (barcode.format == Barcode.FORMAT_QR_CODE) {
+                                    barcode.rawValue?.let { qrCode ->
+                                        if (QRScanUtils.isValidQRCode(qrCode)) {
+                                            hasDetected = true  // Prevent multiple detections
+                                            onQRCodeDetected(qrCode)
+                                        }
                                     }
                                 }
                             }

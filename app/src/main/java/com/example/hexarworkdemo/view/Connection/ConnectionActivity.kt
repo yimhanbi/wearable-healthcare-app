@@ -1,10 +1,11 @@
 package com.example.hexarworkdemo.view.Connection
 
+import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.cardview.widget.CardView
@@ -26,33 +27,51 @@ class ConnectionActivity : ComponentActivity() {
     
     private var qrCode: String? = null
     private var deviceInfo: String? = null
+    
+    // Animation management
+    private var waveAnimatorSet: AnimatorSet? = null
+    
+    // Prevent multiple initializations
+    private var isInitialized = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_connection)
+        
+        try {
+            setContentView(R.layout.activity_connection)
 
-        Log.d(TAG, "ConnectionActivity 시작")
-        
-        // Intent에서 QR 코드 정보 가져오기
-        qrCode = intent.getStringExtra("QR_CODE")
-        deviceInfo = intent.getStringExtra("DEVICE_INFO")
-        
-        Log.d(TAG, "QR 코드: $qrCode, 기기 정보: $deviceInfo")
-        
-        initializeViews()
-        initializeController()
-        startConnectionProcess()
+            Log.d(TAG, "ConnectionActivity 시작")
+            
+            // Intent에서 QR 코드 정보 가져오기
+            qrCode = intent.getStringExtra("QR_CODE")
+            deviceInfo = intent.getStringExtra("DEVICE_INFO")
+            
+            Log.d(TAG, "QR 코드: $qrCode, 기기 정보: $deviceInfo")
+            
+            initializeViews()
+            initializeController()
+            startConnectionProcess()
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "ConnectionActivity 초기화 실패", e)
+            finish()
+        }
     }
 
     private fun initializeViews() {
-        tvCountdown = findViewById(R.id.tv_countdown)
-        tvConnecting = findViewById(R.id.tv_connecting)
-        cvConnectionCard = findViewById(R.id.cv_connection_card)
-        vWave1 = findViewById(R.id.v_wave_1)
-        vWave2 = findViewById(R.id.v_wave_2)
-        vWave3 = findViewById(R.id.v_wave_3)
-        
-        Log.d(TAG, "뷰 초기화 완료")
+        try {
+            tvCountdown = findViewById(R.id.tv_countdown)
+            tvConnecting = findViewById(R.id.tv_connecting)
+            cvConnectionCard = findViewById(R.id.cv_connection_card)
+            vWave1 = findViewById(R.id.v_wave_1)
+            vWave2 = findViewById(R.id.v_wave_2)
+            vWave3 = findViewById(R.id.v_wave_3)
+            
+            Log.d(TAG, "뷰 초기화 완료")
+        } catch (e: Exception) {
+            Log.e(TAG, "뷰 초기화 실패", e)
+            throw e
+        }
     }
     
     private fun initializeController() {
@@ -70,6 +89,14 @@ class ConnectionActivity : ComponentActivity() {
     }
 
     private fun startConnectionProcess() {
+        // Prevent multiple initializations
+        if (isInitialized) {
+            Log.d(TAG, "이미 초기화됨 - 중복 실행 방지")
+            return
+        }
+        
+        isInitialized = true
+        
         // 카운트다운 시작
         connectionController.startCountdown()
         
@@ -106,63 +133,73 @@ class ConnectionActivity : ComponentActivity() {
     }
 
     private fun startBluetoothAnimation() {
-        // 웨이브 애니메이션 설정
-        val wave1Animator = ObjectAnimator.ofFloat(vWave1, "scaleX", 1f, 1.2f, 1f).apply {
+        // Clean up any existing animation
+        waveAnimatorSet?.cancel()
+        
+        // Create smooth wave animations with coordinated timing
+        val wave1ScaleX = ObjectAnimator.ofFloat(vWave1, "scaleX", 1f, 1.1f, 1f).apply {
             duration = 2000
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
-            startDelay = 0
+            interpolator = AccelerateDecelerateInterpolator()
         }
         
-        val wave1AnimatorY = ObjectAnimator.ofFloat(vWave1, "scaleY", 1f, 1.2f, 1f).apply {
+        val wave1ScaleY = ObjectAnimator.ofFloat(vWave1, "scaleY", 1f, 1.1f, 1f).apply {
             duration = 2000
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
-            startDelay = 0
+            interpolator = AccelerateDecelerateInterpolator()
         }
 
-        val wave2Animator = ObjectAnimator.ofFloat(vWave2, "scaleX", 1f, 1.3f, 1f).apply {
-            duration = 2000
+        val wave2ScaleX = ObjectAnimator.ofFloat(vWave2, "scaleX", 1f, 1.15f, 1f).apply {
+            duration = 2200
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
+            interpolator = AccelerateDecelerateInterpolator()
             startDelay = 300
         }
         
-        val wave2AnimatorY = ObjectAnimator.ofFloat(vWave2, "scaleY", 1f, 1.3f, 1f).apply {
-            duration = 2000
+        val wave2ScaleY = ObjectAnimator.ofFloat(vWave2, "scaleY", 1f, 1.15f, 1f).apply {
+            duration = 2200
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
+            interpolator = AccelerateDecelerateInterpolator()
             startDelay = 300
         }
 
-        val wave3Animator = ObjectAnimator.ofFloat(vWave3, "scaleX", 1f, 1.4f, 1f).apply {
-            duration = 2000
+        val wave3ScaleX = ObjectAnimator.ofFloat(vWave3, "scaleX", 1f, 1.2f, 1f).apply {
+            duration = 2400
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
+            interpolator = AccelerateDecelerateInterpolator()
             startDelay = 600
         }
         
-        val wave3AnimatorY = ObjectAnimator.ofFloat(vWave3, "scaleY", 1f, 1.4f, 1f).apply {
-            duration = 2000
+        val wave3ScaleY = ObjectAnimator.ofFloat(vWave3, "scaleY", 1f, 1.2f, 1f).apply {
+            duration = 2400
             repeatCount = ObjectAnimator.INFINITE
-            interpolator = DecelerateInterpolator()
+            interpolator = AccelerateDecelerateInterpolator()
             startDelay = 600
         }
 
-        // 애니메이션 시작
-        wave1Animator.start()
-        wave1AnimatorY.start()
-        wave2Animator.start()
-        wave2AnimatorY.start()
-        wave3Animator.start()
-        wave3AnimatorY.start()
+        // Create coordinated animation set
+        waveAnimatorSet = AnimatorSet().apply {
+            playTogether(
+                wave1ScaleX, wave1ScaleY,
+                wave2ScaleX, wave2ScaleY,
+                wave3ScaleX, wave3ScaleY
+            )
+            start()
+        }
         
-        Log.d(TAG, "블루투스 연결 애니메이션 시작")
+        Log.d(TAG, "블루투스 연결 애니메이션 시작 - 부드러운 웨이브 효과")
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        
+        // Clean up animations
+        waveAnimatorSet?.cancel()
+        waveAnimatorSet = null
+        
+        // Clean up controller
         connectionController.cleanup()
-        Log.d(TAG, "ConnectionActivity 종료")
+        
+        Log.d(TAG, "ConnectionActivity 종료 - 모든 리소스 정리 완료")
     }
 }
