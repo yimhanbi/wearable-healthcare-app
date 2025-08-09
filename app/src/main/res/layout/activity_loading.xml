@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/button_blue"
+    android:padding="@dimen/padding"
+    tools:context=".view.Loading.LoadingActivity">
+
+    <!-- HexarWork 로고 -->
+    <ImageView
+        android:id="@+id/iv_logo"
+        android:layout_width="@dimen/logo_icon_width"
+        android:layout_height="@dimen/logo_icon_height"
+        android:contentDescription="@string/hexar_logo"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_hexar_logo_white"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="@dimen/logo_margin_top" />
+
+    <!-- 산업 및 건설현장 건강 모니터링 -->
+    <TextView
+        android:id="@+id/tv_subtitle"
+        android:layout_width="@dimen/subtitle_width"
+        android:layout_height="@dimen/subtitle_height"
+        android:layout_gravity="center"
+        android:layout_marginTop="@dimen/subtitle_margin_top"
+        android:autoSizeMaxTextSize="22sp"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeStepGranularity="2sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="@string/font_korean"
+        android:gravity="center"
+        android:text="@string/health_monitoring_subtitle"
+        android:textColor="@color/white"
+        android:textSize="@dimen/subtitle_text_size"
+        android:textStyle="normal"
+        app:layout_constraintTop_toBottomOf="@id/iv_logo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 하단 Hexar Humancare -->
+    <TextView
+        android:id="@+id/tv_company_name"
+        android:layout_width="@dimen/company_name_width"
+        android:layout_height="@dimen/company_name_height"
+        android:layout_marginBottom="@dimen/company_name_margin_bottom"
+        android:autoSizeMaxTextSize="25sp"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeStepGranularity="2sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="@string/font_english"
+        android:gravity="center"
+        android:text="@string/company_name"
+        android:textColor="@color/white"
+        android:textSize="@dimen/company_name_text_size"
+        android:textStyle="normal"
+        android:singleLine="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

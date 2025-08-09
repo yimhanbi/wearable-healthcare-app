@@ -1,0 +1,54 @@
+<resources>
+
+
+    <!-- 폰트 설정 -->
+    <string name="font_korean">Noto Sans KR</string>
+    <string name="font_english">Roboto</string>
+
+
+    <!--APP NAME-->
+    <string name="app_name">HexarWork</string>
+
+
+    <!-- 텍스트 설정 -->
+    <!-- Loading View -->
+
+    <string name="app_name1">exarWork</string>
+    <string name="hexar_logo">HexarWork 로고</string>
+    <string name="health_monitoring_subtitle">산업 및 건설현장 건강 모니터링</string>
+    <string name="company_name">Hexar Humancare</string>
+
+    <!-- Login View -->
+    <string name="app_name2">HEXAR</string>
+    <string name="hexar_work_subtitle_line1">안전을 우선으로 생각하는</string>
+    <string name="hexar_work_subtitle_line2">헥사워크와 함께해요</string>
+    <string name="hexar_work_subtitle_line3">산업 및 건설현장 건강 모니터링</string>
+    <string name="login">로그인</string>
+    <string name="signup">계정만들기</string>
+
+
+    <!-- Before Login View -->
+    <string name ="id_label">아이디 또는 이메일</string>
+    <string name ="password_label">비밀번호</string>
+    <string name ="cb_auto_login">자동로그인</string>
+
+
+    <!--Before Home View -->
+    <string name ="user_name">김우현님</string>
+    <string name ="english_name">Kim Woo Hyun</string>
+    <string name ="recent_device">최근 연결기기</string>
+    <string name ="recent_device_name">LAB-4855</string>
+    <string name ="connect_other_device">다른 기기 연결하기</string>
+
+    <!--QR Sacn View-->
+    <string name = "qr_scan_guide">QR코드를 스캔하여 기기에 연결하세요</string>"
+    <string name = "close_qr_scan">QR창 닫기</string>
+    <string name = "light_on">라이트 끄기</string>
+
+
+
+
+
+
+
+</resources>

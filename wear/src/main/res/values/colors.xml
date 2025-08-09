@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="white_50">#80FFFFFF</color>
+    
+    <!-- HexarWork 브랜드 색상 -->
+    <color name="hexar_blue">#2196F3</color>
+    <color name="hexar_blue_dark">#1976D2</color>
+    <color name="hexar_blue_light">#BBDEFB</color>
+    
+    <!-- 텍스트 색상 -->
+    <color name="text_light_gray">#BABABA</color>
+    
+    <!-- 버튼 색상 -->
+    <color name="button_white">#FFFFFF</color>
+    <color name="button_transparent">#00FFFFFF</color>
+</resources> 

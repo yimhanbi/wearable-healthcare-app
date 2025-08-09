@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 카메라 권한 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="true" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.HexarWorkDemo"
+        tools:targetApi="31">
+        
+        <!-- 로딩 화면 (시작 Activity) -->
+        <activity
+            android:name=".view.Loading.LoadingActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HexarWorkDemo">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        
+        <!-- 로그인 화면 -->
+        <activity
+            android:name=".view.Login.LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
+        <!-- BeforeLogin 화면 -->
+        <activity
+            android:name=".view.BeforeLogin.BeforeLoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
+        <!-- 홈 화면 -->
+        <activity
+            android:name=".view.BeforeHome.BeforeHomeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
+        <!-- 메인 화면 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
+        <!-- QR 스캔 화면 -->
+        <activity
+            android:name=".view.QRScan.QRScanActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
+        <!-- 연결중 화면 -->
+        <activity
+            android:name=".view.Connection.ConnectionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+            
+    </application>
+
+</manifest>

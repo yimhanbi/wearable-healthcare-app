@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">HexarWork</string>
+    <string name="hexar_logo">HexarWork 로고</string>
+    <string name="health_monitoring_subtitle">산업 및 건설현장 건강 모니터링</string>
+    <string name="company_name">Hexar Humancare</string>
+    <string name="login">로그인</string>
+    <string name="signup">계정만들기</string>
+    <string name="loading">로딩 중...</string>
+</resources>

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:padding="16dp"
+    tools:context=".view.BeforeHome.BeforeHomeActivity">
+
+    <!-- 상단 헤더 -->
+    <LinearLayout
+        android:id="@+id/header_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- HEXAR 로고 그룹 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <!-- Vector 로고 -->
+            <ImageView
+                android:id="@+id/iv_logo"
+                android:layout_width="@dimen/hexar_logo_width"
+                android:layout_height="@dimen/hexar_logo_height"
+                android:layout_marginStart="-0.02dp"
+                android:contentDescription="@string/hexar_logo"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hexar_version2" />
+
+            <!-- HEXAR 텍스트 -->
+            <TextView
+                android:id="@+id/tv_app_name2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="0dp"
+                android:text="@string/app_name2"
+                android:textColor="@color/hexar_brand"
+                android:textSize="@dimen/hexar_text_size"
+                android:textStyle="bold"
+                android:fontFamily="@string/font_english"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="32sp"
+                android:autoSizeStepGranularity="2sp" />
+
+        </LinearLayout>
+
+
+    </LinearLayout>
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_user_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/header_margin_top"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
+        app:layout_constraintTop_toBottomOf="@id/header_layout">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <!-- 사용자 정보 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/user_name"
+                        android:textColor="@color/text_black"
+                                            android:textSize="@dimen/user_name_text_size"
+                    android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/name_margin_top"
+                        android:text="@string/english_name"
+                        android:textColor="@color/text_gray"
+                        android:textSize="@dimen/english_name_text_size" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/device_label_margin_top"
+                        android:text="@string/recent_device"
+                        android:textColor="@color/text_black"
+                        android:textSize="@dimen/device_info_text_size" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/recent_device_name"
+                        android:textColor="@color/text_gray"
+                        android:textSize="@dimen/device_info_text_size" />
+
+                </LinearLayout>
+
+                <!-- 프로필 이미지 -->
+                <ImageView
+                                    android:layout_width="@dimen/profile_image_size"
+                android:layout_height="@dimen/profile_image_size"
+                    android:background="@drawable/circle_background"
+                    android:contentDescription="프로필 이미지"
+                    android:src="@drawable/ic_profile_placeholder" />
+
+            </LinearLayout>
+
+            <!-- 구분선 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_height"
+                android:layout_marginTop="@dimen/divider_margin_top"
+                android:background="@color/text_light_gray" />
+
+            <!-- 다른 기기 연결하기 -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/connect_other_device"
+                android:textColor="@color/hexar_blue"
+                android:textSize="@dimen/connect_device_text_size"
+                android:textStyle="bold"
+                android:layout_marginTop="@dimen/connect_device_margin_top"
+                android:gravity="center" />
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+    <!-- QR 스캔 카드 -->
+    <ImageView
+        android:id="@+id/iv_qr_scan_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:src="@drawable/qr_scan_card"
+        android:contentDescription="QR 스캔 카드"
+        android:scaleType="fitCenter"
+        app:layout_constraintTop_toBottomOf="@id/card_user_info"
+        android:layout_marginTop="@dimen/card_margin_top" />
+
+    <!-- 하단 회사명 -->
+    <TextView
+        android:id="@+id/tv_company_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/company_name_margin_bottom_small"
+        android:text="@string/company_name"
+        android:textColor="@color/text_light_gray"
+        android:textSize="@dimen/text_small"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout> 
