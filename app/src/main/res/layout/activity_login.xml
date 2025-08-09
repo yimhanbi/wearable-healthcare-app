@@ -138,37 +138,38 @@
         android:id="@+id/ll_buttons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:orientation="vertical"
-        app:layout_constraintTop_toBottomOf="@id/illustration_container"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="@dimen/button_container_margin_top">
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/illustration_container">
 
         <!-- 로그인 버튼 -->
         <Button
             android:id="@+id/btn_login"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height"
+            android:layout_marginBottom="@dimen/button_margin_bottom"
+            android:background="@drawable/btn_blue_rounded"
+            android:fontFamily="@string/font_korean"
             android:text="@string/login"
             android:textColor="@color/white"
             android:textSize="@dimen/button_text_size"
-            android:textStyle="bold"
-            android:background="@drawable/btn_blue_rounded"
-            android:layout_marginBottom="@dimen/button_margin_bottom"
-            android:fontFamily="@string/font_korean" />
+            android:textStyle="bold" />
 
         <!-- 계정만들기 버튼 -->
         <Button
             android:id="@+id/btn_signup"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height"
+            android:layout_marginBottom="@dimen/button_margin_bottom"
+            android:background="@drawable/btn_white_blue_border"
+            android:fontFamily="@string/font_korean"
             android:text="@string/signup"
             android:textColor="@color/hexar_blue"
             android:textSize="@dimen/button_text_size"
-            android:textStyle="bold"
-            android:background="@drawable/btn_white_blue_border"
-            android:layout_marginBottom="@dimen/button_margin_bottom"
-            android:fontFamily="@string/font_korean" />
+            android:textStyle="bold" />
 
     </LinearLayout>
 
