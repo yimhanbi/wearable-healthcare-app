@@ -1,6 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Loading Activity -->
+    <!-- ======================================== -->
+    <!-- COMMON VALUES (공통 사용 값들) -->
+    <!-- ======================================== -->
+    
+    <!-- Common Margins -->
+    <dimen name="margin_start">16dp</dimen>
+    <dimen name="margin_top">40dp</dimen>
+    <dimen name="margin_small">8dp</dimen>
+    <dimen name="margin_medium">16dp</dimen>
+    <dimen name="margin_large">24dp</dimen>
+    <dimen name="margin_xlarge">32dp</dimen>
+    <dimen name="margin_xxlarge">60dp</dimen>
+    <dimen name="margin_xxxlarge">120dp</dimen>
+    <dimen name="margin_xxxxlarge">316dp</dimen>
+    
+    <!-- Common Padding -->
+    <dimen name="padding">24dp</dimen>
+    <dimen name="small_padding">8dp</dimen>
+    <dimen name="medium_padding">16dp</dimen>
+    <dimen name="large_padding">24dp</dimen>
+    
+    <!-- Common Text Sizes -->
+    <dimen name="text_small">12sp</dimen>
+    <dimen name="text_medium">14sp</dimen>
+    <dimen name="text_large">16sp</dimen>
+    <dimen name="text_xlarge">18sp</dimen>
+    <dimen name="text_xxlarge">20sp</dimen>
+    <dimen name="text_xxxlarge">24sp</dimen>
+    <dimen name="text_xxxxlarge">36sp</dimen>
+    
+    <!-- Common Icon Sizes -->
+    <dimen name="icon_small">16dp</dimen>
+    <dimen name="icon_medium">24dp</dimen>
+    <dimen name="icon_large">32dp</dimen>
+    <dimen name="icon_xlarge">48dp</dimen>
+    <dimen name="icon_xxlarge">80dp</dimen>
+    <dimen name="icon_xxxlarge">120dp</dimen>
+    
+    <!-- Common Card Styles -->
+    <dimen name="card_corner_radius">10dp</dimen>
+    <dimen name="card_elevation">4dp</dimen>
+    
+    <!-- Common Button Styles -->
+    <dimen name="button_corner_radius">15dp</dimen>
+    <dimen name="button_stroke_width">1dp</dimen>
+    <dimen name="button_stroke_width_thick">2dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- LOADING ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="logo_icon_width">209dp</dimen>
     <dimen name="logo_icon_height">56dp</dimen>
     <dimen name="logo_text_width">173dp</dimen>
@@ -19,7 +68,9 @@
     <dimen name="company_name_margin_top">120dp</dimen>
     <dimen name="company_name_margin_bottom">32dp</dimen>
     
-    <!-- Login Activity -->
+    <!-- ======================================== -->
+    <!-- LOGIN ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="hexar_logo_width">17.63dp</dimen>
     <dimen name="hexar_logo_height">24.02dp</dimen>
     <dimen name="hexar_text_size">20sp</dimen>
@@ -36,18 +87,19 @@
     <dimen name="button_margin_bottom">16dp</dimen>
     <dimen name="button_container_margin_top">48dp</dimen>
     
-    <!-- Before Login Activity -->
+    <!-- ======================================== -->
+    <!-- BEFORE LOGIN ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="input_field_height">48dp</dimen>
     <dimen name="input_text_size">16sp</dimen>
     <dimen name="label_text_size">14sp</dimen>
     <dimen name="checkbox_text_size">14sp</dimen>
-    <dimen name="divider_height">1dp</dimen>
+    <dimen name="divider_height">0.5dp</dimen>
     <dimen name="input_margin_top">24dp</dimen>
     <dimen name="checkbox_margin_top">16dp</dimen>
-    <dimen name="login_button_margin_top">50dp</dimen>
+    <dimen name="login_button_margin_top">40dp</dimen>
     <dimen name="bottom_links_margin_bottom">30dp</dimen>
     
-    <!-- Before Login Specific -->
     <dimen name="hexar_logo_group_width">200dp</dimen>
     <dimen name="hexar_logo_group_height">80dp</dimen>
     <dimen name="hexar_logo_icon_width">40dp</dimen>
@@ -63,66 +115,32 @@
     <dimen name="bottom_link_margin_horizontal">16dp</dimen>
     <dimen name="bottom_link_padding">8dp</dimen>
     <dimen name="bottom_links_margin_top">45dp</dimen>
-
-
-
-    <!-- Home Activity -->
     
-    <!-- Before Home Activity -->
+    <!-- ======================================== -->
+    <!-- BEFORE HOME ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="header_height">56dp</dimen>
     <dimen name="profile_image_size">80dp</dimen>
     <dimen name="user_name_text_size">18sp</dimen>
     <dimen name="english_name_text_size">14sp</dimen>
     <dimen name="device_info_text_size">12sp</dimen>
     <dimen name="connect_device_text_size">14sp</dimen>
-    <dimen name="card_corner_radius">10dp</dimen>
-    <dimen name="card_elevation">4dp</dimen>
-    <dimen name="card_padding">16dp</dimen>
-    <dimen name="divider_margin_top">16dp</dimen>
+    <dimen name="card_padding">2dp</dimen>
+    <dimen name="divider_margin_top">20dp</dimen>
     <dimen name="connect_device_margin_top">16dp</dimen>
+    <dimen name="connect_device_margin_bottom">16dp</dimen>
     
-    <!-- Before Home Specific -->
     <dimen name="header_margin_top">24dp</dimen>
-    <dimen name="name_margin_top">4dp</dimen>
-    <dimen name="device_label_margin_top">20dp</dimen>
-    <dimen name="card_margin_top">16dp</dimen>
+    <dimen name="name_margin_top">8dp</dimen>
+    <dimen name="device_label_margin_top">24dp</dimen>
+    <dimen name="card_margin_top">32dp</dimen>
+    <dimen name="user_info_left_margin">16dp</dimen>
+    <dimen name="user_name_top_margin">16dp</dimen>
     <dimen name="company_name_margin_bottom_small">16dp</dimen>
     
-    <!-- Common -->
-    <dimen name="margin_start">16dp</dimen>
-    <dimen name="margin_top">40dp</dimen>
-    <dimen name="padding">24dp</dimen>
-    <dimen name="small_padding">8dp</dimen>
-    <dimen name="medium_padding">16dp</dimen>
-    <dimen name="large_padding">24dp</dimen>
-    
-    <!-- Text Sizes -->
-    <dimen name="text_small">12sp</dimen>
-    <dimen name="text_medium">14sp</dimen>
-    <dimen name="text_large">16sp</dimen>
-    <dimen name="text_xlarge">18sp</dimen>
-    <dimen name="text_xxlarge">20sp</dimen>
-    <dimen name="text_xxxlarge">24sp</dimen>
-    <dimen name="text_xxxxlarge">36sp</dimen>
-    
-    <!-- Margins -->
-    <dimen name="margin_small">8dp</dimen>
-    <dimen name="margin_medium">16dp</dimen>
-    <dimen name="margin_large">24dp</dimen>
-    <dimen name="margin_xlarge">32dp</dimen>
-    <dimen name="margin_xxlarge">60dp</dimen>
-    <dimen name="margin_xxxlarge">120dp</dimen>
-    <dimen name="margin_xxxxlarge">316dp</dimen>
-    
-    <!-- Icon Sizes -->
-    <dimen name="icon_small">16dp</dimen>
-    <dimen name="icon_medium">24dp</dimen>
-    <dimen name="icon_large">32dp</dimen>
-    <dimen name="icon_xlarge">48dp</dimen>
-    <dimen name="icon_xxlarge">80dp</dimen>
-    <dimen name="icon_xxxlarge">120dp</dimen>
-    
-    <!-- QR Scanner Activity -->
+    <!-- ======================================== -->
+    <!-- QR SCANNER ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="qr_scan_guide_margin_horizontal">32dp</dimen>
     <dimen name="qr_scan_guide_margin_top">180dp</dimen>
     <dimen name="qr_scan_guide_text_size">18sp</dimen>
@@ -136,16 +154,31 @@
     <dimen name="qr_scan_frame_size">280dp</dimen>
     <dimen name="qr_scan_frame_old_size">250dp</dimen>
     
-    <!-- Connection Activity -->
+    <!-- ======================================== -->
+    <!-- QR SCAN FAILURE ACTIVITY -->
+    <!-- ======================================== -->
+
+    <dimen name="qr_failure_guide_margin_top">112dp</dimen>
+    <dimen name="qr_failure_card_max_width">350dp</dimen>
+    <dimen name="qr_failure_icon_size">80dp</dimen>
+    <dimen name="qr_failure_icon_margin_top">34dp</dimen>
+    <dimen name="qr_failure_button_margin_top">45dp</dimen>
+    <dimen name="qr_failure_button_margin_bottom">15dp</dimen>
+    <dimen name="qr_failure_mid_text_spacing">4dp</dimen>
+    <dimen name="qr_failure_content_padding_top">48dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- CONNECTION ACTIVITY -->
+    <!-- ======================================== -->
     <dimen name="connection_instruction_margin_top">200dp</dimen>
-    <dimen name="connection_card_width">300dp</dimen>
+    <dimen name="connection_card_width">350dp</dimen>
     <dimen name="connection_card_height">400dp</dimen>
     <dimen name="connection_card_margin_top">10dp</dimen>
     <dimen name="connection_card_corner_radius">10dp</dimen>
     <dimen name="connection_card_elevation">8dp</dimen>
     <dimen name="connection_countdown_text_size">14sp</dimen>
     <dimen name="connection_main_text_size">20sp</dimen>
-    <dimen name="connection_animation_container_size">200dp</dimen>
+    <dimen name="connection_animation_container_size">230dp</dimen>
     <dimen name="connection_wave_large">200dp</dimen>
     <dimen name="connection_wave_medium">150dp</dimen>
     <dimen name="connection_wave_small">100dp</dimen>
@@ -153,17 +186,17 @@
     <dimen name="connection_bluetooth_icon_size">40dp</dimen>
     <dimen name="connection_animation_margin_top">16dp</dimen>
     
-    <!-- Button Styles -->
-    <dimen name="button_corner_radius">15dp</dimen>
-    <dimen name="button_stroke_width">1dp</dimen>
-    <dimen name="button_stroke_width_thick">2dp</dimen>
+    <!-- ======================================== -->
+    <!-- BUTTON & UI COMPONENTS -->
+    <!-- ======================================== -->
     <dimen name="circle_button_size">64dp</dimen>
-    <dimen name="circle_button_old_size">56.55dp</dimen>
     <dimen name="camera_preview_corner_radius">16dp</dimen>
     <dimen name="checkbox_corner_radius">3dp</dimen>
     <dimen name="checkbox_icon_size">12dp</dimen>
     
-    <!-- Auto Size Text -->
+    <!-- ======================================== -->
+    <!-- AUTO SIZE TEXT -->
+    <!-- ======================================== -->
     <dimen name="auto_text_min_size">10sp</dimen>
     <dimen name="auto_text_min_size_12">12sp</dimen>
     <dimen name="auto_text_max_size_18">18sp</dimen>
@@ -173,7 +206,9 @@
     <dimen name="auto_text_max_size_32">32sp</dimen>
     <dimen name="auto_text_step_granularity">2sp</dimen>
     
-    <!-- Special Margins -->
+    <!-- ======================================== -->
+    <!-- SPECIAL MARGINS -->
+    <!-- ======================================== -->
     <dimen name="margin_negative_small">-0.02dp</dimen>
     <dimen name="margin_zero">0dp</dimen>
     <dimen name="margin_6dp">6dp</dimen>

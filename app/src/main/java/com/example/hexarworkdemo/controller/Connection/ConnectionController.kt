@@ -43,16 +43,15 @@ class ConnectionController(
                 Log.d(TAG, "카운트다운 완료")
                 isConnecting = false
                 
-                // 실제 연결 상태에 따라 성공/실패 처리
-                // 여기서는 시뮬레이션을 위해 랜덤하게 성공/실패 결정
-                simulateConnectionResult()
+                // 시간 초과 → 실패 화면으로 전환
+                onConnectionFailed("연결 시간이 초과되었습니다")
             }
         }
         
         countDownTimer?.start()
         Log.d(TAG, "카운트다운 시작")
         
-        // 실제 블루투스 연결 프로세스 시작
+        // 실제 블루투스 연결 프로세스 시작 (비동기)
         startBluetoothConnection()
     }
     
@@ -60,17 +59,19 @@ class ConnectionController(
      * 블루투스 연결 시뮬레이션
      */
     private fun startBluetoothConnection() {
-        // 실제 구현에서는 블루투스 연결 로직이 들어갑니다
-        Log.d(TAG, "블루투스 연결 시도 시작")
-        
-        // 실제 연결은 5분 타이머가 완료될 때까지 또는 실제 연결이 성공할 때까지 대기
-        // 자동 성공 처리 제거 - 5분 타이머가 제대로 작동하도록 함
-        Log.d(TAG, "5분 타이머 동안 연결 대기 중...")
+        // TODO: 실제 BLE 연결 로직 구현
+        Log.d(TAG, "BLE 연결 시도 시작")
     }
     
-    /**
-     * 연결 성공 처리
-     */
+    /** 외부에서 BLE 오류를 통지할 때 호출 */
+    fun notifyBleError(message: String = "BLE 연결 오류가 발생했습니다") {
+        Log.e(TAG, message)
+        isConnecting = false
+        countDownTimer?.cancel()
+        onConnectionFailed(message)
+    }
+    
+    /** 연결 성공 처리 */
     private fun handleSuccessfulConnection() {
         Log.d(TAG, "블루투스 연결 성공")
         isConnecting = false
@@ -78,26 +79,7 @@ class ConnectionController(
         onConnectionSuccess()
     }
     
-    /**
-     * 연결 결과 시뮬레이션
-     */
-    private fun simulateConnectionResult() {
-        // 실제 구현에서는 실제 연결 상태를 확인
-        // 여기서는 80% 확률로 성공 처리
-        val isSuccess = (1..10).random() <= 8
-        
-        if (isSuccess) {
-            Log.d(TAG, "시뮬레이션: 연결 성공")
-            onConnectionSuccess()
-        } else {
-            Log.d(TAG, "시뮬레이션: 연결 실패")
-            onConnectionFailed("연결 시간이 초과되었습니다")
-        }
-    }
-    
-    /**
-     * 수동 연결 중단
-     */
+    /** 수동 연결 중단 */
     fun stopConnection() {
         Log.d(TAG, "연결 중단 요청")
         isConnecting = false
@@ -105,16 +87,10 @@ class ConnectionController(
         onConnectionFailed("사용자에 의해 연결이 중단되었습니다")
     }
     
-    /**
-     * 연결 상태 확인
-     */
-    fun isConnecting(): Boolean {
-        return isConnecting
-    }
+    /** 연결 상태 확인 */
+    fun isConnecting(): Boolean = isConnecting
     
-    /**
-     * 리소스 정리
-     */
+    /** 리소스 정리 */
     fun cleanup() {
         countDownTimer?.cancel()
         countDownTimer = null

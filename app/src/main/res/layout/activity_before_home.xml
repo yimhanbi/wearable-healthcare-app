@@ -81,15 +81,17 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:layout_marginStart="@dimen/user_info_left_margin">
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="@dimen/user_name_top_margin"
                         android:text="@string/user_name"
                         android:textColor="@color/text_black"
-                                            android:textSize="@dimen/user_name_text_size"
-                    android:textStyle="bold" />
+                        android:textSize="@dimen/user_name_text_size"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -137,12 +139,13 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/connect_device_margin_top"
+                android:layout_marginBottom="@dimen/connect_device_margin_bottom"
+                android:gravity="center"
                 android:text="@string/connect_other_device"
                 android:textColor="@color/hexar_blue"
                 android:textSize="@dimen/connect_device_text_size"
-                android:textStyle="bold"
-                android:layout_marginTop="@dimen/connect_device_margin_top"
-                android:gravity="center" />
+                android:textStyle="bold" />
 
         </LinearLayout>
 
@@ -161,7 +164,7 @@
 
     <!-- 하단 회사명 -->
     <TextView
-        android:id="@+id/tv_company_name"
+        android:id="@+id/tv_hexar_humancare"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/company_name_margin_bottom_small"

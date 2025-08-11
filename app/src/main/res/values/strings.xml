@@ -46,6 +46,13 @@
     <string name = "light_on">라이트 끄기</string>
 
 
+    <!--Connect faile -->
+    <string name = "connection_failed">연결에 실패했습니다!</string>
+    <string name = "retry_connection">다시 시도할까요?</string>
+    <string name = "connection_guide">QR코드 위 및 카메라 환경을 점검해주세요!</string>"
+    <string name = "retry_connection_button">다시 연결하기</string>
+
+
 
 
 

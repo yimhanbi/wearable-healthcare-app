@@ -10,39 +10,39 @@
         android:fillColor="@android:color/transparent"
         android:pathData="M0,0 L280,0 L280,280 L0,280 Z" />
     
-    <!-- 상단 왼쪽 L자 모서리 (파란색) -->
+        <!-- 상단 왼쪽 L자 모서리 (파란색) -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M20,20 L20,70 L26,70 L26,26 L70,26 L70,20 Z" />
-    
+
     <!-- 상단 오른쪽 L자 모서리 (파란색) -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M210,20 L210,26 L254,26 L254,70 L260,70 L260,20 Z" />
-    
+
     <!-- 하단 왼쪽 L자 모서리 (파란색) -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M20,210 L20,260 L70,260 L70,254 L26,254 L26,210 Z" />
-    
+
     <!-- 하단 오른쪽 L자 모서리 (파란색) -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M210,254 L210,260 L260,260 L260,210 L254,210 L254,254 Z" />
-    
+
     <!-- 중앙 십자가 (파란색) -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M130,135 L150,135 L150,140 L145,140 L145,145 L150,145 L150,150 L130,150 L130,145 L135,145 L135,140 L130,140 Z" />
-    
+
     <!-- 가로선 -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M120,137.5 L160,137.5 L160,142.5 L120,142.5 Z" />
-    
+
     <!-- 세로선 -->
     <path
-        android:fillColor="@color/scan_frame_blue"
+        android:fillColor="@color/hexar_blue"
         android:pathData="M137.5,120 L142.5,120 L142.5,160 L137.5,160 Z" />
     
 </vector>

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/button_blue"
+    android:background="@color/hexar_blue"
     android:padding="@dimen/padding"
     tools:context=".view.Loading.LoadingActivity">
 

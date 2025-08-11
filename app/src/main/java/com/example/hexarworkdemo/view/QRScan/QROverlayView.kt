@@ -48,7 +48,7 @@ class QROverlayView @JvmOverloads constructor(
         canvas.drawRect(frameRight, frameTop, width, frameBottom, paint)
         
         // 스캔 프레임 모서리 그리기 (둥근 모서리 스타일)
-        paint.color = ContextCompat.getColor(context, R.color.scan_frame_blue)
+        paint.color = ContextCompat.getColor(context, R.color.hexar_blue)
         paint.strokeWidth = cornerWidth
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND

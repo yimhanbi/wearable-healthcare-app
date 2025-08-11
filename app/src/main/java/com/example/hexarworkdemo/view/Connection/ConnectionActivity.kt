@@ -2,6 +2,7 @@ package com.example.hexarworkdemo.view.Connection
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -11,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.cardview.widget.CardView
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.Connection.ConnectionController
+import com.example.hexarworkdemo.view.QRScanFailure.QRScanFailureActivity
 
 class ConnectionActivity : ComponentActivity() {
 
@@ -116,8 +118,6 @@ class ConnectionActivity : ComponentActivity() {
         runOnUiThread {
             Log.d(TAG, "연결 성공")
             tvConnecting.text = "연결이 완료되었습니다!"
-            
-            // 성공 후 다음 화면으로 이동하거나 현재 화면 종료
             finish()
         }
     }
@@ -127,7 +127,9 @@ class ConnectionActivity : ComponentActivity() {
             Log.e(TAG, "연결 실패: $errorMessage")
             tvConnecting.text = "연결에 실패했습니다.\n다시 시도해주세요."
             
-            // 실패 후 처리 로직
+            // 실패 화면으로 이동
+            val intent = Intent(this, QRScanFailureActivity::class.java)
+            startActivity(intent)
             finish()
         }
     }
@@ -186,8 +188,7 @@ class ConnectionActivity : ComponentActivity() {
             )
             start()
         }
-        
-        Log.d(TAG, "블루투스 연결 애니메이션 시작 - 부드러운 웨이브 효과")
+
     }
 
     override fun onDestroy() {

@@ -11,42 +11,24 @@ import com.example.hexarworkdemo.controller.Login.LoginController
 class LoginActivity : ComponentActivity() {
 
     private val TAG = "LoginActivity"
-    private lateinit var btnLogin: Button
-    private lateinit var btnSignup: Button
-    private lateinit var tvAppName: TextView
-    private lateinit var tvSubtitleLine1: TextView
-    private lateinit var tvSubtitleLine2: TextView
-    private lateinit var tvSubtitleLine3: TextView
-    
-    private lateinit var loginController: LoginController
+
+    // lazy 초기화로 뷰들을 선언
+    private val btnLogin: Button by lazy { findViewById(R.id.btn_login) }
+    private val btnSignup: Button by lazy { findViewById(R.id.btn_signup) }
+    private val tvAppName: TextView by lazy { findViewById(R.id.tv_app_name2) }
+    private val tvSubtitleLine1: TextView by lazy { findViewById(R.id.tv_subtitle_line1) }
+    private val tvSubtitleLine2: TextView by lazy { findViewById(R.id.tv_subtitle_line2) }
+    private val tvSubtitleLine3: TextView by lazy { findViewById(R.id.tv_subtitle_line3) }
+
+    private val loginController: LoginController by lazy { LoginController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
         Log.d(TAG, "LoginActivity 시작")
-
-        initializeViews()
-        initializeController()
         setupClickListeners()
-    }
-
-    private fun initializeViews() {
-        btnLogin = findViewById(R.id.btn_login)
-        btnSignup = findViewById(R.id.btn_signup)
-
-        // 텍스트 뷰 초기화
-        tvAppName = findViewById(R.id.tv_app_name2)
-        tvSubtitleLine1 = findViewById(R.id.tv_subtitle_line1)
-        tvSubtitleLine2 = findViewById(R.id.tv_subtitle_line2)
-        tvSubtitleLine3 = findViewById(R.id.tv_subtitle_line3)
-
-        Log.d(TAG, "뷰 초기화 완료")
-    }
-    
-    private fun initializeController() {
-        loginController = LoginController(this)
-        Log.d(TAG, "컨트롤러 초기화 완료")
+        Log.d(TAG, "초기화 완료")
     }
 
     private fun setupClickListeners() {

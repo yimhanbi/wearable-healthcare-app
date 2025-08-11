@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#80000000">
+
+
+    <!-- 상단 안내 텍스트 -->
+    <TextView
+        android:id="@+id/tv_scan_guide"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/qr_failure_guide_margin_top"
+        android:gravity="center"
+        android:text="@string/qr_scan_guide"
+        android:textColor="@color/text_gray"
+        android:textSize="@dimen/text_large"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.496"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- 메인 연결 카드 -->
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_connection_failure"
+        android:layout_width="@dimen/connection_card_width"
+        android:layout_height="@dimen/connection_card_height"
+        android:layout_marginTop="@dimen/connection_card_margin_top"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
+        app:cardBackgroundColor="@color/white"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_scan_guide">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/large_padding"
+            android:paddingEnd="@dimen/large_padding"
+            android:paddingTop="@dimen/qr_failure_content_padding_top"
+            android:paddingBottom="@dimen/large_padding">
+
+            <LinearLayout
+                android:id="@+id/ll_failure_titles"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginBottom="@dimen/medium_padding">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/connection_failed"
+                    android:textColor="@color/text_black"
+                    android:textSize="@dimen/text_xxlarge"
+                    android:textStyle="bold" />
+
+                <!-- 다시 시도 질문 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/qr_failure_mid_text_spacing"
+                    android:gravity="center"
+                    android:text="@string/retry_connection"
+                    android:textColor="@color/text_black"
+                    android:textSize="@dimen/text_xlarge"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 안내 메시지 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/connection_guide"
+                android:textColor="@color/hexar_blue"
+                android:textSize="@dimen/text_medium" />
+
+            <!-- 중앙 아이콘 -->
+            <ImageView
+                android:id="@+id/qr_code"
+                android:layout_width="@dimen/qr_failure_icon_size"
+                android:layout_height="@dimen/qr_failure_icon_size"
+                android:layout_marginTop="@dimen/qr_failure_icon_margin_top"
+                android:contentDescription="qr코드"
+                android:src="@drawable/ic_qrcode" />
+
+            <!-- 다시 연결하기 버튼 -->
+
+            <Button
+                android:id="@+id/btn_retry_connection"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="@dimen/qr_failure_button_margin_top"
+                android:layout_marginBottom="@dimen/qr_failure_button_margin_bottom"
+                android:background="@drawable/button_primary_background"
+                android:minHeight="0dp"
+                android:paddingStart="@dimen/medium_padding"
+                android:paddingTop="@dimen/small_padding"
+                android:paddingEnd="@dimen/medium_padding"
+                android:paddingBottom="@dimen/small_padding"
+                android:text="@string/retry_connection_button"
+                android:textColor="@color/white"
+                android:textSize="@dimen/text_large"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

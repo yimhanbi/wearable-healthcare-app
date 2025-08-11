@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="112dp"
         android:gravity="center"
-        android:text="아래코드를 스캔하여 기기에 연결하세요"
+        android:text="@string/qr_scan_guide"
         android:textColor="@color/text_gray"
         android:textSize="@dimen/text_large"
         app:layout_constraintEnd_toEndOf="parent"
@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="5:00"
-                android:textColor="@color/primary_blue"
+                android:textColor="@color/hexar_blue"
                 android:textSize="@dimen/connection_countdown_text_size"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -74,6 +74,8 @@
                 android:layout_width="@dimen/connection_animation_container_size"
                 android:layout_height="@dimen/connection_animation_container_size"
                 android:layout_marginTop="@dimen/connection_animation_margin_top"
+                android:clipToPadding="false"
+                android:clipChildren="false"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_connecting">
@@ -113,7 +115,7 @@
                     android:layout_centerInParent="true"
                     android:contentDescription="블루투스"
                     android:src="@drawable/ic_bluetooth"
-                    app:tint="@color/primary_blue" />
+                    app:tint="@color/hexar_blue" />
 
             </RelativeLayout>
 

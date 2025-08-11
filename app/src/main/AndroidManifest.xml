@@ -58,6 +58,12 @@
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         
+        <!-- QR 스캔 실패 화면 -->
+        <activity
+            android:name=".view.QRScanFailure.QRScanFailureActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
         <!-- 연결중 화면 -->
         <activity
             android:name=".view.Connection.ConnectionActivity"
