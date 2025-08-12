@@ -43,4 +43,9 @@
     <color name="teal_200">#FF03DAC5</color>
     <color name="teal_700">#FF018786</color>
     
+    <!-- ======================================== -->
+    <!-- UTILITY COLORS (유틸리티 색상) -->
+    <!-- ======================================== -->
+    <color name="light_gray">#F5F5F5</color>
+    
 </resources>

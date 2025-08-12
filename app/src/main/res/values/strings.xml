@@ -52,6 +52,13 @@
     <string name = "connection_guide">QR코드 위 및 카메라 환경을 점검해주세요!</string>"
     <string name = "retry_connection_button">다시 연결하기</string>
 
+    <!-- Connection Success -->
+    <string name="connection_success_keyword">성공적</string>
+    <string name="connection_success_title">으로 연동되었습니다!</string>
+    <string name="connection_success_device_label">연결기기 %s</string>
+    <string name="connection_success_icon_description">연결 성공 아이콘</string>
+
+
 
 
 

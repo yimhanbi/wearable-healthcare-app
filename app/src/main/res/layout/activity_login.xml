@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
-    android:padding="@dimen/padding"
-    tools:context=".view.Login.LoginActivity">
+    android:background="#FFFFFF"
+    android:orientation="vertical"
+    android:padding="32dp">
 
     <!-- HEXAR 로고 그룹 -->
     <LinearLayout
@@ -15,18 +13,17 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        android:layout_marginTop="@dimen/margin_top"
-        android:layout_marginStart="@dimen/margin_start">
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="80dp"
+        android:layout_marginBottom="40dp">
 
         <!-- Vector 로고 -->
         <ImageView
             android:id="@+id/iv_logo"
-            android:layout_width="@dimen/hexar_logo_width"
-            android:layout_height="@dimen/hexar_logo_height"
-            android:layout_marginStart="-0.02dp"
-            android:contentDescription="@string/hexar_logo"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="Hexar 로고"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_hexar_version2" />
 
@@ -35,16 +32,11 @@
             android:id="@+id/tv_app_name2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="0dp"
-            android:text="@string/app_name2"
-            android:textColor="@color/hexar_brand"
-            android:textSize="@dimen/hexar_text_size"
-            android:textStyle="bold"
-            android:fontFamily="@string/font_english"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="32sp"
-            android:autoSizeStepGranularity="2sp" />
+            android:fontFamily="sans-serif"
+            android:text="HEXAR"
+            android:textColor="#164A8B"
+            android:textSize="32sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 
@@ -55,122 +47,82 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="start"
-        app:layout_constraintTop_toBottomOf="@id/hexar_logo_group"
-        app:layout_constraintStart_toStartOf="parent"
-        android:layout_marginTop="16dp"
-        android:layout_marginStart="@dimen/margin_start">
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="60dp">
 
         <!-- 첫 번째 줄: 안전을 우선으로 생각하는 -->
         <TextView
             android:id="@+id/tv_subtitle_line1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/hexar_work_subtitle_line1"
-            android:textColor="@color/text_black"
-            android:textSize="@dimen/subtitle_line_text_size"
+            android:text="안전을 우선으로 생각하는"
+            android:textColor="#28303B"
+            android:textSize="20sp"
             android:textStyle="normal"
-            android:gravity="start"
-            android:fontFamily="@string/font_korean"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="28sp"
-            android:autoSizeStepGranularity="2sp" />
+            android:gravity="center"
+            android:fontFamily="sans-serif"
+            android:layout_marginBottom="8dp" />
 
         <!-- 두 번째 줄: 헥사워크와 함께해요 -->
         <TextView
             android:id="@+id/tv_subtitle_line2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/hexar_work_subtitle_line2"
-            android:textColor="@color/text_black"
-            android:textSize="@dimen/subtitle_line_text_size"
+            android:text="헥사워크와 함께해요"
+            android:textColor="#28303B"
+            android:textSize="20sp"
             android:textStyle="bold"
-            android:gravity="start"
-            android:fontFamily="@string/font_korean"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="28sp"
-            android:autoSizeStepGranularity="2sp" />
+            android:gravity="center"
+            android:fontFamily="sans-serif"
+            android:layout_marginBottom="8dp" />
 
         <!-- 세 번째 줄: 산업 및 건설현장 건강 -->
         <TextView
             android:id="@+id/tv_subtitle_line3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/hexar_work_subtitle_line3"
-            android:textColor="@color/text_dark_gray"
-            android:textSize="@dimen/subtitle_line3_text_size"
+            android:text="산업 및 건설현장 건강"
+            android:textColor="#28303B"
+            android:textSize="20sp"
             android:textStyle="normal"
-            android:gravity="start"
-            android:fontFamily="@string/font_korean"
-            android:layout_marginTop="8dp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="10sp"
-            android:autoSizeMaxTextSize="18sp"
-            android:autoSizeStepGranularity="2sp" />
+            android:gravity="center"
+            android:fontFamily="sans-serif"
+            android:layout_marginBottom="8dp" />
+
+        <!-- 네 번째 줄: 모니터링 -->
+        <TextView
+            android:id="@+id/tv_subtitle_line4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="모니터링"
+            android:textColor="#28303B"
+            android:textSize="20sp"
+            android:textStyle="normal"
+            android:gravity="center"
+            android:fontFamily="sans-serif" />
 
     </LinearLayout>
 
-    <!-- 중앙 일러스트레이션 -->
-    <LinearLayout
-        android:id="@+id/illustration_container"
-        android:layout_width="@dimen/illustration_width"
-        android:layout_height="@dimen/illustration_height"
-        android:orientation="vertical"
-        android:gravity="center"
-        app:layout_constraintTop_toBottomOf="@id/subtitle_group"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="@dimen/illustration_margin_top">
-
-        <ImageView
-            android:id="@+id/iv_illustration"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="건설 현장 작업자 일러스트레이션"
-            android:scaleType="fitCenter"
-            android:src="@drawable/login" />
-
-    </LinearLayout>
-
-    <!-- 버튼 컨테이너 -->
-    <LinearLayout
-        android:id="@+id/ll_buttons"
+    <!-- 로그인 버튼 -->
+    <Button
+        android:id="@+id/btn_login"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/illustration_container">
+        android:layout_height="56dp"
+        android:text="로그인"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:background="#3A78F2"
+        android:layout_marginBottom="16dp" />
 
-        <!-- 로그인 버튼 -->
-        <Button
-            android:id="@+id/btn_login"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/button_height"
-            android:layout_marginBottom="@dimen/button_margin_bottom"
-            android:background="@drawable/btn_blue_rounded"
-            android:fontFamily="@string/font_korean"
-            android:text="@string/login"
-            android:textColor="@color/white"
-            android:textSize="@dimen/button_text_size"
-            android:textStyle="bold" />
+    <!-- 계정만들기 버튼 -->
+    <Button
+        android:id="@+id/btn_signup"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="계정만들기"
+        android:textColor="#3A78F2"
+        android:textSize="16sp"
+        android:background="@drawable/btn_white_blue_border" />
 
-        <!-- 계정만들기 버튼 -->
-        <Button
-            android:id="@+id/btn_signup"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/button_height"
-            android:layout_marginBottom="@dimen/button_margin_bottom"
-            android:background="@drawable/btn_white_blue_border"
-            android:fontFamily="@string/font_korean"
-            android:text="@string/signup"
-            android:textColor="@color/hexar_blue"
-            android:textSize="@dimen/button_text_size"
-            android:textStyle="bold" />
-
-    </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout> 
+</LinearLayout> 

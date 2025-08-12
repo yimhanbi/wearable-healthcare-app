@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    android:orientation="vertical"
+    android:padding="32dp">
+
+    <!-- HEXAR 로고 그룹 -->
+    <LinearLayout
+        android:id="@+id/hexar_logo_group"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="80dp"
+        android:layout_marginBottom="60dp">
+
+        <!-- Vector 로고 -->
+        <ImageView
+            android:id="@+id/iv_logo"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="Hexar 로고"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_hexar_version2" />
+
+        <!-- HEXAR 텍스트 -->
+        <TextView
+            android:id="@+id/tv_app_name2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
+            android:text="HEXAR"
+            android:textColor="#164A8B"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <!-- 아이디 입력 필드 -->
+    <TextView
+        android:id="@+id/tv_id_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="아이디"
+        android:textColor="#28303B"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:layout_marginTop="40dp"
+        android:layout_marginBottom="8dp" />
+
+    <EditText
+        android:id="@+id/et_id"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="아이디를 입력해 주세요."
+        android:textColorHint="#BABABA"
+        android:textColor="#28303B"
+        android:textSize="16sp"
+        android:background="@null"
+        android:padding="12dp"
+        android:layout_marginBottom="8dp" />
+
+    <View
+        android:id="@+id/divider_id"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#BABABA"
+        android:layout_marginBottom="24dp" />
+
+    <!-- 비밀번호 입력 필드 -->
+    <TextView
+        android:id="@+id/tv_password_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="비밀번호"
+        android:textColor="#28303B"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp" />
+
+    <EditText
+        android:id="@+id/et_password"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="비밀번호를 입력해 주세요."
+        android:textColorHint="#BABABA"
+        android:textColor="#28303B"
+        android:textSize="16sp"
+        android:background="@null"
+        android:padding="12dp"
+        android:inputType="textPassword"
+        android:layout_marginBottom="8dp" />
+
+    <View
+        android:id="@+id/divider_password"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#BABABA"
+        android:layout_marginBottom="40dp" />
+
+    <!-- 로그인 버튼 -->
+    <Button
+        android:id="@+id/btn_login"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="로그인"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:background="#3A78F2"
+        android:layout_marginBottom="16dp" />
+
+    <!-- 뒤로 가기 버튼 -->
+    <Button
+        android:id="@+id/btn_back"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="뒤로 가기"
+        android:textColor="#3A78F2"
+        android:textSize="16sp"
+        android:background="@drawable/btn_white_blue_border" />
+
+</LinearLayout> 

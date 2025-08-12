@@ -122,7 +122,7 @@ class SensorForegroundService : Service() {
 
         if (::wakeLock.isInitialized && wakeLock.isHeld) {
             wakeLock.release()
-            Log.d(TAG, "WakeLock 해제")  // 오타 수정
+            Log.d(TAG, "WakeLock 해제")
         }
 
         Log.d(TAG, "서비스 정리 완료")

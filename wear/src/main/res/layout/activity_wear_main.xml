@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="12dp">
+
+        <!-- 상태 표시 -->
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="센서 데이터 추적 대기"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:gravity="center"
+            android:layout_marginBottom="20dp" />
+
+        <!-- 실시간 센서 데이터 표시 영역 -->
+        <LinearLayout
+            android:id="@+id/ll_sensor_data"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:layout_marginBottom="20dp"
+            android:visibility="gone">
+
+            <!-- 심박수 -->
+            <TextView
+                android:id="@+id/tv_heart_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="심박수: -- bpm"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <!-- 체온 -->
+            <TextView
+                android:id="@+id/tv_body_temperature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="체온: --°C"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <!-- 주변 온도 -->
+            <TextView
+                android:id="@+id/tv_ambient_temperature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="주변온도: --°C"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <!-- 호흡수 -->
+            <TextView
+                android:id="@+id/tv_respiratory_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="호흡수: -- brpm"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <!-- 평균 PPG -->
+            <TextView
+                android:id="@+id/tv_ppg_avg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="평균 PPG: --"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <!-- 추가 센서 데이터를 위한 여유 공간 -->
+            <TextView
+                android:id="@+id/tv_additional_info"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="데이터 수집 중..."
+                android:textSize="12sp"
+                android:textColor="#CCCCCC"
+                android:gravity="center"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- 버튼 영역 -->
+        <Button
+            android:id="@+id/btn_tracking"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="추적 시작"
+            android:textColor="#000000"
+            android:background="@drawable/btn_white_rounded"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btn_clear_data"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="데이터 초기화"
+            android:textColor="#000000"
+            android:background="@drawable/btn_white_rounded"
+            android:enabled="false" />
+
+    </LinearLayout>
+
+</ScrollView>

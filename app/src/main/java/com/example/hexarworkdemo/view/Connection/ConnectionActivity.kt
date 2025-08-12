@@ -118,6 +118,9 @@ class ConnectionActivity : ComponentActivity() {
         runOnUiThread {
             Log.d(TAG, "연결 성공")
             tvConnecting.text = "연결이 완료되었습니다!"
+            val intent = Intent(this, com.example.hexarworkdemo.view.ConnectionSuccess.ConnectionSuccessActivity::class.java)
+            intent.putExtra("DEVICE_INFO", deviceInfo)
+            startActivity(intent)
             finish()
         }
     }

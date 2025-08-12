@@ -82,7 +82,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:layout_marginStart="@dimen/user_info_left_margin">
+                    android:layout_marginStart="@dimen/medium_padding">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -90,7 +90,7 @@
                         android:layout_marginTop="@dimen/user_name_top_margin"
                         android:text="@string/user_name"
                         android:textColor="@color/text_black"
-                        android:textSize="@dimen/user_name_text_size"
+                        android:textSize="@dimen/text_xxlarge"
                         android:textStyle="bold" />
 
                     <TextView
@@ -99,22 +99,22 @@
                         android:layout_marginTop="@dimen/name_margin_top"
                         android:text="@string/english_name"
                         android:textColor="@color/text_gray"
-                        android:textSize="@dimen/english_name_text_size" />
+                        android:textSize="@dimen/text_medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/device_label_margin_top"
+                        android:layout_marginTop="@dimen/medium_padding"
                         android:text="@string/recent_device"
                         android:textColor="@color/text_black"
-                        android:textSize="@dimen/device_info_text_size" />
+                        android:textSize="@dimen/text_medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/recent_device_name"
                         android:textColor="@color/text_gray"
-                        android:textSize="@dimen/device_info_text_size" />
+                        android:textSize="@dimen/text_medium" />
 
                 </LinearLayout>
 
@@ -132,19 +132,19 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/divider_height"
-                android:layout_marginTop="@dimen/divider_margin_top"
+                android:layout_marginTop="@dimen/medium_padding"
                 android:background="@color/text_light_gray" />
 
             <!-- 다른 기기 연결하기 -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/connect_device_margin_top"
+                android:layout_marginTop="@dimen/medium_padding"
                 android:layout_marginBottom="@dimen/connect_device_margin_bottom"
                 android:gravity="center"
                 android:text="@string/connect_other_device"
                 android:textColor="@color/hexar_blue"
-                android:textSize="@dimen/connect_device_text_size"
+                android:textSize="@dimen/text_large"
                 android:textStyle="bold" />
 
         </LinearLayout>
@@ -160,7 +160,55 @@
         android:contentDescription="QR 스캔 카드"
         android:scaleType="fitCenter"
         app:layout_constraintTop_toBottomOf="@id/card_user_info"
-        android:layout_marginTop="@dimen/card_margin_top" />
+        android:layout_marginTop="@dimen/large_padding" />
+
+    <!-- 사용자 프로필 버튼 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_user_profile"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:text="사용자 프로필 보기"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/hexar_blue"
+        app:cornerRadius="28dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/iv_qr_scan_card" />
+
+    <!-- 데이터 수집 상태 표시 -->
+    <TextView
+        android:id="@+id/tv_data_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text=""
+        android:textColor="@color/hexar_blue"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/btn_user_profile"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/tv_data_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text=""
+        android:textColor="@color/text_gray"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/tv_data_status"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- 하단 회사명 -->
     <TextView

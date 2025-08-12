@@ -1,0 +1,40 @@
+package com.example.hexarworkdemo.utils
+
+import com.example.hexarworkdemo.model.HexarWorkApiService
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+
+/**
+ * 네트워크 유틸리티 클래스
+ * Retrofit 인스턴스 생성 및 API 서비스 설정을 담당합니다.
+ */
+object NetworkUtils {
+    
+    private const val BASE_URL = "https://api.hexarwork.com/" // TODO: 실제 API 베이스 URL로 변경
+    
+    private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        })
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .build()
+    
+    private val retrofit = Retrofit.Builder()
+        .baseUrl(BASE_URL)
+        .client(okHttpClient)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+    
+    /**
+     * HexarWork API 서비스 인스턴스를 반환합니다.
+     * @return HexarWorkApiService 인스턴스
+     */
+    fun getHexarWorkApiService(): HexarWorkApiService {
+        return retrofit.create(HexarWorkApiService::class.java)
+    }
+}

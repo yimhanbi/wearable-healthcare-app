@@ -11,7 +11,7 @@ class PPGProcessor {
         ppgValues: List<Double>,
         samplingRate: Double = 25.0
     ): Pair<Float?, Int> {
-        if (ppgValues.size < 16) {
+        if (ppgValues.size < 32) {
             Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size}")
             return Pair(null, -1)
         }
@@ -29,6 +29,7 @@ class PPGProcessor {
         samplingRate: Double
     ): Int {
         if (ppg.size < 32) return -1
+        Log.d(TAG, "PPG 데이터 크기: ${ppg.size}")
 
         // 이동 평균을 사용한 스무딩
         val smoothed = movingAverage(ppg, 5)

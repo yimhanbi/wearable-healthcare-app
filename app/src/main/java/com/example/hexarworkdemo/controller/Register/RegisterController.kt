@@ -1,4 +1,4 @@
-package com.example.hexarworkdemo.controller.BeforeLogin
+package com.example.hexarworkdemo.controller.Register
 
 import android.content.Context
 import android.util.Log
@@ -6,9 +6,9 @@ import com.example.hexarworkdemo.utils.NavigationUtils
 import com.example.hexarworkdemo.view.BeforeHome.BeforeHomeActivity
 import com.example.hexarworkdemo.view.Login.LoginActivity
 
-class BeforeLoginController(private val context: Context) {
+class RegisterController(private val context: Context) {
     
-    private val TAG = "BeforeLoginController"
+    private val TAG = "RegisterController"
     
     companion object {
         // Button click messages
@@ -45,4 +45,4 @@ class BeforeLoginController(private val context: Context) {
     private fun navigateBackToLogin() {
         NavigationUtils.navigateBackToActivity(context, LoginActivity::class.java)
     }
-} 
+}

@@ -4,6 +4,11 @@
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="android.permission.BODY_SENSORS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    
+    <!-- Samsung Health SDK 관련 권한 -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -12,9 +17,9 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
         
-        <!-- 로딩 화면 (시작 Activity) -->
+        <!-- 메인 화면 (센서 데이터 추적) -->
         <activity
-            android:name=".view.LoadingActivity"
+            android:name=".WearMainActivity"
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
@@ -22,18 +27,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        
-        <!-- 로그인 화면 -->
-        <activity
-            android:name=".view.LoginActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
-        
-        <!-- 메인 화면 -->
-        <activity
-            android:name=".WearMainActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         
         <!-- 센서 서비스 -->
         <service

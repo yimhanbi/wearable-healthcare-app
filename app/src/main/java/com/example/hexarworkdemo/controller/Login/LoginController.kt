@@ -2,9 +2,8 @@ package com.example.hexarworkdemo.controller.Login
 
 import android.content.Context
 import android.util.Log
-import com.example.hexarworkdemo.MainActivity
 import com.example.hexarworkdemo.utils.NavigationUtils
-import com.example.hexarworkdemo.view.BeforeLogin.BeforeLoginActivity
+import com.example.hexarworkdemo.view.Register.RegisterActivity
 
 class LoginController(private val context: Context) {
     
@@ -23,7 +22,7 @@ class LoginController(private val context: Context) {
      */
     fun handleLogin() {
         Log.d(TAG, MSG_LOGIN_PROCESS_START)
-        navigateToBeforeLogin()
+        navigateToRegister()
     }
     
     /**
@@ -31,23 +30,14 @@ class LoginController(private val context: Context) {
      */
     fun handleSignup() {
         Log.d(TAG, MSG_SIGNUP_PROCESS_START)
-        // 임시로 메인 화면으로 이동
-        navigateToMain()
+        navigateToRegister()
     }
     
     /**
-     * BeforeLogin 화면으로 이동
+     * Register 화면으로 이동
      */
-    private fun navigateToBeforeLogin() {
-        Log.d(TAG, "BeforeLogin 화면으로 이동")
-        NavigationUtils.navigateToActivitySimple(context, BeforeLoginActivity::class.java)
-    }
-    
-    /**
-     * 메인 화면으로 이동
-     */
-    private fun navigateToMain() {
-        Log.d(TAG, "메인 화면으로 이동")
-        NavigationUtils.navigateToActivity(context, MainActivity::class.java)
+    private fun navigateToRegister() {
+        Log.d(TAG, "Register 화면으로 이동")
+        NavigationUtils.navigateToActivity(context, RegisterActivity::class.java)
     }
 } 

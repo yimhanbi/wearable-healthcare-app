@@ -5,6 +5,17 @@
     <!-- 카메라 권한 -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="true" />
+    
+    <!-- 인터넷 권한 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    
+    <!-- 외부 저장소 쓰기 권한 (CSV 파일 저장용) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    
+    <!-- Android 11+ 대응을 위한 모든 파일 접근 권한 -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" 
+        tools:ignore="ScopedStorage" />
 
     <application
         android:allowBackup="true"
@@ -17,9 +28,9 @@
         android:theme="@style/Theme.HexarWorkDemo"
         tools:targetApi="31">
         
-        <!-- 로딩 화면 (시작 Activity) -->
+        <!-- 메인 화면 (시작 Activity) -->
         <activity
-            android:name=".view.Loading.LoadingActivity"
+            android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.HexarWorkDemo">
             <intent-filter>
@@ -28,15 +39,21 @@
             </intent-filter>
         </activity>
         
+        <!-- 로딩 화면 -->
+        <activity
+            android:name=".view.Loading.LoadingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HexarWorkDemo" />
+        
         <!-- 로그인 화면 -->
         <activity
             android:name=".view.Login.LoginActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         
-        <!-- BeforeLogin 화면 -->
+        <!-- 회원가입 화면 -->
         <activity
-            android:name=".view.BeforeLogin.BeforeLoginActivity"
+            android:name=".view.Register.RegisterActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         
@@ -46,9 +63,9 @@
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         
-        <!-- 메인 화면 -->
+        <!-- 사용자 프로필 화면 -->
         <activity
-            android:name=".MainActivity"
+            android:name=".view.UserScreen.UserProfileActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         
@@ -69,6 +86,12 @@
             android:name=".view.Connection.ConnectionActivity"
             android:exported="false"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.HexarWorkDemo" />
+            
+        <!-- 연결 완료 화면 -->
+        <activity
+            android:name=".view.ConnectionSuccess.ConnectionSuccessActivity"
+            android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
             
     </application>
