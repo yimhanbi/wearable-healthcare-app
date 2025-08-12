@@ -14,7 +14,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="80dp"
+        android:layout_marginTop="60dp"
         android:layout_marginBottom="40dp">
 
         <!-- Vector 로고 -->
@@ -46,9 +46,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="start"
+        android:gravity="center"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="60dp">
+        android:layout_marginBottom="40dp">
 
         <!-- 첫 번째 줄: 안전을 우선으로 생각하는 -->
         <TextView
@@ -103,6 +103,17 @@
 
     </LinearLayout>
 
+    <!-- register.png 이미지 -->
+    <ImageView
+        android:id="@+id/iv_register_illustration"
+        android:layout_width="200dp"
+        android:layout_height="150dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="40dp"
+        android:contentDescription="회원가입 일러스트레이션"
+        android:scaleType="fitCenter"
+        android:src="@drawable/register" />
+
     <!-- 로그인 버튼 -->
     <Button
         android:id="@+id/btn_login"
@@ -125,4 +136,4 @@
         android:textSize="16sp"
         android:background="@drawable/btn_white_blue_border" />
 
-</LinearLayout> 
+</LinearLayout>
