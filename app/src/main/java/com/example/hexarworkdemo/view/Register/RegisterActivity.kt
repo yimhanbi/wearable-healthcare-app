@@ -12,7 +12,6 @@ class RegisterActivity : ComponentActivity() {
 
     private val TAG = "RegisterActivity"
     private lateinit var btnLogin: Button
-    private lateinit var btnBack: Button
     
     private lateinit var registerController: RegisterController
 
@@ -30,7 +29,6 @@ class RegisterActivity : ComponentActivity() {
 
     private fun initializeViews() {
         btnLogin = findViewById(R.id.btn_login)
-        btnBack = findViewById(R.id.btn_back)
         Log.d(TAG, "뷰 초기화 완료")
     }
     
@@ -43,11 +41,6 @@ class RegisterActivity : ComponentActivity() {
         btnLogin.setOnClickListener {
             Log.d(TAG, RegisterController.MSG_LOGIN_BUTTON_CLICKED)
             registerController.handleLogin()
-        }
-        
-        btnBack.setOnClickListener {
-            Log.d(TAG, RegisterController.MSG_BACK_PRESSED)
-            registerController.handleBackPressed()
         }
     }
 

@@ -13,11 +13,11 @@
     <!--Hexar Logo -->
     <ImageView
         android:id="@+id/iv_logo"
-        android:layout_width="70dp"
-        android:layout_height="70dp"
-        android:layout_gravity="start"
-        android:layout_marginTop="25dp"
-        android:layout_marginBottom="0dp"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="40dp"
+        android:layout_marginBottom="20dp"
         android:contentDescription="Hexar 로고"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_hexar_logo_blue" />

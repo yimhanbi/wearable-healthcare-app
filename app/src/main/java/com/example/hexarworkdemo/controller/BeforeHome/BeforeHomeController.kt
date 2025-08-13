@@ -46,21 +46,21 @@ class BeforeHomeController(private val context: Context) {
         Log.d(TAG, MSG_QR_SCAN_CLICKED)
         navigateToQrScan()
     }
-    
+
     /**
      * Hexar Humancare 버튼 클릭 처리
      * 센서 데이터 수집 시작/중단 토글
      */
     fun handleHexarHumancareClick() {
         Log.d(TAG, MSG_HEXAR_HUMANCARE_CLICKED)
-        
+
         if (isCollecting) {
             stopDataCollection()
         } else {
             startDataCollection()
         }
     }
-    
+
     /**
      * 센서 데이터 수집 시작
      */
@@ -73,9 +73,9 @@ class BeforeHomeController(private val context: Context) {
         
         isCollecting = true
         Log.i(TAG, "📱 [앱 모듈] === 센서 데이터 수집 시작 ===")
-        
+
         Toast.makeText(context, MSG_DATA_COLLECTION_STARTED, Toast.LENGTH_SHORT).show()
-        
+
         // 데이터 수집 시작 (1초마다 시뮬레이션 데이터 생성)
         dataCollectionJob = coroutineScope.launch {
             var dataIndex = 1
