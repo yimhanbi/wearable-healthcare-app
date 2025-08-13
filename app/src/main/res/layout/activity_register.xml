@@ -25,18 +25,8 @@
             android:layout_marginEnd="12dp"
             android:contentDescription="Hexar 로고"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_hexar_version2" />
+            android:src="@drawable/ic_hexar_logo_blue" />
 
-        <!-- HEXAR 텍스트 -->
-        <TextView
-            android:id="@+id/tv_app_name2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
-            android:text="HEXAR"
-            android:textColor="#164A8B"
-            android:textSize="32sp"
-            android:textStyle="bold" />
 
     </LinearLayout>
 
@@ -107,21 +97,12 @@
         android:id="@+id/btn_login"
         android:layout_width="match_parent"
         android:layout_height="56dp"
+        android:layout_marginBottom="16dp"
+        android:background="#3A78F2"
         android:text="로그인"
         android:textColor="#FFFFFF"
         android:textSize="16sp"
-        android:textStyle="bold"
-        android:background="#3A78F2"
-        android:layout_marginBottom="16dp" />
+        android:textStyle="bold" />
 
-    <!-- 뒤로 가기 버튼 -->
-    <Button
-        android:id="@+id/btn_back"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:text="뒤로 가기"
-        android:textColor="#3A78F2"
-        android:textSize="16sp"
-        android:background="@drawable/btn_white_blue_border" />
 
 </LinearLayout> 

@@ -5,12 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import com.example.wear.controller.helper.PPGProcessor
 import com.example.wear.controller.helper.SamsungHealthManager
 import com.example.wear.model.SensorData
 import com.example.wear.model.SensorModel
-import kotlinx.coroutines.*
 import java.util.*
 
 class SensorController(private val context: Context) {
@@ -21,27 +19,36 @@ class SensorController(private val context: Context) {
     private lateinit var healthManager: SamsungHealthManager
     private val handler = Handler(Looper.getMainLooper())
     
-    // 시뮬레이션 데이터 생성을 위한 변수들
-    private var isSimulating = false
-    private var simulationJob: Job? = null
-    private val coroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    
     // Green LED 센서 상태
     private var isGreenLedEnabled = false
+    private var isTracking = false
 
+    /**
+     * 실제 워치 센서 데이터 추적 시작
+     */
     fun startTracking() {
-        Log.d(TAG, "센서 데이터 추적 시작")
+        Log.d(TAG, "실제 워치 센서 데이터 추적 시작")
+        
+        if (isTracking) {
+            Log.w(TAG, "이미 추적 중입니다")
+            return
+        }
         
         try {
             // Green LED 센서 활성화
             enableGreenLedSensor()
             
-            // 실제 Samsung Health SDK 연결 시도
+            // Samsung Health SDK 연결
             startRealSensorTracking()
+            
+            isTracking = true
+            Log.i(TAG, "실제 센서 추적이 성공적으로 시작되었습니다")
+            
         } catch (e: Exception) {
-            Log.w(TAG, "실제 센서 연결 실패, 시뮬레이션 모드로 전환: ${e.message}")
-            // 실제 센서 연결 실패 시 시뮬레이션 모드로 전환
-            startSimulationMode()
+            Log.e(TAG, "실제 센서 연결 실패: ${e.message}")
+            isTracking = false
+            disableGreenLedSensor()
+            throw e // 호출하는 쪽에서 처리할 수 있도록 예외 전파
         }
     }
     
@@ -50,7 +57,6 @@ class SensorController(private val context: Context) {
      */
     private fun enableGreenLedSensor() {
         try {
-            // Green LED 센서 활성화 로직
             isGreenLedEnabled = true
             Log.i(TAG, "Green LED 센서 활성화 완료")
             
@@ -60,6 +66,7 @@ class SensorController(private val context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Green LED 센서 활성화 실패: ${e.message}")
             isGreenLedEnabled = false
+            throw e
         }
     }
     
@@ -69,41 +76,43 @@ class SensorController(private val context: Context) {
     private fun setupGreenLedSensor() {
         try {
             // Green LED 센서 파라미터 설정
-            // - 샘플링 레이트: 100Hz (PPG 측정에 적합)
+            // - 샘플링 레이트: 25Hz (PPG 측정 표준)
             // - LED 밝기: 적절한 수준으로 설정
             // - 필터링: 노이즈 제거를 위한 필터 적용
             
             Log.i(TAG, "Green LED 센서 설정 완료")
-            Log.i(TAG, "- 샘플링 레이트: 100Hz")
+            Log.i(TAG, "- 샘플링 레이트: 25Hz (PPG 표준)")
             Log.i(TAG, "- LED 밝기: 최적화됨")
             Log.i(TAG, "- 필터링: 노이즈 제거 적용")
+            Log.i(TAG, "- 최소 데이터 요구량: 750개 (30초)")
             
         } catch (e: Exception) {
             Log.e(TAG, "Green LED 센서 설정 실패: ${e.message}")
+            throw e
         }
     }
     
     /**
-     * 실제 Samsung Health SDK를 통한 센서 데이터 추적
+     * Samsung Health SDK를 통한 실제 센서 데이터 추적
      */
     private fun startRealSensorTracking() {
         healthManager = SamsungHealthManager(
             context = context,
             onHeartRateReceived = { heartRate ->
-                Log.d(TAG, "심박수 데이터 수신: ${heartRate} BPM")
+                Log.d(TAG, "실제 심박수 데이터 수신: ${heartRate} BPM")
                 model.updateHeartRate(heartRate)
                 
                 // 실시간 로그 출력
                 logRealTimeSensorData("심박수", heartRate.toString(), "BPM")
             },
             onAccelerometerReceived = { x, y, z ->
-                Log.d(TAG, "가속도계 데이터 수신: x=$x, y=$y, z=$z")
+                Log.d(TAG, "실제 가속도계 데이터 수신: x=$x, y=$y, z=$z")
                 
                 // 실시간 로그 출력
                 logRealTimeSensorData("가속도계", "x=$x, y=$y, z=$z", "")
             },
             onTemperatureReceived = { objectTemp, ambientTemp ->
-                Log.d(TAG, "온도 데이터 수신: 체온=${objectTemp}°C, 주변온도=${ambientTemp}°C")
+                Log.d(TAG, "실제 온도 데이터 수신: 체온=${objectTemp}°C, 주변온도=${ambientTemp}°C")
                 model.updateTemperature(objectTemp, ambientTemp)
                 
                 // 실시간 로그 출력
@@ -111,103 +120,122 @@ class SensorController(private val context: Context) {
                 logRealTimeSensorData("주변온도", String.format("%.1f", ambientTemp), "°C")
             },
             onPPGReceived = { ppgValues ->
-                if (isGreenLedEnabled) {
-                    val (ppgAvg, respiratoryRate) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
-                    Log.d(TAG, "Green LED PPG 데이터 수신: PPG평균=${ppgAvg}, 호흡수=${respiratoryRate} breaths/min")
-                    model.updatePPG(respiratoryRate)
-                    model.updatePPGAvg(ppgAvg?.toFloat() ?: -1f)
-                    
-                    // 실시간 로그 출력
-                    logRealTimeSensorData("호흡수", respiratoryRate.toString(), "brpm")
-                    logRealTimeSensorData("PPG 평균", String.format("%.2f", ppgAvg ?: 0f), "")
-                } else {
-                    Log.w(TAG, "Green LED 센서가 비활성화되어 PPG 데이터를 수집할 수 없습니다")
-                }
+                handlePPGData(ppgValues)
             },
             onConnectionFailed = {
-                Log.e(TAG, "Samsung Health 연결 실패, 시뮬레이션 모드로 전환")
-                startSimulationMode()
+                Log.e(TAG, "Samsung Health 연결 실패")
+                isTracking = false
+                disableGreenLedSensor()
+                // 연결 실패 시 재시도 로직이나 사용자 알림 처리
+                notifyConnectionFailure()
             }
         )
 
-        healthManager.connect()
-    }
-    
-    /**
-     * 시뮬레이션 모드로 센서 데이터 생성 (테스트용)
-     */
-    private fun startSimulationMode() {
-        Log.i(TAG, "시뮬레이션 모드로 센서 데이터 생성 시작")
-        isSimulating = true
-        
-        simulationJob = coroutineScope.launch {
-            var dataIndex = 1
-            while (isSimulating) {
-                delay(60000) // 1초마다 데이터 생성
-                
-                val simulatedData = generateSimulatedSensorData(dataIndex++)
-                Log.d(TAG, "시뮬레이션 데이터 생성: $simulatedData")
-                
-                // 모델에 데이터 업데이트
-                model.updateHeartRate(simulatedData.heartRate)
-                model.updateTemperature(simulatedData.objectTemperature, simulatedData.ambientTemperature)
-                
-                // Green LED 센서가 활성화된 경우에만 PPG 데이터 업데이트
-                if (isGreenLedEnabled) {
-                    model.updatePPG(simulatedData.respiratoryRate)
-                    model.updatePPGAvg(simulatedData.ppgAvg)
-                    Log.d(TAG, "Green LED 센서 활성화 상태에서 PPG 데이터 시뮬레이션")
-                } else {
-                    Log.w(TAG, "Green LED 센서 비활성화 상태 - PPG 데이터 생성 안됨")
-                }
-                
-                // 실시간 시뮬레이션 데이터 로그 출력
-                logRealTimeSimulatedData(simulatedData)
-                
-                dataIndex++
-            }
+        try {
+            healthManager.connect()
+            Log.i(TAG, "Samsung Health Manager 연결 시도 중...")
+        } catch (e: Exception) {
+            Log.e(TAG, "Samsung Health Manager 연결 실패: ${e.message}")
+            throw e
         }
     }
     
     /**
-     * 시뮬레이션된 센서 데이터 생성
+     * 실제 PPG 데이터 처리
      */
-    private fun generateSimulatedSensorData(index: Int): SensorData {
-        val currentTime = System.currentTimeMillis()
+    private fun handlePPGData(ppgValues: List<Double>) {
+        if (!isGreenLedEnabled) {
+            Log.w(TAG, "Green LED 센서가 비활성화되어 PPG 데이터를 처리할 수 없습니다")
+            return
+        }
         
-        return SensorData(
-            timestamp = currentTime,
-            heartRate = (60 + (Math.random() * 40)).toInt(), // 60-100 BPM
-            objectTemperature = 36.5f + (Math.random() * 1.0f).toFloat(), // 36.5-37.5°C
-            ambientTemperature = 20.0f + (Math.random() * 15.0f).toFloat(), // 20-35°C
-            respiratoryRate = if (isGreenLedEnabled) (12 + (Math.random() * 8)).toInt() else -1, // Green LED 활성화 시에만
-            ppgAvg = if (isGreenLedEnabled) 0.5f + (Math.random() * 0.5f).toFloat() else -1f // Green LED 활성화 시에만
-        )
+        Log.d(TAG, "실제 PPG 데이터 수신: ${ppgValues.size}개 샘플")
+        
+        // PPG 데이터 품질 확인
+        if (ppgValues.size < 750) {
+            Log.w(TAG, "PPG 데이터 부족: ${ppgValues.size}개 (최소 750개 필요)")
+            return
+        }
+        
+        try {
+            // 심박수 계산
+            val onDemandStartTime = System.currentTimeMillis()
+            val (ppgAvgHR, heartRate) = ppgProcessor.processAndCalculateHeartRate(
+                ppgValues, 25.0, onDemandStartTime
+            )
+            
+            // 호흡수 계산
+            val (ppgAvgResp, respiratoryRate) = ppgProcessor.processAndCalculateRespirationRate(
+                ppgValues, 25.0, onDemandStartTime
+            )
+            
+            // 계산 결과 검증 및 업데이트
+            if (heartRate != -1) {
+                model.updateHeartRate(heartRate)
+                logRealTimeSensorData("PPG 심박수", heartRate.toString(), "BPM")
+            } else {
+                Log.w(TAG, "PPG에서 심박수 계산 실패")
+            }
+            
+            if (respiratoryRate != -1) {
+                model.updatePPG(respiratoryRate)
+                logRealTimeSensorData("호흡수", respiratoryRate.toString(), "brpm")
+            } else {
+                Log.w(TAG, "PPG에서 호흡수 계산 실패")
+            }
+            
+            // PPG 평균값 업데이트
+            val avgPPG = ppgAvgHR ?: ppgAvgResp
+            if (avgPPG != null) {
+                model.updatePPGAvg(avgPPG)
+                logRealTimeSensorData("PPG 평균", String.format("%.2f", avgPPG), "")
+            }
+            
+            Log.i(TAG, "PPG 데이터 처리 완료 - HR: $heartRate, RR: $respiratoryRate, Avg: $avgPPG")
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "PPG 데이터 처리 중 오류: ${e.message}")
+        }
+    }
+    
+    /**
+     * 연결 실패 알림
+     */
+    private fun notifyConnectionFailure() {
+        Log.e(TAG, "센서 연결 실패 - 실제 워치 센서를 사용할 수 없습니다")
+        // 여기서 UI에 알림을 보내거나 재시도 로직을 구현할 수 있음
     }
 
+    /**
+     * 센서 데이터 추적 중단
+     */
     fun stopTracking() {
         Log.d(TAG, "센서 데이터 추적 중단")
         
-        // Green LED 센서 비활성화
-        disableGreenLedSensor()
-        
-        // 실제 센서 연결 해제
-        if (::healthManager.isInitialized) {
-            try {
-                healthManager.disconnect()
-            } catch (e: Exception) {
-                Log.w(TAG, "센서 연결 해제 중 오류: ${e.message}")
-            }
+        if (!isTracking) {
+            Log.w(TAG, "추적이 이미 중단된 상태입니다")
+            return
         }
         
-        // 시뮬레이션 중단
-        isSimulating = false
-        simulationJob?.cancel()
-        
-        handler.removeCallbacksAndMessages(null)
-        
-        // 수집된 데이터 통계 로그
-        logDataStatistics()
+        try {
+            // Green LED 센서 비활성화
+            disableGreenLedSensor()
+            
+            // 실제 센서 연결 해제
+            if (::healthManager.isInitialized) {
+                healthManager.disconnect()
+                Log.i(TAG, "Samsung Health Manager 연결 해제 완료")
+            }
+            
+            handler.removeCallbacksAndMessages(null)
+            isTracking = false
+            
+            // 수집된 데이터 통계 로그
+            logDataStatistics()
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "센서 추적 중단 중 오류: ${e.message}")
+        }
     }
     
     /**
@@ -223,12 +251,12 @@ class SensorController(private val context: Context) {
     }
     
     /**
-     * 수집된 데이터 통계 로그
+     * 수집된 실제 데이터 통계 로그
      */
     private fun logDataStatistics() {
         val dataHistory = model.getDataHistory()
         if (dataHistory.isEmpty()) {
-            Log.w(TAG, "수집된 센서 데이터가 없습니다.")
+            Log.w(TAG, "수집된 센서 데이터가 없습니다")
             return
         }
         
@@ -238,90 +266,70 @@ class SensorController(private val context: Context) {
         val respiratoryData = dataHistory.mapNotNull { if (it.respiratoryRate != -1) it.respiratoryRate else null }
         val ppgAvgData = dataHistory.mapNotNull { if (it.ppgAvg != -1f) it.ppgAvg else null }
         
-        Log.i(TAG, "=== 수집된 센서 데이터 통계 ===")
+        Log.i(TAG, "=== 실제 워치 센서 데이터 통계 ===")
         Log.i(TAG, "Green LED 센서 상태: ${if (isGreenLedEnabled) "활성화" else "비활성화"}")
         Log.i(TAG, "총 데이터 수: ${dataHistory.size}")
-        Log.i(TAG, "심박수 데이터: ${heartRateData.size}개 (평균: ${if (heartRateData.isNotEmpty()) heartRateData.average().toInt() else 0})")
-        Log.i(TAG, "체온 데이터: ${objectTempData.size}개 (평균: ${if (objectTempData.isNotEmpty()) objectTempData.average() else 0f})")
-        Log.i(TAG, "주변 온도 데이터: ${ambientTempData.size}개 (평균: ${if (ambientTempData.isNotEmpty()) ambientTempData.average() else 0f})")
-        Log.i(TAG, "호흡수 데이터: ${respiratoryData.size}개 (평균: ${if (respiratoryData.isNotEmpty()) respiratoryData.average().toInt() else 0})")
-        Log.i(TAG, "PPG 평균 데이터: ${ppgAvgData.size}개 (평균: ${if (ppgAvgData.isNotEmpty()) ppgAvgData.average() else 0f})")
+        Log.i(TAG, "실제 심박수 데이터: ${heartRateData.size}개 (평균: ${if (heartRateData.isNotEmpty()) heartRateData.average().toInt() else 0} BPM)")
+        Log.i(TAG, "실제 체온 데이터: ${objectTempData.size}개 (평균: ${if (objectTempData.isNotEmpty()) String.format("%.1f", objectTempData.average()) else "0.0"}°C)")
+        Log.i(TAG, "실제 주변온도 데이터: ${ambientTempData.size}개 (평균: ${if (ambientTempData.isNotEmpty()) String.format("%.1f", ambientTempData.average()) else "0.0"}°C)")
+        Log.i(TAG, "실제 호흡수 데이터: ${respiratoryData.size}개 (평균: ${if (respiratoryData.isNotEmpty()) respiratoryData.average().toInt() else 0} brpm)")
+        Log.i(TAG, "실제 PPG 평균 데이터: ${ppgAvgData.size}개 (평균: ${if (ppgAvgData.isNotEmpty()) String.format("%.2f", ppgAvgData.average()) else "0.00"})")
+        Log.i(TAG, "=========================================")
     }
 
+    // Public API
     fun getSensorData(): LiveData<SensorData> = model.sensorData
     
-    /**
-     * 수집된 데이터 히스토리 반환
-     */
     fun getDataHistory(): List<SensorData> = model.getDataHistory()
     
-    /**
-     * 현재 수집된 데이터 개수 반환
-     */
     fun getDataCount(): Int = model.getDataCount()
     
-    /**
-     * 데이터 히스토리 초기화
-     */
     fun clearDataHistory() {
         model.clearHistory()
-        Log.d(TAG, "센서 데이터 히스토리 초기화 완료")
+        Log.d(TAG, "실제 센서 데이터 히스토리 초기화 완료")
     }
     
-    /**
-     * Green LED 센서 상태 확인
-     */
     fun isGreenLedSensorEnabled(): Boolean = isGreenLedEnabled
+    
+    fun isCurrentlyTracking(): Boolean = isTracking
     
     /**
      * 리소스 정리
      */
     fun onDestroy() {
-        isSimulating = false
-        simulationJob?.cancel()
-        coroutineScope.cancel()
+        Log.d(TAG, "SensorController 리소스 정리 시작")
         
-        // Green LED 센서 비활성화
-        disableGreenLedSensor()
-        
-        if (::healthManager.isInitialized) {
-            try {
-                healthManager.disconnect()
-            } catch (e: Exception) {
-                Log.w(TAG, "센서 연결 해제 중 오류: ${e.message}")
+        try {
+            // 추적 중단
+            if (isTracking) {
+                stopTracking()
             }
+            
+            // Green LED 센서 비활성화
+            disableGreenLedSensor()
+            
+            // Samsung Health Manager 정리
+            if (::healthManager.isInitialized) {
+                healthManager.disconnect()
+            }
+            
+            // Handler 정리
+            handler.removeCallbacksAndMessages(null)
+            
+            Log.i(TAG, "SensorController 리소스 정리 완료")
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "리소스 정리 중 오류: ${e.message}")
         }
     }
 
     /**
-     * 실시간 센서 데이터 로그 출력 (실제 센서)
+     * 실시간 센서 데이터 로그 출력
      */
     private fun logRealTimeSensorData(sensorType: String, value: String, unit: String) {
         val timestamp = System.currentTimeMillis()
         val timeStr = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(Date(timestamp))
         
-        Log.i(TAG, "🟢 [실시간] $sensorType: $value$unit [$timeStr]")
-    }
-    
-    /**
-     * 실시간 시뮬레이션 데이터 로그 출력
-     */
-    private fun logRealTimeSimulatedData(sensorData: SensorData) {
-        val timestamp = System.currentTimeMillis()
-        val timeStr = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(Date(timestamp))
-        
-        Log.i(TAG, "🟡 [시뮬레이션] === 실시간 센서 데이터 [$timeStr] ===")
-        Log.i(TAG, "🟡 [시뮬레이션] 심박수: ${sensorData.heartRate} BPM")
-        Log.i(TAG, "🟡 [시뮬레이션] 체온: ${String.format("%.1f", sensorData.objectTemperature)}°C")
-        Log.i(TAG, "🟡 [시뮬레이션] 주변온도: ${String.format("%.1f", sensorData.ambientTemperature)}°C")
-        
-        if (isGreenLedEnabled) {
-            Log.i(TAG, "🟡 [시뮬레이션] 호흡수: ${sensorData.respiratoryRate} brpm")
-            Log.i(TAG, "🟡 [시뮬레이션] PPG 평균: ${String.format("%.2f", sensorData.ppgAvg)}")
-        } else {
-            Log.i(TAG, "🟡 [시뮬레이션] 호흡수: Green LED 센서 비활성화")
-            Log.i(TAG, "🟡 [시뮬레이션] PPG 평균: Green LED 센서 비활성화")
-        }
-        Log.i(TAG, "🟡 [시뮬레이션] =================================")
+        Log.i(TAG, "$sensorType: $value$unit [$timeStr]")
     }
 }

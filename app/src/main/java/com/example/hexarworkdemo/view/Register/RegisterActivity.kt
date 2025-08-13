@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.Register.RegisterController
 
@@ -24,6 +25,7 @@ class RegisterActivity : ComponentActivity() {
         initializeViews()
         initializeController()
         setupClickListeners()
+        setupBackPressHandler()
     }
 
     private fun initializeViews() {
@@ -49,10 +51,13 @@ class RegisterActivity : ComponentActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        super.onBackPressed()
-        Log.d(TAG, RegisterController.MSG_BACK_PRESSED)
-        registerController.handleBackPressed()
+    private fun setupBackPressHandler() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                Log.d(TAG, RegisterController.MSG_BACK_PRESSED)
+                registerController.handleBackPressed()
+            }
+        })
     }
 
     override fun onDestroy() {

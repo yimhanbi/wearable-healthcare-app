@@ -38,13 +38,35 @@ class LoginActivity : ComponentActivity() {
 
     private fun setupClickListeners() {
         btnLogin.setOnClickListener {
-            Log.d(TAG, "로그인 버튼 클릭")
-            loginController.handleLogin()
+            Log.d(TAG, "로그인 버튼 클릭됨 - LoginController.handleLogin() 호출 시작")
+            try {
+                // 버튼 중복 클릭 방지
+                btnLogin.isEnabled = false
+                btnSignup.isEnabled = false
+                
+                loginController.handleLogin()
+                Log.d(TAG, "LoginController.handleLogin() 호출 완료")
+                
+                // 1초 후 버튼 다시 활성화
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    btnLogin.isEnabled = true
+                    btnSignup.isEnabled = true
+                }, 1000)
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "로그인 버튼 클릭 처리 중 오류 발생", e)
+                e.printStackTrace()
+                
+                // 오류 발생 시 버튼 다시 활성화
+                btnLogin.isEnabled = true
+                btnSignup.isEnabled = true
+            }
         }
 
         btnSignup.setOnClickListener {
-            Log.d(TAG, "계정만들기 버튼 클릭")
-            loginController.handleSignup()
+            Log.d(TAG, "계정만들기 버튼 클릭됨 - Toast 메시지 표시")
+            // Toast 메시지로 "기능 구현 중입니다" 표시
+            android.widget.Toast.makeText(this, "기능 구현 중입니다", android.widget.Toast.LENGTH_SHORT).show()
         }
 
         Log.d(TAG, "클릭 리스너 설정 완료")

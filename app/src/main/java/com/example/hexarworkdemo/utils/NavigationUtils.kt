@@ -22,11 +22,18 @@ object NavigationUtils {
         Log.d("NavigationUtils", "$MSG_NAVIGATION_START: ${targetActivity.simpleName}")
         
         val intent = Intent(context, targetActivity)
-        intent.flags = FLAG_NEW_TASK_CLEAR_TASK
-        context.startActivity(intent)
         
-        if (finishCurrent && context is android.app.Activity) {
-            context.finish()
+        // Context가 Activity인 경우와 아닌 경우를 구분
+        if (context is android.app.Activity) {
+            // Activity인 경우 일반적인 화면 이동
+            context.startActivity(intent)
+            if (finishCurrent) {
+                context.finish()
+            }
+        } else {
+            // Context가 Activity가 아닌 경우 (ApplicationContext 등)
+            intent.flags = FLAG_NEW_TASK_CLEAR_TASK
+            context.startActivity(intent)
         }
         
         Log.d("NavigationUtils", "$MSG_NAVIGATION_COMPLETE: ${targetActivity.simpleName}")

@@ -1,5 +1,8 @@
 package com.example.wear
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -8,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.example.wear.controller.SensorController
 import com.example.wear.model.SensorData
 import java.text.SimpleDateFormat
@@ -19,6 +24,19 @@ class WearMainActivity : ComponentActivity() {
     private val TAG = "WearMainActivity"
     private lateinit var sensorController: SensorController
     private var isTracking = false
+    
+    // 권한 요청 결과 처리
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            Log.i(TAG, "알림 권한이 승인되었습니다")
+            Toast.makeText(this, "알림 권한이 승인되었습니다", Toast.LENGTH_SHORT).show()
+        } else {
+            Log.w(TAG, "알림 권한이 거부되었습니다")
+            Toast.makeText(this, "알림 권한이 거부되어 일부 기능이 제한될 수 있습니다", Toast.LENGTH_LONG).show()
+        }
+    }
     
     // UI 컴포넌트들
     private lateinit var tvStatus: TextView
@@ -40,6 +58,49 @@ class WearMainActivity : ComponentActivity() {
         initializeViews()
         setupClickListeners()
         setupSensorDataObserver()
+        
+        // Android 13+ 알림 권한 체크 및 요청
+        checkAndRequestNotificationPermission()
+    }
+    
+    /**
+     * Android 13+ 알림 권한 체크 및 요청
+     */
+    private fun checkAndRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            when {
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED -> {
+                    Log.i(TAG, "알림 권한이 이미 승인되어 있습니다")
+                }
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> {
+                    // 권한이 필요한 이유를 설명하고 다시 요청
+                    Log.i(TAG, "알림 권한이 필요한 이유를 설명합니다")
+                    Toast.makeText(
+                        this,
+                        "BLE 광고 서비스가 백그라운드에서 실행되려면 알림 권한이 필요합니다",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    requestNotificationPermission()
+                }
+                else -> {
+                    // 권한 요청
+                    requestNotificationPermission()
+                }
+            }
+        }
+    }
+    
+    /**
+     * 알림 권한 요청
+     */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Log.i(TAG, "알림 권한을 요청합니다")
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     
     private fun initializeViews() {

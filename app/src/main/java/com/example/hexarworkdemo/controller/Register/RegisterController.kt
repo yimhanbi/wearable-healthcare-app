@@ -1,8 +1,8 @@
 package com.example.hexarworkdemo.controller.Register
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
-import com.example.hexarworkdemo.utils.NavigationUtils
 import com.example.hexarworkdemo.view.BeforeHome.BeforeHomeActivity
 import com.example.hexarworkdemo.view.Login.LoginActivity
 
@@ -36,13 +36,24 @@ class RegisterController(private val context: Context) {
      * 홈 화면으로 이동
      */
     private fun navigateToHome() {
-        NavigationUtils.navigateToActivity(context, BeforeHomeActivity::class.java)
+        if (context is android.app.Activity) {
+            val intent = Intent(context, BeforeHomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            context.startActivity(intent)
+            context.finish()
+        }
     }
     
     /**
      * LoginActivity로 돌아가기
      */
     private fun navigateBackToLogin() {
-        NavigationUtils.navigateBackToActivity(context, LoginActivity::class.java)
+        if (context is android.app.Activity) {
+            val intent = Intent(context, LoginActivity::class.java)
+            // 뒤로 가기 시 LoginActivity로 돌아가기
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            context.startActivity(intent)
+            context.finish()
+        }
     }
 }
