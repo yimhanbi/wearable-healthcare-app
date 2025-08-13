@@ -87,8 +87,14 @@
         android:id="@+id/cb_auto_login"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:minWidth="24dp"
+        android:minHeight="24dp"
         android:layout_marginTop="0dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="16dp"
+        android:button="@drawable/cb_light_gray_checked"
+        app:buttonCompat="@drawable/cb_light_gray_checked"
+        android:paddingStart="8dp"
+        android:paddingLeft="8dp"
         android:text="자동 로그인"
         android:textColor="#28303B"
         android:textSize="14sp" />
@@ -100,12 +106,11 @@
         android:layout_height="56dp"
         android:layout_marginTop="5dp"
         android:layout_marginBottom="16dp"
-        android:background="@color/hexar_blue"
+        android:background="@drawable/btn_blue_rounded"
         android:text="로그인"
         android:textColor="#FFFFFF"
         android:textSize="16sp"
-        android:textStyle="bold"
-        app:cornerRadius="10dp" />
+        android:textStyle="bold" />
 
     <!-- 하단 액션 링크 (회원가입 / 아이디 찾기 / 비밀번호 찾기) -->
     <LinearLayout
@@ -123,7 +128,7 @@
             android:clickable="true"
             android:padding="8dp"
             android:text="회원가입"
-            android:textColor="@color/background_dark_gray"
+            android:textColor="@color/text_gray"
             android:textSize="14sp" />
 
         <TextView
@@ -141,7 +146,7 @@
             android:clickable="true"
             android:padding="8dp"
             android:text="아이디 찾기"
-            android:textColor="@color/background_dark_gray"
+            android:textColor="@color/text_gray"
             android:textSize="14sp" />
 
         <TextView
@@ -159,7 +164,7 @@
             android:clickable="true"
             android:padding="8dp"
             android:text="비밀번호 찾기"
-            android:textColor="@color/background_dark_gray"
+            android:textColor="@color/text_gray"
             android:textSize="14sp" />
 
     </LinearLayout>

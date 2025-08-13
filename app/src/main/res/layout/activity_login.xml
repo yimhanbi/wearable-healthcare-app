@@ -15,9 +15,9 @@
         android:id="@+id/iv_logo"
         android:layout_width="80dp"
         android:layout_height="80dp"
-        android:layout_gravity="center_horizontal"
+        android:layout_gravity="start|center_horizontal"
         android:layout_marginTop="40dp"
-        android:layout_marginBottom="20dp"
+        android:layout_marginBottom="-10dp"
         android:contentDescription="Hexar 로고"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_hexar_logo_blue" />
@@ -37,6 +37,7 @@
             android:id="@+id/tv_subtitle_line1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:layout_marginBottom="2dp"
             android:fontFamily="sans-serif"
             android:gravity="start"
@@ -71,7 +72,7 @@
         android:fontFamily="sans-serif"
         android:gravity="start"
         android:text="산업 및 건설현장 건강 모니터링"
-        android:textColor="#28303B"
+        android:textColor="@color/text_gray"
         android:textSize="14sp"
         android:textStyle="normal" />
 
