@@ -124,5 +124,117 @@
     <!-- BEFORE HOME ACTIVITY -->
     <!-- ======================================== -->
     <dimen name="profile_image_size">80dp</dimen>
+    <dimen name="logo_width">80dp</dimen>
+    <dimen name="logo_height">80dp</dimen>
+    <dimen name="logo_margin_top_small">16dp</dimen>
+    <dimen name="card_margin_top_small">10dp</dimen>
+    <dimen name="profile_image_width">75dp</dimen>
+    <dimen name="profile_image_height">75dp</dimen>
+    <dimen name="profile_image_margin_top">2dp</dimen>
+    <dimen name="profile_image_margin_end">2dp</dimen>
+    <dimen name="user_info_margin_top">5dp</dimen>
+    <dimen name="user_info_margin_end">16dp</dimen>
+    <dimen name="text_margin_top_small">0dp</dimen>
+    <dimen name="text_margin_bottom_small">2dp</dimen>
+    <dimen name="text_margin_top_medium">4dp</dimen>
+    <dimen name="text_margin_top_large">12dp</dimen>
+    <dimen name="divider_margin_start">8dp</dimen>
+    <dimen name="divider_margin_end">8dp</dimen>
+    <dimen name="button_margin_start">16dp</dimen>
+    <dimen name="button_margin_end">16dp</dimen>
+    <dimen name="button_margin_top">16dp</dimen>
+    <dimen name="data_status_margin_top">16dp</dimen>
+    <dimen name="data_count_margin_top">8dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- LOGIN ACTIVITY -->
+    <!-- ======================================== -->
+    <dimen name="login_logo_width">80dp</dimen>
+    <dimen name="login_logo_height">80dp</dimen>
+    <dimen name="login_logo_margin_top">40dp</dimen>
+    <dimen name="login_logo_margin_bottom">-10dp</dimen>
+    <dimen name="login_input_margin_top">0dp</dimen>
+    <dimen name="login_input_margin_bottom">8dp</dimen>
+    <dimen name="login_input_margin_top_small">0dp</dimen>
+    <dimen name="login_input_margin_bottom_small">2dp</dimen>
+    <dimen name="login_input_margin_top_tiny">1dp</dimen>
+    <dimen name="login_input_margin_bottom_tiny">0dp</dimen>
+    <dimen name="login_button_margin_bottom">40dp</dimen>
+    <dimen name="login_button_margin_bottom_alt">40dp</dimen>
+    <dimen name="login_bottom_links_margin_top">10dp</dimen>
+    <dimen name="login_bottom_links_margin_bottom">16dp</dimen>
+    <dimen name="login_bottom_links_margin_bottom_alt">16dp</dimen>
+    <dimen name="login_form_width">330dp</dimen>
+    <dimen name="login_form_height">219dp</dimen>
+    <dimen name="login_button_height">60dp</dimen>
+    <dimen name="login_button_height_alt">60dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- REGISTER ACTIVITY -->
+    <!-- ======================================== -->
+    <dimen name="register_logo_width">157dp</dimen>
+    <dimen name="register_logo_height">56dp</dimen>
+    <dimen name="register_logo_margin_top">90dp</dimen>
+    <dimen name="register_logo_margin_bottom">50dp</dimen>
+    <dimen name="register_input_margin_top">40dp</dimen>
+    <dimen name="register_input_margin_bottom">6dp</dimen>
+    <dimen name="register_input_margin_top_small">0dp</dimen>
+    <dimen name="register_input_margin_bottom_small">8dp</dimen>
+    <dimen name="register_input_margin_top_medium">0dp</dimen>
+    <dimen name="register_input_margin_bottom_medium">24dp</dimen>
+    <dimen name="register_input_margin_top_large">0dp</dimen>
+    <dimen name="register_input_margin_bottom_large">6dp</dimen>
+    <dimen name="register_input_margin_top_xlarge">0dp</dimen>
+    <dimen name="register_input_margin_bottom_xlarge">8dp</dimen>
+    <dimen name="register_input_margin_top_xxlarge">5dp</dimen>
+    <dimen name="register_input_margin_bottom_xxlarge">16dp</dimen>
+    <dimen name="register_input_margin_top_xxxlarge">6dp</dimen>
+    <dimen name="register_input_margin_bottom_xxxlarge">12dp</dimen>
+    <dimen name="register_input_margin_top_xxxxlarge">0dp</dimen>
+    <dimen name="register_input_margin_bottom_xxxxlarge">16dp</dimen>
+    <dimen name="register_divider_height">1dp</dimen>
+    <dimen name="register_button_height">56dp</dimen>
+    <dimen name="register_button_height_alt">56dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- USER PROFILE ACTIVITY -->
+    <!-- ======================================== -->
+    <dimen name="user_profile_header_margin_top">48dp</dimen>
+    <dimen name="user_profile_card_margin_top">32dp</dimen>
+    <dimen name="user_profile_card_margin_start">24dp</dimen>
+    <dimen name="user_profile_card_margin_end">24dp</dimen>
+    <dimen name="user_profile_divider_margin_top">16dp</dimen>
+    <dimen name="user_profile_divider_margin_bottom">16dp</dimen>
+    <dimen name="user_profile_button_margin_top">32dp</dimen>
+    <dimen name="user_profile_button_margin_start">24dp</dimen>
+    <dimen name="user_profile_button_margin_end">24dp</dimen>
+    <dimen name="user_profile_error_margin_top">16dp</dimen>
+    <dimen name="user_profile_error_margin_start">24dp</dimen>
+    <dimen name="user_profile_error_margin_end">24dp</dimen>
+    <dimen name="user_profile_button_height">56dp</dimen>
+    <dimen name="user_profile_divider_height">1dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- CONNECTION ACTIVITY ADDITIONAL -->
+    <!-- ======================================== -->
+    <dimen name="connection_logo_margin_top">112dp</dimen>
+    <dimen name="connection_animation_margin_top">15dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- LOADING ACTIVITY ADDITIONAL -->
+    <!-- ======================================== -->
+    <dimen name="loading_logo_width">197dp</dimen>
+    <dimen name="loading_logo_height">56dp</dimen>
+    <dimen name="loading_logo_margin_bottom">8dp</dimen>
+    <dimen name="loading_logo_margin_bottom_alt">0dp</dimen>
+    <dimen name="loading_logo_margin_bottom_large">32dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- WEAR MODULE -->
+    <!-- ======================================== -->
+    <dimen name="wear_button_margin_bottom">20dp</dimen>
+    <dimen name="wear_button_margin_bottom_small">6dp</dimen>
+    <dimen name="wear_button_margin_top">10dp</dimen>
+    <dimen name="wear_button_margin_bottom_medium">12dp</dimen>
     
 </resources> 
