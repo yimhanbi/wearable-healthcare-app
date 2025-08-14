@@ -25,106 +25,114 @@
         android:id="@+id/card_user_info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="10dp"
         app:cardCornerRadius="@dimen/card_corner_radius"
         app:cardElevation="@dimen/card_elevation"
         app:layout_constraintTop_toBottomOf="@id/iv_logo">
 
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="-30dp"
-            android:layout_marginBottom="-20dp"
-            android:orientation="vertical"
             android:padding="@dimen/card_padding">
 
-            <!-- 사용자 정보 -->
+            <!-- 프로필 이미지 (오른쪽 상단) -->
+            <ImageView
+                android:id="@+id/iv_profile"
+                android:layout_width="75dp"
+                android:layout_height="75dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/circle_background"
+                android:contentDescription="프로필 이미지"
+                android:src="@drawable/ic_profile_placeholder"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <!-- 사용자 정보 (왼쪽) -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/ll_user_info"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginStart="@dimen/medium_padding"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical"
+                app:layout_constraintEnd_toStartOf="@id/iv_profile"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/medium_padding"
-                    android:layout_marginTop="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_marginTop="0dp"
+                    android:layout_marginBottom="2dp"
+                    android:text="@string/user_name"
+                    android:textColor="@color/text_black"
+                    android:textSize="@dimen/text_xxlarge"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginBottom="2dp"
-                        android:text="@string/user_name"
-                        android:textColor="@color/text_black"
-                        android:textSize="@dimen/text_xxlarge"
-                        android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="2dp"
+                    android:text="@string/english_name"
+                    android:textColor="@color/text_gray"
+                    android:textSize="@dimen/text_medium"
+                    tools:layout_marginTop="-1dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="2dp"
-                        android:text="@string/english_name"
-                        android:textColor="@color/text_gray"
-                        android:textSize="@dimen/text_medium"
-                        tools:layout_marginTop="-1dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="2dp"
+                    android:text="@string/recent_device"
+                    android:textColor="@color/text_black"
+                    android:textSize="@dimen/text_medium" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="2dp"
-                        android:text="@string/recent_device"
-                        android:textColor="@color/text_black"
-                        android:textSize="@dimen/text_medium" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="2dp"
-                        android:text="@string/recent_device_name"
-                        android:textColor="@color/text_gray"
-                        android:textSize="@dimen/text_medium"
-                        tools:layout_marginTop="-1dp" />
-
-                </LinearLayout>
-
-                <!-- 프로필 이미지 -->
-                <ImageView
-                    android:layout_width="75dp"
-                    android:layout_height="75dp"
-                    android:background="@drawable/circle_background"
-                    android:contentDescription="프로필 이미지"
-                    android:src="@drawable/ic_profile_placeholder" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="2dp"
+                    android:text="@string/recent_device_name"
+                    android:textColor="@color/text_gray"
+                    android:textSize="@dimen/text_medium"
+                    tools:layout_marginTop="-1dp" />
 
             </LinearLayout>
 
             <!-- 구분선 -->
             <View
-                android:layout_width="match_parent"
+                android:id="@+id/divider"
+                android:layout_width="0dp"
                 android:layout_height="@dimen/divider_height"
+                android:layout_marginStart="8dp"
                 android:layout_marginTop="@dimen/medium_padding"
-                android:background="@color/text_light_gray" />
+                android:layout_marginEnd="8dp"
+                android:background="@color/text_light_gray"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/ll_user_info" />
 
             <!-- 다른 기기 연결하기 -->
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/medium_padding"
                 android:layout_marginBottom="8dp"
+                android:layout_marginStart="@dimen/medium_padding"
+                android:layout_marginEnd="@dimen/medium_padding"
                 android:gravity="center"
                 android:text="@string/connect_other_device"
                 android:textColor="@color/hexar_blue"
                 android:textSize="@dimen/text_large"
                 android:textStyle="bold"
-                tools:layout_marginTop="10dp" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/divider" />
 
-        </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
     </androidx.cardview.widget.CardView>
 
