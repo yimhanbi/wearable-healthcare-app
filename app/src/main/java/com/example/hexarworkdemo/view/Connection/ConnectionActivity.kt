@@ -130,8 +130,11 @@ class ConnectionActivity : ComponentActivity() {
             Log.e(TAG, "연결 실패: $errorMessage")
             tvConnecting.text = "연결에 실패했습니다.\n다시 시도해주세요."
             
-            // 실패 화면으로 이동
-            val intent = Intent(this, ConnectionFailureActivity::class.java)
+            // 실패 화면으로 이동 (QR 코드 정보 전달)
+            val intent = Intent(this, ConnectionFailureActivity::class.java).apply {
+                putExtra("QR_CODE", qrCode)
+                putExtra("FAILURE_REASON", errorMessage)
+            }
             startActivity(intent)
             finish()
         }

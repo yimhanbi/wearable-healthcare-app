@@ -86,7 +86,7 @@
     <dimen name="qr_button_size">64dp</dimen>
     <dimen name="qr_button_icon_size">28dp</dimen>
     <dimen name="qr_button_icon_margin_top">-46dp</dimen>
-    <dimen name="qr_button_spacing">80dp</dimen>
+    <dimen name="qr_button_spacing">120dp</dimen>
     
     <!-- ======================================== -->
     <!-- QR SCAN FAILURE ACTIVITY -->

@@ -27,8 +27,11 @@ class ConnectionFailureActivity : ComponentActivity() {
 
         btnRetry.setOnClickListener {
             Log.d(TAG, "다시 연결하기 버튼 클릭")
-            // 연결 화면으로 이동
-            val intent = Intent(this, ConnectionActivity::class.java)
+            // 연결 화면으로 이동 (QR 코드 정보 전달)
+            val intent = Intent(this, ConnectionActivity::class.java).apply {
+                putExtra("QR_CODE", intent.getStringExtra("QR_CODE"))
+                putExtra("DEVICE_INFO", "재연결 시도")
+            }
             startActivity(intent)
             finish()
         }

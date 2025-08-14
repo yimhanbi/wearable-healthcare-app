@@ -112,24 +112,24 @@ class QRScanActivity : ComponentActivity() {
         isNavigating = true
         Log.d(TAG, "QR 코드 스캔됨: $qrCode")
         
-        // QR 코드 스캔 실패로 간주하고 QR 스캔 실패 화면으로 이동
-        navigateToQRScanFailure(qrCode)
+        // QR 코드 스캔 성공 시 Connection 화면으로 이동
+        navigateToConnection(qrCode)
     }
     
-    private fun navigateToQRScanFailure(qrCode: String) {
-        Log.d(TAG, "QR 스캔 실패 화면으로 이동: $qrCode")
+    private fun navigateToConnection(qrCode: String) {
+        Log.d(TAG, "Connection 화면으로 이동: $qrCode")
         
         try {
-            val intent = Intent(this, com.example.hexarworkdemo.view.ConnectionFailure.ConnectionFailureActivity::class.java).apply {
+            val intent = Intent(this, com.example.hexarworkdemo.view.Connection.ConnectionActivity::class.java).apply {
                 putExtra("QR_CODE", qrCode)
-                putExtra("FAILURE_REASON", "QR 코드 스캔 실패")
+                putExtra("DEVICE_INFO", "QR 스캔으로 연결 시도")
             }
             
             startActivity(intent)
             finish()
         } catch (e: Exception) {
-            Log.e(TAG, "QRScanFailureActivity 시작 실패", e)
-            Toast.makeText(this, "QR 스캔 실패 화면을 시작할 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+            Log.e(TAG, "ConnectionActivity 시작 실패", e)
+            Toast.makeText(this, "Connection 화면을 시작할 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
     
