@@ -147,62 +147,21 @@
         app:layout_constraintTop_toBottomOf="@id/card_user_info"
         android:layout_marginTop="@dimen/large_padding" />
 
-    <!-- 사용자 프로필 버튼 -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_user_profile"
-        android:layout_width="0dp"
-        android:layout_height="@dimen/button_height"
-        android:layout_marginStart="@dimen/button_margin_start"
-        android:layout_marginTop="@dimen/button_margin_top"
-        android:layout_marginEnd="@dimen/button_margin_end"
-        android:text="사용자 프로필 보기"
-        android:textColor="@color/white"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        app:backgroundTint="@color/hexar_blue"
-        app:cornerRadius="28dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/iv_qr_scan_card" />
 
-    <!-- 데이터 수집 상태 표시 -->
-    <TextView
-        android:id="@+id/tv_data_status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/data_status_margin_top"
-        android:text=""
-        android:textColor="@color/hexar_blue"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/btn_user_profile"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
 
-    <TextView
-        android:id="@+id/tv_data_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/data_count_margin_top"
-        android:text=""
-        android:textColor="@color/text_gray"
-        android:textSize="14sp"
-        android:gravity="center"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/tv_data_status"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <!-- 하단 회사명 -->
+    <!-- 하단 회사명 (데이터 수집 토글 버튼) -->
     <TextView
         android:id="@+id/tv_hexar_humancare"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/company_name_margin_bottom_small"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:padding="8dp"
         android:text="@string/company_name"
-        android:textColor="@color/text_light_gray"
+        android:textColor="@color/text_gray"
         android:textSize="@dimen/text_small"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
