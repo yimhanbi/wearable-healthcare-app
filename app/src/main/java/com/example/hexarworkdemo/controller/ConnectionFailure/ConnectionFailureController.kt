@@ -1,8 +1,8 @@
-package com.example.hexarworkdemo.controller.QRScanFailure
+package com.example.hexarworkdemo.controller.ConnectionFailure
 
 import android.util.Log
 
-class QRScanFailureController(
+class ConnectionFailureController(
     private val host: Any // Placeholder, can be Activity/Fragment in future
 ) {
     private val TAG = "QRScanFailureController"

@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#3A78F2"
+    android:background="@color/hexar_blue"
     android:orientation="vertical"
     android:padding="32dp">
 
@@ -15,10 +15,10 @@
     <!-- HexarWork 로고 -->
     <ImageView
         android:id="@+id/iv_logo"
-        android:layout_width="197dp"
-        android:layout_height="56dp"
+        android:layout_width="@dimen/loading_logo_width"
+        android:layout_height="@dimen/loading_logo_height"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="@dimen/loading_logo_margin_bottom"
         android:contentDescription="HexarWork 로고"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_hexar_logo_white" />
@@ -31,10 +31,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="0dp"
+        android:layout_marginBottom="@dimen/loading_logo_margin_bottom_alt"
         android:gravity="center"
-        android:text="산업 및 건설현장 건강 모니터링"
-        android:textColor="#FFFFFF"
+        android:text="@string/health_monitoring_subtitle"
+        android:textColor="@color/white"
         android:textSize="16dp" />
 
     <View
@@ -48,10 +48,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="32dp"
+        android:layout_marginBottom="@dimen/loading_logo_margin_bottom_large"
         android:gravity="center"
-        android:text="Hexar Humancare"
-        android:textColor="#FFFFFF"
+        android:text="@string/company_name"
+        android:textColor="@color/white"
         android:textSize="18sp"
         android:textStyle="normal" />
 

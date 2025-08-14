@@ -1,8 +1,6 @@
 package com.example.hexarworkdemo.view.QRScan
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import android.widget.LinearLayout
@@ -14,7 +12,6 @@ import androidx.core.app.ActivityCompat
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.QRScan.QRScanController
 import com.example.hexarworkdemo.utils.QRScanUtils
-import com.example.hexarworkdemo.view.Connection.ConnectionActivity
 
 class QRScanActivity : ComponentActivity() {
 
@@ -123,7 +120,7 @@ class QRScanActivity : ComponentActivity() {
         Log.d(TAG, "QR 스캔 실패 화면으로 이동: $qrCode")
         
         try {
-            val intent = Intent(this, com.example.hexarworkdemo.view.QRScanFailure.QRScanFailureActivity::class.java).apply {
+            val intent = Intent(this, com.example.hexarworkdemo.view.ConnectionFailure.ConnectionFailureActivity::class.java).apply {
                 putExtra("QR_CODE", qrCode)
                 putExtra("FAILURE_REASON", "QR 코드 스캔 실패")
             }

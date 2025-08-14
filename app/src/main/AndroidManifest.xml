@@ -77,7 +77,7 @@
         
         <!-- QR 스캔 실패 화면 -->
         <activity
-            android:name=".view.QRScanFailure.QRScanFailureActivity"
+            android:name=".view.ConnectionFailure.ConnectionFailureActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
         

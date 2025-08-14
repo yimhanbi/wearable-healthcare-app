@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/white"
     android:orientation="vertical"
     android:padding="32dp">
 
@@ -12,11 +12,11 @@
     <!-- 아이디 입력 필드 -->
     <ImageView
         android:id="@+id/iv_logo"
-        android:layout_width="157dp"
-        android:layout_height="56dp"
+        android:layout_width="@dimen/register_logo_width"
+        android:layout_height="@dimen/register_logo_height"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="90dp"
-        android:layout_marginBottom="50dp"
+        android:layout_marginTop="@dimen/register_logo_margin_top"
+        android:layout_marginBottom="@dimen/register_logo_margin_bottom"
         android:contentDescription="Hexar 로고"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_hexar_logo_blue" />
@@ -25,9 +25,9 @@
         android:id="@+id/tv_id_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:layout_marginBottom="6dp"
-        android:text="아이디 또는 이메일"
+        android:layout_marginTop="@dimen/register_input_margin_top"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom"
+        android:text="@string/id_label"
         android:textColor="#28303B"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -36,28 +36,28 @@
         android:id="@+id/et_id"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom_small"
         android:background="@null"
-        android:hint="아이디를 입력해 주세요."
+        android:hint="@string/id_hint"
         android:padding="12dp"
         android:textColor="#28303B"
-        android:textColorHint="#BABABA"
+        android:textColorHint="@color/text_light_gray"
         android:textSize="16sp" />
 
     <View
         android:id="@+id/divider_id"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#BABABA"
-        android:layout_marginBottom="24dp" />
+        android:layout_height="@dimen/register_divider_height"
+        android:background="@color/text_light_gray"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom_medium" />
 
     <!-- 비밀번호 입력 필드 -->
     <TextView
         android:id="@+id/tv_password_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:text="비밀번호"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom"
+        android:text="@string/password_label"
         android:textColor="#28303B"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -66,20 +66,20 @@
         android:id="@+id/et_password"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="비밀번호를 입력해 주세요."
-        android:textColorHint="#BABABA"
+        android:hint="@string/password_hint"
+        android:textColorHint="@color/text_light_gray"
         android:textColor="#28303B"
         android:textSize="16sp"
         android:background="@null"
         android:padding="12dp"
         android:inputType="textPassword"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="@dimen/register_input_margin_bottom_small" />
 
     <View
         android:id="@+id/divider_password"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#BABABA"
+        android:background="@color/text_light_gray"
         android:layout_marginBottom="12dp" />
 
     <!-- 자동 로그인 체크박스 -->
@@ -89,13 +89,13 @@
         android:layout_height="wrap_content"
         android:minWidth="24dp"
         android:minHeight="24dp"
-        android:layout_marginTop="0dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginTop="@dimen/register_input_margin_top_small"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom_xxlarge"
         android:button="@drawable/cb_light_gray_checked"
         app:buttonCompat="@drawable/cb_light_gray_checked"
         android:paddingStart="8dp"
         android:paddingLeft="8dp"
-        android:text="자동 로그인"
+        android:text="@string/cb_auto_login"
         android:textColor="#28303B"
         android:textSize="14sp" />
 
@@ -103,12 +103,12 @@
     <Button
         android:id="@+id/btn_login"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="5dp"
-        android:layout_marginBottom="16dp"
+        android:layout_height="@dimen/register_button_height"
+        android:layout_marginTop="@dimen/register_input_margin_top_xxlarge"
+        android:layout_marginBottom="@dimen/register_input_margin_bottom_xxlarge"
         android:background="@drawable/btn_blue_rounded"
         android:text="로그인"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/white"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:padding="4dp"
             android:text="|"
-            android:textColor="#BABABA"
+            android:textColor="@color/text_light_gray"
             android:textSize="14sp" />
 
         <TextView
@@ -154,7 +154,7 @@
             android:layout_height="wrap_content"
             android:padding="4dp"
             android:text="|"
-            android:textColor="#BABABA"
+            android:textColor="@color/text_light_gray"
             android:textSize="14sp" />
 
         <TextView

@@ -12,7 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.cardview.widget.CardView
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.Connection.ConnectionController
-import com.example.hexarworkdemo.view.QRScanFailure.QRScanFailureActivity
+import com.example.hexarworkdemo.view.ConnectionFailure.ConnectionFailureActivity
 
 class ConnectionActivity : ComponentActivity() {
 
@@ -131,7 +131,7 @@ class ConnectionActivity : ComponentActivity() {
             tvConnecting.text = "연결에 실패했습니다.\n다시 시도해주세요."
             
             // 실패 화면으로 이동
-            val intent = Intent(this, QRScanFailureActivity::class.java)
+            val intent = Intent(this, ConnectionFailureActivity::class.java)
             startActivity(intent)
             finish()
         }

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/white"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -11,11 +11,11 @@
     <!--Hexar Logo -->
     <ImageView
         android:id="@+id/iv_logo"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="@dimen/login_logo_width"
+        android:layout_height="@dimen/login_logo_height"
         android:layout_gravity="start|center_horizontal"
-        android:layout_marginTop="40dp"
-        android:layout_marginBottom="-10dp"
+        android:layout_marginTop="@dimen/login_logo_margin_top"
+        android:layout_marginBottom="@dimen/login_logo_margin_bottom"
         android:contentDescription="Hexar 로고"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_hexar_logo_blue" />
@@ -25,8 +25,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start"
-        android:layout_marginTop="0dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="@dimen/login_input_margin_top"
+        android:layout_marginBottom="@dimen/login_input_margin_bottom"
         android:gravity="start"
         android:orientation="vertical">
 
@@ -35,11 +35,11 @@
             android:id="@+id/tv_subtitle_line1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:layout_marginBottom="2dp"
+            android:layout_marginTop="@dimen/login_input_margin_top"
+            android:layout_marginBottom="@dimen/login_input_margin_bottom_small"
             android:fontFamily="sans-serif"
             android:gravity="start"
-            android:text="안전을 우선으로 생각하는"
+            android:text="@string/hexar_work_subtitle_line1"
             android:textColor="#28303B"
             android:textSize="24sp"
             android:textStyle="normal" />
@@ -49,11 +49,11 @@
             android:id="@+id/tv_subtitle_line2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:layout_marginBottom="0dp"
+            android:layout_marginTop="@dimen/login_input_margin_top_tiny"
+            android:layout_marginBottom="@dimen/login_input_margin_bottom_tiny"
             android:fontFamily="sans-serif"
             android:gravity="start"
-            android:text="헥사워크와 함께해요"
+            android:text="@string/hexar_work_subtitle_line2"
             android:textColor="#28303B"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -66,10 +66,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start"
-        android:layout_marginBottom="40dp"
+        android:layout_marginBottom="@dimen/login_button_margin_bottom"
         android:fontFamily="sans-serif"
         android:gravity="start"
-        android:text="산업 및 건설현장 건강 모니터링"
+        android:text="@string/hexar_work_subtitle_line3"
         android:textColor="@color/text_gray"
         android:textSize="14sp"
         android:textStyle="normal" />
@@ -78,10 +78,10 @@
 
     <ImageView
         android:id="@+id/iv_login_illustration"
-        android:layout_width="330dp"
-        android:layout_height="219dp"
+        android:layout_width="@dimen/login_form_width"
+        android:layout_height="@dimen/login_form_height"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="40dp"
+        android:layout_marginBottom="@dimen/login_button_margin_bottom"
         android:contentDescription="로그인 일러스트레이션"
         android:scaleType="fitCenter"
         android:src="@drawable/login_picture" />
@@ -89,12 +89,12 @@
     <Button
         android:id="@+id/btn_login"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="16dp"
+        android:layout_height="@dimen/login_button_height"
+        android:layout_marginTop="@dimen/login_bottom_links_margin_top"
+        android:layout_marginBottom="@dimen/login_bottom_links_margin_bottom"
         android:background="@drawable/btn_blue_rounded"
-        android:text="로그인"
-        android:textColor="#FFFFFF"
+        android:text="@string/login"
+        android:textColor="@color/white"
         android:textSize="16sp"
         android:textStyle="bold"
         app:cornerRadius="10dp" />
@@ -103,11 +103,11 @@
     <Button
         android:id="@+id/btn_signup"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginBottom="16dp"
+        android:layout_height="@dimen/login_button_height_alt"
+        android:layout_marginBottom="@dimen/login_bottom_links_margin_bottom_alt"
         android:background="@drawable/btn_white_rounded"
-        android:text="계정만들기"
-        android:textColor="#3A78F2"
+        android:text="@string/signup"
+        android:textColor="@color/hexar_blue"
         android:textSize="16sp"
         app:cornerRadius="10dp" />
 

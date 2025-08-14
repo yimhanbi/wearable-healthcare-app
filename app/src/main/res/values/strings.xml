@@ -12,9 +12,6 @@
 
     <!-- 텍스트 설정 -->
     <!-- Loading View -->
-
-    <string name="app_name1">exarWork</string>
-    <string name="hexar_logo">HexarWork 로고</string>
     <string name="health_monitoring_subtitle">산업 및 건설현장 건강 모니터링</string>
     <string name="company_name">Hexar Humancare</string>
 
@@ -27,9 +24,11 @@
     <string name="signup">계정만들기</string>
 
 
-    <!-- Before Login View -->
+    <!-- register view -->
     <string name ="id_label">아이디 또는 이메일</string>
+    <string name = "id_hint">아이디를 입력해 주세요.</string>
     <string name ="password_label">비밀번호</string>
+    <string name ="password_hint">비밀번호를 입력해 주세요.</string>
     <string name ="cb_auto_login">자동로그인</string>
 
 

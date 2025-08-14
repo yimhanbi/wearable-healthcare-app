@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/white">
@@ -13,34 +14,40 @@
         android:background="@color/white"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- 성공 메시지 (두 부분으로 분리) -->
-    <TextView
-        android:id="@+id/tv_success_part1"
+    <!-- 성공 메시지 (두 부분을 LinearLayout으로 묶어서 가운데 정렬) -->
+    <LinearLayout
+        android:id="@+id/ll_success_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/connection_success_message_margin_top"
-        android:fontFamily="@string/font_korean"
-        android:text="@string/connection_success_keyword"
-        android:textColor="@color/hexar_blue"
-        android:textSize="@dimen/text_connection_success"
-        android:textStyle="bold"
+        android:orientation="horizontal"
+        android:gravity="center"
         app:layout_constraintTop_toBottomOf="@id/status_bar_space"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <TextView
-        android:id="@+id/tv_success_part2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/small_padding"
-        android:fontFamily="@string/font_korean"
-        android:text="@string/connection_success_title"
-        android:textColor="@color/black"
-        android:textSize="@dimen/text_connection_success"
-        android:textStyle="bold"
-        app:layout_constraintTop_toTopOf="@id/tv_success_part1"
-        app:layout_constraintBottom_toBottomOf="@id/tv_success_part1"
-        app:layout_constraintStart_toEndOf="@id/tv_success_part1" />
+        <TextView
+            android:id="@+id/tv_success_part1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@string/font_korean"
+            android:text="@string/connection_success_keyword"
+            android:textColor="@color/hexar_blue"
+            android:textSize="@dimen/text_connection_success"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_success_part2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/small_padding"
+            android:fontFamily="@string/font_korean"
+            android:text="@string/connection_success_title"
+            android:textColor="@color/black"
+            android:textSize="@dimen/text_connection_success"
+            android:textStyle="bold" />
+
+    </LinearLayout>
 
     <!-- 연결기기 정보 -->
     <TextView
@@ -53,19 +60,22 @@
         android:textColor="@color/text_dark_gray"
         android:textSize="@dimen/text_xlarge"
         android:textStyle="normal"
-        app:layout_constraintTop_toBottomOf="@id/tv_success_part1"
+        app:layout_constraintTop_toBottomOf="@id/ll_success_message"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- 연결 아이콘 -->
     <ImageView
         android:id="@+id/iv_connection_icon"
-        android:layout_width="@dimen/connection_success_icon_size"
-        android:layout_height="@dimen/connection_success_icon_size"
-        android:layout_marginTop="@dimen/connection_success_icon_margin_top"
+        android:layout_width="226dp"
+        android:layout_height="221dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="55dp"
+        android:layout_marginEnd="20dp"
         android:contentDescription="@string/connection_success_icon_description"
         android:src="@drawable/ic_connection_success"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.496"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_device_label" />
 
