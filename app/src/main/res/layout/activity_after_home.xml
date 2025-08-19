@@ -172,9 +172,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="-5dp"
-                    android:text="심박수"
+                    android:text="@string/label_heartrate_kr"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="@dimen/text_xxlarge"
                     android:textStyle="bold" />
 
                 <TextView
@@ -182,17 +182,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
                     android:alpha="0.7"
-                    android:text="Heartrate"
+                    android:text="@string/label_heartrate_en"
                     android:textColor="@color/white"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/text_medium" />
 
             </LinearLayout>
 
             <!-- 중앙: 심박수 아이콘 -->
             <ImageView
                 android:id="@+id/iv_heart_rate_icon"
-                android:layout_width="163.48dp"
-                android:layout_height="162.84dp"
+                android:layout_width="@dimen/heart_icon_width"
+                android:layout_height="@dimen/heart_icon_height"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_heart_rate"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -216,7 +216,7 @@
                     android:layout_height="wrap_content"
                     android:text="105"
                     android:textColor="@color/white"
-                    android:textSize="25sp"
+                    android:textSize="@dimen/text_xxxlarge"
                     android:textStyle="bold" />
 
                 <TextView
@@ -226,7 +226,7 @@
                     android:layout_marginStart="2dp"
                     android:text=" bpm"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/text_medium"
                     android:textStyle="normal" />
 
             </LinearLayout>
@@ -247,7 +247,7 @@
                     android:layout_height="wrap_content"
                     android:text="▲"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/text_small" />
 
                 <TextView
                     android:id="@+id/tv_heartrate_trend_value"
@@ -256,7 +256,7 @@
                     android:layout_marginStart="2dp"
                     android:text=" 10"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/text_small" />
 
             </LinearLayout>
 
@@ -296,9 +296,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="-5dp"
-                    android:text="호흡수"
+                    android:text="@string/label_respiratory_kr"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="@dimen/text_xxlarge"
                     android:textStyle="bold" />
 
                 <TextView
@@ -306,17 +306,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
                     android:alpha="0.7"
-                    android:text="Respiratory rate"
+                    android:text="@string/label_respiratory_en"
                     android:textColor="@color/white"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/text_medium" />
 
             </LinearLayout>
 
             <!-- 중앙: 호흡 아이콘 -->
             <ImageView
                 android:id="@+id/iv_respiratory_icon"
-                android:layout_width="163dp"
-                android:layout_height="100dp"
+                android:layout_width="@dimen/resp_icon_width"
+                android:layout_height="@dimen/resp_icon_height"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_respiratory_rate"
                 android:alpha="1.0"
@@ -350,7 +350,7 @@
                     android:layout_height="wrap_content"
                     android:text="10"
                     android:textColor="@color/white"
-                    android:textSize="25sp"
+                    android:textSize="@dimen/text_xxxlarge"
                     android:textStyle="bold" />
 
                 <TextView
@@ -360,7 +360,7 @@
                     android:layout_marginStart="4dp"
                     android:text=" /min"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/text_medium"
                     android:textStyle="normal" />
 
             </LinearLayout>
@@ -381,7 +381,7 @@
                     android:layout_height="wrap_content"
                     android:text="▲"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/text_small" />
 
                 <TextView
                     android:id="@+id/tv_respiratory_trend_value"
@@ -390,7 +390,7 @@
                     android:layout_marginStart="2dp"
                     android:text=" 2"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/text_small" />
 
             </LinearLayout>
 
@@ -425,9 +425,9 @@
                 android:id="@+id/tv_temperature_label_kr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="체온"
+                android:text="@string/label_temperature_kr"
                 android:textColor="@color/text_black"
-                android:textSize="20sp"
+                android:textSize="@dimen/text_xxlarge"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -438,7 +438,7 @@
                 android:layout_height="wrap_content"
                 android:text="/주변온도"
                 android:textColor="@color/text_light_gray"
-                android:textSize="14sp"
+                android:textSize="@dimen/text_medium"
                 app:layout_constraintBaseline_toBaselineOf="@id/tv_temperature_label_kr"
                 app:layout_constraintStart_toEndOf="@id/tv_temperature_label_kr" />
 
@@ -447,9 +447,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Temperature"
+                android:text="@string/label_temperature_en"
                 android:textColor="@color/text_black"
-                android:textSize="14sp"
+                android:textSize="@dimen/text_medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_temperature_label_kr" />
 
@@ -469,7 +469,7 @@
                     android:layout_height="wrap_content"
                     android:text="36°C"
                     android:textColor="@color/text_black"
-                    android:textSize="20sp"
+                    android:textSize="@dimen/text_xxlarge"
                     android:textStyle="bold" />
 
                 <TextView
@@ -479,7 +479,7 @@
                     android:layout_marginStart="8dp"
                     android:text="/36°C"
                     android:textColor="@color/text_gray"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/text_medium" />
 
             </LinearLayout>
 
@@ -512,9 +512,9 @@
                 android:id="@+id/tv_lumbar_label_kr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="허리각"
+                android:text="@string/label_lumbar_kr"
                 android:textColor="@color/text_black"
-                android:textSize="20sp"
+                android:textSize="@dimen/text_xxlarge"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -524,9 +524,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Lumbar angle"
+                android:text="@string/label_lumbar_en"
                 android:textColor="@color/text_black"
-                android:textSize="14sp"
+                android:textSize="@dimen/text_medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_kr" />
 
@@ -536,7 +536,7 @@
                 android:layout_height="wrap_content"
                 android:text="10°"
                 android:textColor="@color/text_black"
-                android:textSize="20sp"
+                android:textSize="@dimen/text_xxlarge"
                 android:textStyle="bold"
                 android:layout_marginTop="2dp"
                 app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_en"

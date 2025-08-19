@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#80000000">
+    android:background="@color/overlay_dimmed">
 
     <!-- 상단 안내 텍스트 -->
 
@@ -45,7 +45,7 @@
                 android:id="@+id/tv_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="5:00"
+                android:text="@string/connection_countdown_initial"
                 android:textColor="@color/hexar_blue"
                 android:textSize="@dimen/text_medium"
                 android:textStyle="bold"
@@ -60,7 +60,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/connection_animation_margin_top"
                 android:gravity="center"
-                android:text="연결중입니다.\n잠시만 기다려주세요."
+                android:text="@string/connection_waiting_message"
                 android:textColor="@color/black"
                 android:textSize="@dimen/text_xxlarge"
                 android:textStyle="bold"

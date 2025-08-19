@@ -57,6 +57,46 @@
     <string name="connection_success_device_label">연결기기 %s</string>
     <string name="connection_success_icon_description">연결 성공 아이콘</string>
 
+    <!-- After Home View -->
+    <string name="label_heartrate_en">Heartrate</string>
+    <string name="label_respiratory_en">Respiratory rate</string>
+    <string name="label_temperature_en">Temperature</string>
+    <string name="label_lumbar_en">Lumbar angle</string>
+    <string name="label_heartrate_kr">심박수</string>
+    <string name="label_respiratory_kr">호흡수</string>
+    <string name="label_temperature_kr">체온</string>
+    <string name="label_lumbar_kr">허리각</string>
+    <string name="label_count">count</string>
+    <string name="unit_bpm"> bpm</string>
+    <string name="unit_per_min"> /min</string>
+    <string name="ambient_temperature_format">/%1$d°C</string>
+    <string name="ambient_temperature_sample">/36°C</string>
+
+    <!-- Before Home View (loading placeholders) -->
+    <string name="loading_nickname">닉네임 불러오는 중...</string>
+    <string name="loading_id">ID: 로딩 중...</string>
+
+    <!-- User Profile View -->
+    <string name="user_profile_title">사용자 프로필</string>
+    <string name="user_profile_id_loading">사용자 ID: 로딩 중...</string>
+    <string name="user_profile_nickname_loading">닉네임: 로딩 중...</string>
+    <string name="action_qr_scan">QR 스캔하기</string>
+
+    <!-- Connection View -->
+    <string name="connection_countdown_initial">5:00</string>
+    <string name="connection_waiting_message">연결중입니다.\n잠시만 기다려주세요.</string>
+
+    <!-- Register View links -->
+    <string name="register_login">로그인</string>
+    <string name="register_signup">회원가입</string>
+    <string name="register_find_id">아이디 찾기</string>
+    <string name="register_find_password">비밀번호 찾기</string>
+
+    <!-- QR Scan View -->
+    <string name="qr_scan_guide_text">QR코드를 스캔하여 기기에 연결하세요</string>
+    <string name="qr_close">QR창 닫기</string>
+    <string name="qr_light_on">라이트 켜기</string>
+
 
 
 

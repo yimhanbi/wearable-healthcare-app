@@ -67,7 +67,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/text_margin_top_small"
                     android:layout_marginBottom="@dimen/text_margin_bottom_small"
-                    android:text="닉네임 불러오는 중..."
+                    android:text="@string/loading_nickname"
                     android:textColor="@color/text_black"
                     android:textSize="@dimen/text_xxlarge"
                     android:textStyle="bold" />
@@ -78,7 +78,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/text_margin_top_medium"
                     android:layout_marginBottom="@dimen/text_margin_bottom_small"
-                    android:text="ID: 로딩 중..."
+                    android:text="@string/loading_id"
                     android:textColor="@color/text_gray"
                     android:textSize="@dimen/text_medium"
                     tools:layout_marginTop="-1dp" />

@@ -33,6 +33,7 @@
     <!-- ======================================== -->
     <color name="background_dark_gray">#2E3E4F</color>
     <color name="qr_scan_background">#CC000000</color>
+    <color name="overlay_dimmed">#80000000</color>
     
     <!-- ======================================== -->
     <!-- SYSTEM COLORS (시스템 색상) -->

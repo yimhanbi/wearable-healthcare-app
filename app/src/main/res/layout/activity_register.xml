@@ -28,7 +28,7 @@
         android:layout_marginTop="@dimen/register_input_margin_top"
         android:layout_marginBottom="@dimen/register_input_margin_bottom"
         android:text="@string/id_label"
-        android:textColor="#28303B"
+        android:textColor="@color/text_black"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
         android:background="@null"
         android:hint="@string/id_hint"
         android:padding="12dp"
-        android:textColor="#28303B"
+        android:textColor="@color/text_black"
         android:textColorHint="@color/text_light_gray"
         android:textSize="16sp" />
 
@@ -58,7 +58,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/register_input_margin_bottom"
         android:text="@string/password_label"
-        android:textColor="#28303B"
+        android:textColor="@color/text_black"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
         android:layout_height="wrap_content"
         android:hint="@string/password_hint"
         android:textColorHint="@color/text_light_gray"
-        android:textColor="#28303B"
+        android:textColor="@color/text_black"
         android:textSize="16sp"
         android:background="@null"
         android:padding="12dp"
@@ -107,7 +107,7 @@
         android:layout_marginTop="@dimen/register_input_margin_top_xxlarge"
         android:layout_marginBottom="@dimen/register_input_margin_bottom_xxlarge"
         android:background="@drawable/btn_blue_rounded"
-        android:text="로그인"
+        android:text="@string/register_login"
         android:textColor="@color/white"
         android:textSize="16sp"
         android:textStyle="bold" />
@@ -127,7 +127,7 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:padding="8dp"
-            android:text="회원가입"
+            android:text="@string/register_signup"
             android:textColor="@color/text_gray"
             android:textSize="14sp" />
 
@@ -145,7 +145,7 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:padding="8dp"
-            android:text="아이디 찾기"
+            android:text="@string/register_find_id"
             android:textColor="@color/text_gray"
             android:textSize="14sp" />
 
@@ -163,7 +163,7 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:padding="8dp"
-            android:text="비밀번호 찾기"
+            android:text="@string/register_find_password"
             android:textColor="@color/text_gray"
             android:textSize="14sp" />
 

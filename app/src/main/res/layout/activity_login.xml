@@ -40,7 +40,7 @@
             android:fontFamily="sans-serif"
             android:gravity="start"
             android:text="@string/hexar_work_subtitle_line1"
-            android:textColor="#28303B"
+            android:textColor="@color/text_black"
             android:textSize="24sp"
             android:textStyle="normal" />
 
@@ -54,7 +54,7 @@
             android:fontFamily="sans-serif"
             android:gravity="start"
             android:text="@string/hexar_work_subtitle_line2"
-            android:textColor="#28303B"
+            android:textColor="@color/text_black"
             android:textSize="24sp"
             android:textStyle="bold" />
 
