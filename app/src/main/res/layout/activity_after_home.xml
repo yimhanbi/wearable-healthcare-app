@@ -417,15 +417,15 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="16dp"
-            android:background="@drawable/card_white_border_light_gray">
+            android:layout_height="104dp"
+            android:background="@drawable/card_white_border_light_gray"
+            android:padding="16dp">
 
             <TextView
                 android:id="@+id/tv_temperature_label_kr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="체온/주변온도"
+                android:text="체온"
                 android:textColor="@color/text_black"
                 android:textSize="20sp"
                 android:textStyle="bold"
@@ -433,37 +433,54 @@
                 app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
+                android:id="@+id/tv_temperature_label_kr_suffix"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="/주변온도"
+                android:textColor="@color/text_light_gray"
+                android:textSize="14sp"
+                app:layout_constraintBaseline_toBaselineOf="@id/tv_temperature_label_kr"
+                app:layout_constraintStart_toEndOf="@id/tv_temperature_label_kr" />
+
+            <TextView
                 android:id="@+id/tv_temperature_label_en"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Temperature"
-                android:textColor="@color/text_gray"
+                android:textColor="@color/text_black"
                 android:textSize="14sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_temperature_label_kr" />
 
-            <TextView
-                android:id="@+id/tv_temperature_value"
+            <LinearLayout
+                android:id="@+id/ll_temperature_values"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="36°C"
-                android:textColor="@color/text_black"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                android:gravity="end|bottom"
+                android:orientation="horizontal"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tv_temperature_label_en">
 
-            <TextView
-                android:id="@+id/tv_temperature_ambient"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="/36°C"
-                android:textColor="@color/text_gray"
-                android:textSize="16sp"
-                app:layout_constraintStart_toEndOf="@id/tv_temperature_value"
-                app:layout_constraintTop_toBottomOf="@id/tv_temperature_value" />
+                <TextView
+                    android:id="@+id/tv_temperature_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="36°C"
+                    android:textColor="@color/text_black"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_temperature_ambient"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="/36°C"
+                    android:textColor="@color/text_gray"
+                    android:textSize="14sp" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -486,9 +503,9 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="16dp"
-            android:background="@drawable/card_white_border_light_gray">
+            android:layout_height="104dp"
+            android:background="@drawable/card_white_border_light_gray"
+            android:padding="16dp">
 
             <TextView
                 android:id="@+id/tv_lumbar_label_kr"
@@ -507,7 +524,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Lumbar angle"
-                android:textColor="@color/text_gray"
+                android:textColor="@color/text_black"
                 android:textSize="14sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_kr" />
