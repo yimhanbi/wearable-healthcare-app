@@ -28,11 +28,12 @@ data class ApiError(
 
 
 // Custom Exceptions
-sealed class ApiException(message: String) : Exception("정보가 누락되었습니다.") {
-    class BadRequestException(message: String) : ApiException("잘못된 요청입니다.")
-    class NotFoundException(message: String) : ApiException("데이터를 찾을 수 없습니다.")
-    class ServerException(message: String) : ApiException("서버 오류가 발생하였습니다.")
-    class NetworkException(message: String) : ApiException("네트워크 오류가 발생하였습니다.")
+// 전달된 메시지를 그대로 노출하도록 수정
+sealed class ApiException(message: String) : Exception(message) {
+    class BadRequestException(message: String) : ApiException(message)
+    class NotFoundException(message: String) : ApiException(message)
+    class ServerException(message: String) : ApiException(message)
+    class NetworkException(message: String) : ApiException(message)
 }
 
 // Model Interface for Data Operations

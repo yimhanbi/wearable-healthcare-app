@@ -352,3 +352,4 @@ private fun determineHeartRateMode(heartRate: Int): AdvertisingStrategy.Advertis
 *작성일: 2024년 12월 19일*  
 *작성자: AI Assistant*  
 *프로젝트: HexarWorkDemo Wear 모듈*
+

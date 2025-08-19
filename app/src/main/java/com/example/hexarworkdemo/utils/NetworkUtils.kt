@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
  */
 object NetworkUtils {
     
-    private const val BASE_URL = "https://api.hexarwork.com/" // TODO: 실제 API 베이스 URL로 변경
+    private const val BASE_URL = "http://211.188.57.171:5000/"
     
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply {

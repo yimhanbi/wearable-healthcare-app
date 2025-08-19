@@ -60,7 +60,7 @@
 
             <!-- 사용자 닉네임 -->
             <TextView
-                android:id="@+id/tvUserNickname"
+                android:id="@+id/tvUserName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="닉네임: 로딩 중..."

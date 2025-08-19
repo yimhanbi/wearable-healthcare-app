@@ -7,34 +7,50 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import com.example.hexarworkdemo.utils.NetworkUtils
+import com.example.hexarworkdemo.model.User
+import com.example.hexarworkdemo.model.UserModel
+import com.example.hexarworkdemo.model.UserModelImpl
+import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import androidx.activity.ComponentActivity
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.BeforeHome.BeforeHomeController
+import com.example.hexarworkdemo.controller.UserScreen.UserProfileController
+import com.example.hexarworkdemo.controller.UserScreen.UserProfileControllerImpl
+import com.example.hexarworkdemo.view.UserScreen.UserProfileView
+import com.example.hexarworkdemo.view.Login.LoginActivity
 
-class BeforeHomeActivity : ComponentActivity() {
+class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
     private val TAG = "BeforeHomeActivity"
 
     private lateinit var ivQrScan: ImageView
     private lateinit var tvHexarHumancare: TextView
     private lateinit var beforeHomeController: BeforeHomeController
-    
+    private lateinit var tvUserName: TextView
+    private lateinit var tvUserNameEn: TextView
+    private lateinit var userProfileController: UserProfileController
+
     // 데이터 수집 상태 관리
     private var isDataCollecting = false
-    
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         try {
             setContentView(R.layout.activity_before_home)
             Log.d(TAG, "BeforeHomeActivity 시작")
-            
+
             initializeViews()
             initializeController()
+            setupUserProfileController()
             setupClickListeners()
-            
+            userProfileController.loadUserProfile()
+
             Log.d(TAG, "초기화 완료")
         } catch (e: Exception) {
             Log.e(TAG, "BeforeHomeActivity 초기화 실패", e)
@@ -45,7 +61,7 @@ class BeforeHomeActivity : ComponentActivity() {
             setContentView(textView)
         }
     }
-    
+
     /**
      * 데이터 수집 토글 기능
      */
@@ -62,19 +78,28 @@ class BeforeHomeActivity : ComponentActivity() {
             beforeHomeController.handleHexarHumancareClick()
         }
     }
-    
+
     private fun initializeViews() {
         try {
             ivQrScan = findViewById(R.id.iv_qr_scan_card)
             tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
-            
+            tvUserName = findViewById(R.id.tv_user_name)
+            tvUserNameEn = findViewById(R.id.tv_user_name_en)
+
             Log.d(TAG, "뷰 초기화 완료")
         } catch (e: Exception) {
             Log.e(TAG, "뷰 초기화 실패", e)
             throw e
         }
     }
-    
+
+    private fun setupUserProfileController() {
+        val tokenManager = SharedPreferencesTokenManager(this)
+        val apiService = NetworkUtils.getHexarWorkApiService()
+        val userModel = UserModelImpl(apiService)
+        userProfileController = UserProfileControllerImpl(this, userModel, tokenManager)
+    }
+
     private fun initializeController() {
         try {
             beforeHomeController = BeforeHomeController(this)
@@ -96,25 +121,60 @@ class BeforeHomeActivity : ComponentActivity() {
                 Log.d(TAG, "Hexar Humancare 클릭 - 데이터 수집 토글")
                 toggleDataCollection()
             }
-            
+
             Log.d(TAG, "클릭 리스너 설정 완료")
         } catch (e: Exception) {
             Log.e(TAG, "클릭 리스너 설정 실패", e)
         }
     }
-    
 
-    
+    // UserProfileView 구현 메서드들
+    override fun showLoading() {
+        tvUserName.text = "사용자 정보 로딩 중..."
+        tvUserNameEn.text = "Loading..."
+        Log.d(TAG, "사용자 정보 로딩 시작")
+    }
 
-    
+    override fun hideLoading() {
+        Log.d(TAG, "사용자 정보 로딩 완료")
+    }
 
-    
+    override fun showUserProfile(user: User) {
+        try {
+            tvUserName.text = "${user.nickname}님"
+            tvUserNameEn.text = "ID: ${user.id}"
+            Log.d(TAG, "사용자 정보 표시 완료: ${user.nickname}")
+        } catch (e: Exception) {
+            Log.e(TAG, "사용자 정보 바인딩 실패", e)
+        }
+    }
 
+    override fun showError(message: String) {
+        tvUserName.text = "사용자 정보 로딩 실패"
+        tvUserNameEn.text = "Error"
+        Toast.makeText(this, "사용자 정보 로딩 실패", Toast.LENGTH_SHORT).show()
+        Log.e(TAG, "사용자 정보 로딩 실패: $message")
+    }
+
+    override fun redirectToLogin() {
+        Log.w(TAG, "AccessToken 없음. 로그인 화면으로 이동")
+        val intent = Intent(this, LoginActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
+    }
+
+    override fun clearErrors() {
+        // 필요시 에러 상태 초기화
+    }
 
     override fun onDestroy() {
         try {
             if (::beforeHomeController.isInitialized) {
                 beforeHomeController.onDestroy()
+            }
+            if (::userProfileController.isInitialized) {
+                userProfileController.onDestroy()
             }
         } catch (e: Exception) {
             Log.e(TAG, "컨트롤러 정리 실패", e)
