@@ -404,7 +404,7 @@
     <androidx.cardview.widget.CardView
         android:id="@+id/card_temperature"
         android:layout_width="0dp"
-        android:layout_height="100dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="0dp"
         android:layout_marginTop="@dimen/after_home_card_margin_top_small"
         android:layout_marginEnd="8dp"
@@ -417,7 +417,7 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="104dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/card_white_border_light_gray"
             android:padding="16dp">
 
@@ -459,6 +459,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="end|bottom"
                 android:orientation="horizontal"
+                android:layout_marginTop="2dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_temperature_label_en">
 
@@ -490,7 +491,7 @@
     <androidx.cardview.widget.CardView
         android:id="@+id/card_lumbar"
         android:layout_width="0dp"
-        android:layout_height="100dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginTop="@dimen/after_home_card_margin_top_small"
         android:layout_marginEnd="0dp"
@@ -503,7 +504,7 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="104dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/card_white_border_light_gray"
             android:padding="16dp">
 
@@ -537,7 +538,8 @@
                 android:textColor="@color/text_black"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="parent"
+                android:layout_marginTop="2dp"
+                app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_en"
                 app:layout_constraintEnd_toEndOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
