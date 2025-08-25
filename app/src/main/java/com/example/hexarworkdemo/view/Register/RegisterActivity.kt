@@ -12,7 +12,7 @@ import androidx.activity.OnBackPressedCallback
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.UserScreen.AuthController
 import com.example.hexarworkdemo.controller.UserScreen.AuthControllerImpl
-import com.example.hexarworkdemo.model.AuthModelImpl
+import com.example.hexarworkdemo.model.auth.AuthModelImpl
 import com.example.hexarworkdemo.utils.NetworkUtils
 import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.view.BeforeHome.BeforeHomeActivity

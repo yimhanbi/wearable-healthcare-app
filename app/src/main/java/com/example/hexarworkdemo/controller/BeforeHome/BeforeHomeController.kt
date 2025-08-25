@@ -3,7 +3,7 @@ package com.example.hexarworkdemo.controller.BeforeHome
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
-import com.example.hexarworkdemo.model.SensorData
+import com.example.hexarworkdemo.model.health.SensorData
 import com.example.hexarworkdemo.utils.CsvExporter
 import com.example.hexarworkdemo.utils.NavigationUtils
 import com.example.hexarworkdemo.view.QRScan.QRScanActivity

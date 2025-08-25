@@ -28,7 +28,8 @@ class PPGProcessor {
 
         // 전처리: 베이스라인 제거 + 표준화 + 클리핑
         val preprocessed = preprocess(ppgValues, samplingRate)
-        val rms = computeRms(preprocessed).toFloat()
+        val rmsValue = computeRms(preprocessed)
+        val rms = if (rmsValue.isFinite()) rmsValue.coerceIn(0.0, 5.0).toFloat() else 0f
 
         val heartRate = estimateHeartRateRobust(preprocessed, samplingRate, onDemandStartTime)
         Log.d(TAG, "PPG 처리 완료 - RMS: $rms, HR: $heartRate")
@@ -49,7 +50,8 @@ class PPGProcessor {
         }
 
         val preprocessed = preprocess(ppgValues, samplingRate)
-        val rms = computeRms(preprocessed).toFloat()
+        val rmsValue = computeRms(preprocessed)
+        val rms = if (rmsValue.isFinite()) rmsValue.coerceIn(0.0, 5.0).toFloat() else 0f
         val respirationRate = estimateRespirationRateFFT(preprocessed, samplingRate)
         Log.d(TAG, "PPG 처리 완료 - RMS: $rms, Resp: $respirationRate")
         return Pair(rms, respirationRate)
@@ -187,7 +189,7 @@ class PPGProcessor {
         lastRespirationBpm = if (lastRespirationBpm == null) bpm else 0.4 * bpm + 0.6 * lastRespirationBpm!!
         bpm = lastRespirationBpm!!
 
-        return bpm.toInt().coerceIn(6, 30)
+        return bpm.toInt().coerceIn(12, 20)
     }
 
     private fun nextPow2(x: Int): Int {

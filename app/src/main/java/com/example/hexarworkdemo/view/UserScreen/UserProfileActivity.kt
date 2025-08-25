@@ -10,12 +10,11 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.hexarworkdemo.R
 import com.example.hexarworkdemo.controller.UserScreen.UserProfileController
 import com.example.hexarworkdemo.controller.UserScreen.UserProfileControllerImpl
-import com.example.hexarworkdemo.model.User
-import com.example.hexarworkdemo.model.UserModelImpl
+import com.example.hexarworkdemo.model.user.User
+import com.example.hexarworkdemo.model.user.UserModelImpl
 import com.example.hexarworkdemo.utils.NetworkUtils
 import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.view.Login.LoginActivity
-import com.example.hexarworkdemo.view.QRScan.QRScanActivity
 
 class UserProfileActivity : AppCompatActivity(), UserProfileView {
 

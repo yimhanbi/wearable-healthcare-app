@@ -1,7 +1,8 @@
-package com.example.hexarworkdemo.model
+package com.example.hexarworkdemo.model.health
 
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 /**
  * 워치 센서 데이터 모델
@@ -16,7 +17,7 @@ data class SensorData(
 ) {
     companion object {
         private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-        
+
         /**
          * CSV 헤더 반환
          */
@@ -24,7 +25,7 @@ data class SensorData(
             return "Timestamp,DateTime,HeartRate,Temperature,AmbientTemperature,Respiratory,PPGAvg"
         }
     }
-    
+
     /**
      * CSV 행 데이터로 변환
      */

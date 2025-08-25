@@ -1,4 +1,4 @@
-package com.example.hexarworkdemo.model
+package com.example.hexarworkdemo.model.common
 
 sealed class ValidationResult {
     object Valid : ValidationResult()

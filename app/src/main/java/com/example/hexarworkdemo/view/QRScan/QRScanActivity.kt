@@ -112,19 +112,17 @@ class QRScanActivity : ComponentActivity() {
         isNavigating = true
         Log.d(TAG, "QR 코드 스캔됨: $qrCode")
         
-        // QR 코드 스캔 성공 시 Connection 화면으로 이동
+        // 포맷 검증은 컨트롤러에서 수행됨. 연결 플로우로 먼저 이동
         navigateToConnection(qrCode)
     }
     
     private fun navigateToConnection(qrCode: String) {
         Log.d(TAG, "Connection 화면으로 이동: $qrCode")
-        
         try {
             val intent = Intent(this, com.example.hexarworkdemo.view.Connection.ConnectionActivity::class.java).apply {
                 putExtra("QR_CODE", qrCode)
                 putExtra("DEVICE_INFO", "QR 스캔으로 연결 시도")
             }
-            
             startActivity(intent)
             finish()
         } catch (e: Exception) {

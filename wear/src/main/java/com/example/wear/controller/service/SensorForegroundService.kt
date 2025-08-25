@@ -6,6 +6,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.bluetooth.BluetoothAdapter
+import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -34,6 +36,11 @@ class SensorForegroundService : Service() {
             return
         }
 
+        // 일부 센서는 블루투스/위치 없이도 동작하므로 경고만 남기고 계속 진행
+        if (!hasRequiredSettingsOn()) {
+            Log.w(TAG, "설정(위치/블루투스)이 꺼져 있으나 센서 추적을 시도합니다.")
+        }
+
         initializeWakeLock()
         setupForegroundNotification()
         initializeControllers()
@@ -49,12 +56,49 @@ class SensorForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun hasRequiredPermissions(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            checkSelfPermission(android.Manifest.permission.BODY_SENSORS) ==
-                    PackageManager.PERMISSION_GRANTED  // 수정됨
-        } else {
-            true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val hasBody = checkSelfPermission(android.Manifest.permission.BODY_SENSORS) ==
+                PackageManager.PERMISSION_GRANTED
+
+            val hasBackground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // 권장되지만 필수는 아님 (포그라운드 서비스에서 수집)
+                checkSelfPermission(android.Manifest.permission.BODY_SENSORS_BACKGROUND) ==
+                    PackageManager.PERMISSION_GRANTED
+            } else true
+
+            val hasAct = checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) ==
+                PackageManager.PERMISSION_GRANTED
+            val hasFine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            val hasCoarse = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+
+            Log.i(
+                TAG,
+                "권한 상태 - BODY=$hasBody, BODY_BG=$hasBackground, ACT=$hasAct, FINE=$hasFine, COARSE=$hasCoarse"
+            )
+
+            // 최소 조건: BODY_SENSORS 만 충족하면 진행 (나머지는 경고)
+            return hasBody
         }
+        return true
+    }
+
+    private fun hasRequiredSettingsOn(): Boolean {
+        val locMgr = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        val locationOn = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) locMgr?.isLocationEnabled == true
+            else locMgr?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
+                 locMgr?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
+        } catch (_: Exception) { false }
+
+        val btOn = BluetoothAdapter.getDefaultAdapter()?.isEnabled == true
+
+        if (!locationOn || !btOn) {
+            Log.w(TAG, "설정 부족 - LOCATION_ON=$locationOn, BT_ON=$btOn")
+        }
+
+        return locationOn && btOn
     }
 
     private fun initializeWakeLock() {

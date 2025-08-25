@@ -1,5 +1,11 @@
-package com.example.hexarworkdemo.model
+package com.example.hexarworkdemo.model.auth
 
+import com.example.hexarworkdemo.model.user.ApiError
+import com.example.hexarworkdemo.model.user.ApiException
+import com.example.hexarworkdemo.model.user.ApiResponse
+import com.example.hexarworkdemo.model.user.CreateUserRequest
+import com.example.hexarworkdemo.model.api.HexarWorkApiService
+import com.example.hexarworkdemo.model.common.ValidationResult
 import com.google.gson.Gson
 import retrofit2.Response
 

@@ -1,11 +1,11 @@
 package com.example.hexarworkdemo.controller.UserScreen
 
-import com.example.hexarworkdemo.model.AuthModel
-import com.example.hexarworkdemo.model.AuthRequest
-import com.example.hexarworkdemo.model.AuthResponse
-import com.example.hexarworkdemo.model.RefreshTokenRequest
-import com.example.hexarworkdemo.model.ApiException
-import com.example.hexarworkdemo.model.ValidationResult
+import com.example.hexarworkdemo.model.auth.AuthModel
+import com.example.hexarworkdemo.model.auth.AuthRequest
+import com.example.hexarworkdemo.model.auth.AuthResponse
+import com.example.hexarworkdemo.model.auth.RefreshTokenRequest
+import com.example.hexarworkdemo.model.user.ApiException
+import com.example.hexarworkdemo.model.common.ValidationResult
 import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.view.UserScreen.AuthView
 import kotlinx.coroutines.*

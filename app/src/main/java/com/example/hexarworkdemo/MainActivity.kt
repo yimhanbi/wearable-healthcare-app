@@ -15,6 +15,13 @@ class MainActivity : ComponentActivity() {
 
         Log.d(TAG, "MainActivity 시작")
 
+        // Wear 메시지 수신 서비스 시작
+        try {
+            startService(Intent(this, com.example.hexarworkdemo.utils.WearMessageService::class.java))
+        } catch (e: Exception) {
+            Log.e(TAG, "WearMessageService 시작 실패: ${e.message}")
+        }
+
         // 올바른 순서: LoadingActivity → BeforeLogin → LoginActivity → BeforeHome
         navigateToLoading()
     }

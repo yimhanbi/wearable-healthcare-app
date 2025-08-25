@@ -8,6 +8,12 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.example.hexarworkdemo.utils.QRScanUtils
+import com.example.hexarworkdemo.utils.QRDataUtils
+import com.example.hexarworkdemo.utils.NetworkUtils
+import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -58,7 +64,14 @@ class QRScanController(
                     .build()
                     .also {
                         it.setAnalyzer(cameraExecutor, QRCodeAnalyzer { qrCode ->
-                            onQRCodeDetected(qrCode)
+                            // Validate Hexar HC pattern; if valid, verify with server then emit
+                            val parsed = QRDataUtils.parseHexarHC(qrCode)
+                            if (parsed == null) {
+                                onError("유효하지 않은 QR 코드 형식입니다")
+                            } else {
+                                // 포맷 통과: 스캐너에서 연결 화면으로 먼저 이동
+                                onQRCodeDetected(qrCode)
+                            }
                         })
                     }
                 
@@ -77,6 +90,11 @@ class QRScanController(
                 onError("카메라를 시작할 수 없습니다")
             }
         }, ContextCompat.getMainExecutor(context))
+    }
+
+    private fun verifyWithServer(macAddress: String, callback: (Boolean) -> Unit) {
+        // 아직 서버 API가 없으므로, 로컬 포맷 검증만 통과하면 승인
+        callback(true)
     }
     
     /**

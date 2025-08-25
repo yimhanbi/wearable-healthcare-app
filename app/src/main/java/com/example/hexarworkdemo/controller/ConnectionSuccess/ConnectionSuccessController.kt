@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.example.hexarworkdemo.view.BeforeHome.BeforeHomeActivity
+import com.example.hexarworkdemo.view.AfterHome.AfterHomeActivity
 
 class ConnectionSuccessController(private val context: Context) {
     
@@ -33,8 +33,8 @@ class ConnectionSuccessController(private val context: Context) {
      * 홈화면으로 이동
      */
     fun navigateToHome() {
-        Log.d(TAG, "홈화면으로 이동")
-        val intent = Intent(context, BeforeHomeActivity::class.java)
+        Log.d(TAG, "AfterHome 화면으로 이동")
+        val intent = Intent(context, AfterHomeActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         context.startActivity(intent)
     }

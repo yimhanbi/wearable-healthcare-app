@@ -1,9 +1,9 @@
 package com.example.hexarworkdemo.controller.UserScreen
 
-import com.example.hexarworkdemo.model.CreateUserModel
-import com.example.hexarworkdemo.model.CreateUserRequest
-import com.example.hexarworkdemo.model.ValidationResult
-import com.example.hexarworkdemo.model.ApiException
+import com.example.hexarworkdemo.model.auth.CreateUserModel
+import com.example.hexarworkdemo.model.user.CreateUserRequest
+import com.example.hexarworkdemo.model.common.ValidationResult
+import com.example.hexarworkdemo.model.user.ApiException
 import com.example.hexarworkdemo.view.UserScreen.CreateUserView
 import kotlinx.coroutines.*
 

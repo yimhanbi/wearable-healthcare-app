@@ -49,4 +49,7 @@
     <!-- ======================================== -->
     <color name="light_gray">#F5F5F5</color>
     
+    <color name="warn_bg_light">#FFF2F2</color>
+    <color name="warn_red_text">#FF3B30</color>
+    <color name="status_caution_orange">#FF9800</color>
 </resources>

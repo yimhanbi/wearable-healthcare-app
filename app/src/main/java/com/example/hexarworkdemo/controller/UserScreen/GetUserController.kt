@@ -1,7 +1,7 @@
 package com.example.hexarworkdemo.controller.UserScreen
 
-import com.example.hexarworkdemo.model.ApiException
-import com.example.hexarworkdemo.model.UserModel
+import com.example.hexarworkdemo.model.user.ApiException
+import com.example.hexarworkdemo.model.user.UserModel
 import com.example.hexarworkdemo.utils.TokenManager
 import com.example.hexarworkdemo.view.UserScreen.UserProfileView
 import kotlinx.coroutines.CoroutineScope

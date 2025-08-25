@@ -1,0 +1,173 @@
+package com.example.hexarworkdemo.controller.UserScreen
+
+import com.example.hexarworkdemo.model.health.HealthDataModel
+import com.example.hexarworkdemo.model.health.HealthDataRequest
+import com.example.hexarworkdemo.model.health.HealthData
+import com.example.hexarworkdemo.model.common.ValidationResult
+import com.example.hexarworkdemo.model.user.ApiException
+import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
+import com.example.hexarworkdemo.view.UserScreen.HealthDataView
+import kotlinx.coroutines.*
+
+interface HealthDataController {
+    fun saveHealthData(healthData: HealthDataRequest)
+    fun saveWatchHealthData(
+        heartRate: Int,
+        respiratoryRate: Int,
+        bodyTemperature: Double,
+        ambientTemperature: Double,
+        lumbarAngle: Double
+    )
+    fun loadLatestHealthData()
+    fun onDestroy()
+}
+
+class HealthDataControllerImpl(
+    private val view: HealthDataView,
+    private val model: HealthDataModel,
+    private val tokenManager: SharedPreferencesTokenManager
+) : HealthDataController {
+
+    private var job: Job? = null
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    override fun saveHealthData(healthData: HealthDataRequest) {
+        view.clearErrors()
+
+        when (val validationResult = model.validateHealthData(healthData)) {
+            is ValidationResult.Valid -> {
+                performSaveHealthData(healthData)
+            }
+            is ValidationResult.Invalid -> {
+                view.showValidationErrors(validationResult.errors)
+            }
+        }
+    }
+
+    override fun saveWatchHealthData(
+        heartRate: Int,
+        respiratoryRate: Int,
+        bodyTemperature: Double,
+        ambientTemperature: Double,
+        lumbarAngle: Double
+    ) {
+        val healthData = HealthDataRequest(
+            heart_rate = heartRate,
+            respiratory_rate = respiratoryRate,
+            body_temperature = bodyTemperature,
+            ambient_temperature = ambientTemperature,
+            lumbar_angle = lumbarAngle
+        )
+        saveHealthData(healthData)
+    }
+
+    override fun loadLatestHealthData() {
+        val accessToken = tokenManager.getAccessToken()
+
+        if (accessToken.isNullOrEmpty()) {
+            view.showError("로그인이 필요합니다")
+            view.navigateToLogin()
+            return
+        }
+
+        job?.cancel()
+        job = scope.launch {
+            view.showLoading()
+
+            try {
+                model.getLatestHealthData(accessToken)
+                    .onSuccess { healthData ->
+                        view.hideLoading()
+                        view.showHealthData(healthData)
+                    }
+                    .onFailure { exception ->
+                        view.hideLoading()
+                        handleLoadFailure(exception)
+                    }
+            } catch (e: Exception) {
+                view.hideLoading()
+                view.showError("예상치 못한 오류: ${e.message}")
+            }
+        }
+    }
+
+    private fun performSaveHealthData(healthData: HealthDataRequest) {
+        val accessToken = tokenManager.getAccessToken()
+
+        if (accessToken.isNullOrEmpty()) {
+            view.showError("로그인이 필요합니다")
+            view.navigateToLogin()
+            return
+        }
+
+        job?.cancel()
+        job = scope.launch {
+            view.showLoading()
+
+            try {
+                model.saveHealthData(accessToken, healthData)
+                    .onSuccess { response ->
+                        view.hideLoading()
+                        view.showSaveSuccess("건강 데이터가 저장되었습니다")
+                    }
+                    .onFailure { exception ->
+                        view.hideLoading()
+                        handleSaveFailure(exception)
+                    }
+            } catch (e: Exception) {
+                view.hideLoading()
+                view.showError("예상치 못한 오류: ${e.message}")
+            }
+        }
+    }
+
+    private fun handleSaveFailure(exception: Throwable) {
+        when (exception) {
+            is ApiException.BadRequestException -> {
+                if (exception.message?.contains("토큰") == true) {
+                    view.navigateToLogin()
+                } else {
+                    view.showError(exception.message ?: "데이터 형식을 확인해주세요")
+                }
+            }
+            is ApiException.ServerException -> {
+                view.showError("서버 오류가 발생했습니다")
+            }
+            is ApiException.NetworkException -> {
+                view.showError("네트워크 오류가 발생했습니다")
+            }
+            else -> {
+                view.showError("예상치 못한 오류: ${exception.message}")
+            }
+        }
+    }
+
+    private fun handleLoadFailure(exception: Throwable) {
+        when (exception) {
+            is ApiException.NotFoundException -> {
+                view.showNoHealthData("아직 건강 데이터가 없습니다")
+            }
+            is ApiException.BadRequestException -> {
+                if (exception.message?.contains("토큰") == true) {
+                    view.navigateToLogin()
+                } else {
+                    view.showError(exception.message ?: "요청 처리 중 오류가 발생했습니다")
+                }
+            }
+            is ApiException.ServerException -> {
+                view.showError("서버 오류가 발생했습니다")
+            }
+            is ApiException.NetworkException -> {
+                view.showError("네트워크 오류가 발생했습니다")
+            }
+            else -> {
+                view.showError("알 수 없는 오류: ${exception.message}")
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        job?.cancel()
+        scope.cancel()
+    }
+}

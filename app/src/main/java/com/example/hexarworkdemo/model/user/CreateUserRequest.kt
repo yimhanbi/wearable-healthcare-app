@@ -1,4 +1,4 @@
-package com.example.hexarworkdemo.model
+package com.example.hexarworkdemo.model.user
 
 data class CreateUserRequest(
     val phone: String,

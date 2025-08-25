@@ -1,6 +1,6 @@
 package com.example.hexarworkdemo.utils
 
-import com.example.hexarworkdemo.model.HexarWorkApiService
+import com.example.hexarworkdemo.model.api.HexarWorkApiService
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit

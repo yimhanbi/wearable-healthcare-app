@@ -3,7 +3,7 @@ package com.example.hexarworkdemo.utils
 import android.content.Context
 import android.os.Environment
 import android.util.Log
-import com.example.hexarworkdemo.model.SensorData
+import com.example.hexarworkdemo.model.health.SensorData
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException

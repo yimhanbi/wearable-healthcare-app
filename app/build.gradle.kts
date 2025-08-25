@@ -63,6 +63,9 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+
+    // Wearable communications
+    implementation("com.google.android.gms:play-services-wearable:18.1.0")
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

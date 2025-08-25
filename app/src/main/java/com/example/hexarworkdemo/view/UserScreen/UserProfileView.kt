@@ -1,6 +1,6 @@
 package com.example.hexarworkdemo.view.UserScreen
 
-import com.example.hexarworkdemo.model.User
+import com.example.hexarworkdemo.model.user.User
 
 // 사용자 프로필 조회 전용
 interface UserProfileView {

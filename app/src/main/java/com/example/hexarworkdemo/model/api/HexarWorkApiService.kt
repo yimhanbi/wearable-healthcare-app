@@ -1,19 +1,28 @@
-package com.example.hexarworkdemo.model
+package com.example.hexarworkdemo.model.api
 
+import com.example.hexarworkdemo.model.auth.AuthRequest
+import com.example.hexarworkdemo.model.auth.AuthResponse
+import com.example.hexarworkdemo.model.auth.CreateUserResponse
+import com.example.hexarworkdemo.model.auth.RefreshTokenRequest
+import com.example.hexarworkdemo.model.auth.RefreshTokenResponse
+import com.example.hexarworkdemo.model.user.ApiResponse
+import com.example.hexarworkdemo.model.user.CreateUserRequest
+import com.example.hexarworkdemo.model.user.UserProfileResponse
+import com.example.hexarworkdemo.model.health.HealthDataRequest
+import com.example.hexarworkdemo.model.health.HealthDataBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
-import retrofit2.http.PUT
 import retrofit2.http.POST
-
+import retrofit2.http.PUT
 
 /**
  * HexarWork API 서비스 인터페이스
  * 사용자 프로필 조회 등의 API 엔드포인트를 정의합니다.
  */
 interface HexarWorkApiService {
-    
+
     /**
      * 사용자 프로필 조회 API
      * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
@@ -54,6 +63,18 @@ interface HexarWorkApiService {
         @Body request: RefreshTokenRequest,
         @Header("Content-Type") contentType: String = "application/json"
     ): Response<ApiResponse<RefreshTokenResponse>>
+
+
+    @PUT("health/create")
+    suspend fun saveHealthData(
+        @Header("authorization") authorization: String,
+        @Body request: HealthDataRequest
+    ): Response<ApiResponse<Any>>
+
+    @GET("health/last")
+    suspend fun getLatestHealthData(
+        @Header("authorization") authorization: String
+    ): Response<ApiResponse<HealthDataBody>>
 
 
 

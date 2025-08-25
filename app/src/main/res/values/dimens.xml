@@ -28,7 +28,7 @@
     <!-- ======================================== -->
     <!-- COMMON PADDING & MARGINS -->
     <!-- ======================================== -->
-    <dimen name="small_padding">8dp</dimen>
+    <dimen name="small_padding">0dp</dimen>
     <dimen name="medium_padding">16dp</dimen>
     <dimen name="large_padding">24dp</dimen>
     
@@ -123,10 +123,16 @@
     <dimen name="logo_height">80dp</dimen>
     <dimen name="logo_margin_top_small">16dp</dimen>
     <dimen name="after_home_logo_margin_top_small">0dp</dimen>
-    <dimen name="card_margin_top_small">10dp</dimen>
+    <dimen name="card_margin_top_small">20dp</dimen>
     <!-- AFTER HOME specific spacing -->
     <dimen name="after_home_card_margin_top_small">6dp</dimen>
     <dimen name="after_home_first_card_margin_top">20dp</dimen>
+    <dimen name="fall_banner_corner_radius">30dp</dimen>
+    <dimen name="fall_banner_padding">16dp</dimen>
+    <dimen name="fall_banner_margin_top">12dp</dimen>
+    <dimen name="fall_banner_icon_size">39dp</dimen>
+    <dimen name="fall_banner_text_margin_start">12dp</dimen>
+    <dimen name="company_name_margin_top_large">35dp</dimen>
     <dimen name="profile_image_width">75dp</dimen>
     <dimen name="profile_image_height">75dp</dimen>
     <dimen name="profile_image_margin_top">2dp</dimen>
