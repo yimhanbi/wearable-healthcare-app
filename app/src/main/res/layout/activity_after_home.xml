@@ -27,6 +27,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- 경고 배너 컨테이너 (동적 추가용) -->
+    <FrameLayout
+        android:id="@+id/banner_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/fall_banner_margin_top"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/iv_logo" />
+
     <androidx.cardview.widget.CardView
         android:id="@+id/card_user_info"
         android:layout_width="match_parent"
@@ -34,7 +44,7 @@
         android:layout_marginTop="@dimen/card_margin_top_small"
         app:cardCornerRadius="@dimen/card_corner_radius"
         app:cardElevation="@dimen/card_elevation"
-        app:layout_constraintTop_toBottomOf="@id/iv_logo">
+        app:layout_constraintTop_toBottomOf="@id/banner_container">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -512,6 +522,7 @@
         app:layout_constraintTop_toBottomOf="@id/card_respiratory">
 
         <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/container_lumbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/card_white_border_light_gray"

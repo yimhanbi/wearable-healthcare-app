@@ -69,7 +69,9 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 	private lateinit var tvTemperatureValue: TextView
 	private lateinit var tvTemperatureAmbient: TextView
 	private lateinit var tvLumbarAngle: TextView
+	private lateinit var tvLumbarLabelKr: TextView
 	private lateinit var cardLumbar: CardView
+	private lateinit var containerLumbar: View
 	private lateinit var rootContainer: ConstraintLayout
 	private lateinit var tvHexarHumancare: TextView
 	private var bannerView: View? = null
@@ -115,9 +117,11 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 
 		// 허리각 UI (레이아웃의 실제 ID 사용)
 		tvLumbarAngle = findViewById(R.id.tv_lumbar_value)
+		tvLumbarLabelKr = findViewById(R.id.tv_lumbar_label_kr)
 		// tvLumbarStatus는 레이아웃에 없으므로 주석
 		// ivFreeFallIcon은 레이아웃에 없으므로 주석
 		cardLumbar = findViewById(R.id.card_lumbar)
+		containerLumbar = findViewById(R.id.container_lumbar)
 
 		// 루트 컨테이너 (동적 배너 추가용)
 		rootContainer = findViewById(R.id.root_container)
@@ -245,10 +249,18 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 				val rr = intent.getIntExtra(WearMessageService.EXTRA_RR, -1)
 				val obj = intent.getFloatExtra(WearMessageService.EXTRA_OBJ_TEMP, -1f)
 				val amb = intent.getFloatExtra(WearMessageService.EXTRA_AMB_TEMP, -1f)
+				// 테스트용: 허리각/낙상도 브로드캐스트로 처리
+				val lumbar = intent.getFloatExtra(WearMessageService.EXTRA_LUMBAR, -1f)
+				val freeFall = intent.getBooleanExtra("freeFallDetected", false)
 
 				updateHeartrate(hr)
 				updateRespiratory(rr)
 				updateTemperature(obj, amb)
+				// 허리각/낙상 처리 (테스트 브로드캐스트 지원)
+				if (lumbar >= 0f || freeFall) {
+					val angleInt = if (lumbar >= 0f) lumbar.toInt() else (lastLumbarAngle ?: 0)
+					updateLumbarData(angleInt, freeFall)
+				}
 
 				// CSV 수집 중이면 샘플 저장
 				if (isDataCollecting) {
@@ -269,7 +281,7 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 			this,
 			receiver,
 			filter,
-			ContextCompat.RECEIVER_NOT_EXPORTED
+			ContextCompat.RECEIVER_EXPORTED
 		)
 
 		healthReceiver = receiver
@@ -386,18 +398,25 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 
 		// 낙상 또는 위험 각도
 		if (freeFallDetected || arduinoController.isDangerousLumbarAngle(angle)) {
-			cardLumbar.setCardBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
-			cardLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
+			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
+			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
 			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			// 빨간색 동그라미 표시(레이아웃에 아이콘이 없으면 텍스트 끝에 원문자 추가)
-			tvLumbarAngle.text = "${angle}° \u2B24"  // ● 심볼
+			// 빨간색 동그라미: 6x6 drawable을 '허리각' 텍스트 끝에 배치
+			tvLumbarAngle.text = "${angle}°"
+			val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
+			val sizePx = (6 * resources.displayMetrics.density).toInt()
+			dot?.setBounds(0, 0, sizePx, sizePx)
+			tvLumbarLabelKr.setCompoundDrawables(null, null, dot, null)
+			tvLumbarLabelKr.compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.text_margin_top_medium)
 			Log.w(TAG, if (freeFallDetected) "낙상 감지: ${angle}°" else "위험한 허리각도 감지: ${angle}°")
 			showFallBanner(R.string.fall_banner_title, R.string.fall_banner_subtitle)
 		} else {
 			// 정상: 기본 흰색, 기본 텍스트 색
-			cardLumbar.background = null
-			cardLumbar.setCardBackgroundColor(ContextCompat.getColor(this, R.color.white))
+			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+			containerLumbar.setBackgroundResource(0)
+			containerLumbar.setBackground(ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray))
 			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, android.R.color.black))
+			tvLumbarLabelKr.setCompoundDrawables(null, null, null, null)
 		}
 
 		lastLumbarAngle = angle
@@ -421,16 +440,21 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 			return
 		}
 		val inflater = LayoutInflater.from(this)
-		val view = inflater.inflate(R.layout.view_warning_banner, rootContainer, false)
+		val bannerHost = findViewById<ViewGroup>(R.id.banner_container)
+		val view = inflater.inflate(R.layout.view_warning_banner, bannerHost, false)
 		view.findViewById<TextView>(R.id.tv_banner_title).setText(titleRes)
 		view.findViewById<TextView>(R.id.tv_banner_subtitle).setText(subRes)
+		// 레이아웃 제약 조건: 로고 아래, 좌우 부모에 맞춤
+		view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+		view.elevation = 16f
 		bannerView = view
 		btnBannerConfirm = view.findViewById(R.id.btn_banner_confirm)
 		btnBannerConfirm?.setOnClickListener {
 			logFallConfirmation()
 			hideFreeFallBanner()
 		}
-		rootContainer.addView(view, 1)
+		bannerHost.addView(view)
+		view.bringToFront()
 		view.alpha = 0f
 		view.animate().alpha(1f).setDuration(200).start()
 		isFallBannerVisible = true
