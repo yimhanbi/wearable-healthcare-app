@@ -29,6 +29,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
+import kotlin.math.roundToInt
+import org.json.JSONObject
+import org.json.JSONException
 
 /**
  * AfterHome 화면의 비즈니스 로직 담당 Controller
@@ -46,9 +49,7 @@ class AfterHomeController(private val context: Context) {
         private const val UART_RX_CHAR_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val UART_TX_CHAR_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val DEVICE_NAME = "Nano33_UART"
-
-        //MAC 주소
-        private const val DEVICE_MAC = "69:5d:81:4d:15:25"
+        private const val FIXED_MAC_ADDRESS = "69:5D:81:4D:15:25"  // 실제 기기 MAC으로 변경
     }
 
     // BLE 관련
@@ -58,6 +59,29 @@ class AfterHomeController(private val context: Context) {
     private var isScanning = false
     private val scanTimeoutMs = 20000L
     private var isArduinoConnected = false
+    private var isTracking = false
+
+    // BLE UART 스트림 버퍼 (조각 수신 대비)
+    private val uartBuffer = StringBuilder()
+
+    // UI 업데이트 쓰로틀링 (부드러운 화면 갱신)
+    private var lastHealthUpdateTime = 0L
+    private val HEALTH_UPDATE_THROTTLE_MS = 200L // 200ms마다만 UI 갱신 (더 부드럽게)
+
+    // 어댑터 보장 유틸
+    private fun ensureBluetoothAdapter(): Boolean {
+        return try {
+            if (!::bluetoothAdapter.isInitialized) {
+                val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+                bluetoothAdapter = manager.adapter
+                Log.d(TAG, "BluetoothAdapter 초기화 시도: ${bluetoothAdapter != null}")
+            }
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "BluetoothAdapter 초기화 실패: ${e.message}", e)
+            false
+        }
+    }
 
     // 서비스들
     private lateinit var watchHealthDataManager: WatchHealthDataManager
@@ -73,6 +97,7 @@ class AfterHomeController(private val context: Context) {
     var onFreeFallDetected: (() -> Unit)? = null
     var onApiError: ((String) -> Unit)? = null
     var onArduinoConnectionChanged: ((Boolean) -> Unit)? = null
+    var onLumbarRawUpdated: ((Float, Boolean) -> Unit)? = null
 
     data class HealthDataState(
         var heartRate: Int = 0,
@@ -98,9 +123,30 @@ class AfterHomeController(private val context: Context) {
             override fun showLoading() { Log.d(TAG, "showLoading") }
             override fun hideLoading() { Log.d(TAG, "hideLoading") }
             override fun clearErrors() {}
-            override fun showHealthData(healthData: HealthData) { Log.d(TAG, "showHealthData: $healthData") }
+            override fun showHealthData(healthData: HealthData) {
+                Log.d(TAG, "showHealthData: $healthData")
+                // 서버에서 불러온 최근 데이터로 UI 갱신
+                updateHealthData(
+                    heartRate = healthData.heart_rate,
+                    respiratoryRate = healthData.respiratory_rate,
+                    bodyTemp = healthData.body_temperature.toFloat(),
+                    ambientTemp = healthData.ambient_temperature.toFloat(),
+                    lumbarAngle = healthData.lumbar_angle.toInt(),
+                    freeFallDetected = false
+                )
+            }
             override fun showNoHealthData(message: String) { Log.w(TAG, message) }
-            override fun updateHealthDataDisplay(healthData: HealthData) {}
+            override fun updateHealthDataDisplay(healthData: HealthData) {
+                // 폴링/새로고침 시점에 재표시
+                updateHealthData(
+                    heartRate = healthData.heart_rate,
+                    respiratoryRate = healthData.respiratory_rate,
+                    bodyTemp = healthData.body_temperature.toFloat(),
+                    ambientTemp = healthData.ambient_temperature.toFloat(),
+                    lumbarAngle = healthData.lumbar_angle.toInt(),
+                    freeFallDetected = false
+                )
+            }
             override fun showSaveSuccess(message: String) { Log.d(TAG, message) }
             override fun showLoadSuccess() { Log.d(TAG, "load success") }
             override fun showError(message: String) { Log.e(TAG, message) }
@@ -121,6 +167,10 @@ class AfterHomeController(private val context: Context) {
     }
 
     private fun initBluetooth() {
+        if (!ensureBluetoothAdapter()) {
+            Log.e(TAG, "BluetoothAdapter 가 준비되지 않음")
+            return
+        }
         if (!bluetoothAdapter.isEnabled) {
             Log.w(TAG, "블루투스가 비활성화되어 있습니다.")
             return
@@ -143,31 +193,39 @@ class AfterHomeController(private val context: Context) {
      * 아두이노 BLE 연결
      */
     private fun connectToArduino() {
-        val pairedDevices = bluetoothAdapter.bondedDevices
-        val arduinoDevice = pairedDevices.find { it.name != null && it.name.equals(DEVICE_NAME, ignoreCase = true) }
-
-        if (!DEVICE_MAC.isBlank()) {
-            try {
-                val remote = bluetoothAdapter.getRemoteDevice(DEVICE_MAC)
-                Log.d(TAG, "MAC 직접 연결 시도: ${remote.address}")
-                bluetoothGatt = remote.connectGatt(context, false, bluetoothGattCallback)
-                return
-            } catch (e: Exception) {
-                Log.w(TAG, "MAC 직접 연결 실패: ${e.message}")
-            }
+        if (!ensureBluetoothAdapter()) {
+            Log.e(TAG, "connectToArduino: BluetoothAdapter 미초기화")
+            return
         }
-
-        if (arduinoDevice != null) {
-            Log.d(TAG, "아두이노 디바이스 발견: ${arduinoDevice.address}")
-            bluetoothGatt = arduinoDevice.connectGatt(context, false, bluetoothGattCallback)
-        } else {
-            Log.w(TAG, "페어링된 아두이노 디바이스를 찾을 수 없습니다. 스캔을 시작합니다.")
+        try {
+            Log.d(TAG, "connectToArduino 호출됨: btEnabled=${bluetoothAdapter.isEnabled}")
+        } catch (_: Exception) {}
+        try {
+            val targetDevice = bluetoothAdapter.getRemoteDevice(FIXED_MAC_ADDRESS)
+            Log.d(TAG, "타겟 디바이스(고정 MAC) 시도: ${targetDevice.address}")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                    Log.w(TAG, "BLUETOOTH_CONNECT 권한이 없습니다. 연결 불가")
+                    return
+                }
+            }
+            bluetoothGatt = targetDevice.connectGatt(context, false, bluetoothGattCallback)
+            Log.d(TAG, "connectGatt 호출 완료: device=${targetDevice.address}")
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "고정 MAC 디바이스를 가져올 수 없습니다. 스캔을 시작합니다.")
             startBleScan()
+        } catch (e: Exception) {
+            Log.e(TAG, "connectToArduino 예외: ${e.message}", e)
         }
     }
 
     private fun startBleScan() {
         if (isScanning) return
+        if (!ensureBluetoothAdapter()) {
+            Log.e(TAG, "startBleScan: BluetoothAdapter 미초기화")
+            return
+        }
+        Log.d(TAG, "startBleScan 호출됨")
         // Android 12(S)+ 은 BLUETOOTH_SCAN, 그 이전은 ACCESS_FINE_LOCATION 필요
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
@@ -197,10 +255,12 @@ class AfterHomeController(private val context: Context) {
                 .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
                 .build()
             bluetoothLeScanner?.startScan(filters, settings, scanCallback)
+            Log.d(TAG, "BLE 스캔 시작(필터 적용)")
         } catch (e: Exception) {
             // 일부 기기에서 setServiceUuid 필터가 실패할 수 있으므로 일반 스캔으로 폴백
             Log.w(TAG, "필터 스캔 실패, 일반 스캔으로 폴백: ${e.message}")
             bluetoothLeScanner?.startScan(scanCallback)
+            Log.d(TAG, "BLE 스캔 시작(일반)")
         }
         Log.d(TAG, "BLE 스캔 시작")
         // 안전 타임아웃
@@ -225,8 +285,7 @@ class AfterHomeController(private val context: Context) {
 
             Log.d(TAG, "스캔 결과: name=${name ?: "(null)"}, addr=${device.address}, uuids=${record?.serviceUuids}")
 
-            val addrMatch = if (!DEVICE_MAC.isBlank()) device.address.equals(DEVICE_MAC, ignoreCase = true) else false
-            if ((name != null && name.equals(DEVICE_NAME, ignoreCase = true)) || hasUartService || addrMatch) {
+            if (device.address.equals(FIXED_MAC_ADDRESS, ignoreCase = true)) {
                 Log.d(TAG, "스캔 발견: $name, ${device.address}")
                 stopBleScan()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -236,6 +295,9 @@ class AfterHomeController(private val context: Context) {
                     }
                 }
                 bluetoothGatt = device.connectGatt(context, false, bluetoothGattCallback)
+                Log.d(TAG, "connectGatt 호출(스캔): device=${device.address}")
+            } else {
+                Log.v(TAG, "스캔 무시(고정 MAC 불일치): ${device.address}")
             }
         }
         override fun onScanFailed(errorCode: Int) {
@@ -249,26 +311,49 @@ class AfterHomeController(private val context: Context) {
      */
     private val bluetoothGattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+            Log.d(TAG, "onConnectionStateChange: status=$status, newState=$newState, device=${gatt.device?.address}")
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     Log.d(TAG, "아두이노 연결 성공")
                     isArduinoConnected = true
                     onArduinoConnectionChanged?.invoke(true)
+                    try {
+                        // 연결 품질/MTU 향상
+                        gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                        gatt.requestMtu(512)
+                    } catch (_: Exception) {}
                     gatt.discoverServices()
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     Log.d(TAG, "아두이노 연결 해제")
                     isArduinoConnected = false
                     onArduinoConnectionChanged?.invoke(false)
+                    // 자동 재연결 시도
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        if (isTracking) {
+                            Log.d(TAG, "재연결 시도")
+                            connectToArduino()
+                        }
+                    }, 2000)
                 }
             }
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+            Log.d(TAG, "onServicesDiscovered: status=$status")
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 val service = gatt.getService(UUID.fromString(UART_SERVICE_UUID))
                 val txCharacteristic = service?.getCharacteristic(UUID.fromString(UART_TX_CHAR_UUID))
-
+                if (service == null) {
+                    Log.w(TAG, "UART 서비스(UUID=$UART_SERVICE_UUID)를 찾지 못했습니다.")
+                } else {
+                    Log.d(TAG, "UART 서비스 발견")
+                }
+                if (txCharacteristic == null) {
+                    Log.w(TAG, "TX 캐릭터리스틱(UUID=$UART_TX_CHAR_UUID)을 찾지 못했습니다.")
+                } else {
+                    Log.d(TAG, "TX 캐릭터리스틱 발견")
+                }
                 if (txCharacteristic != null) {
                     // 아두이노로부터 데이터 수신 활성화
                     val notifyOk = gatt.setCharacteristicNotification(txCharacteristic, true)
@@ -284,10 +369,27 @@ class AfterHomeController(private val context: Context) {
             }
         }
 
+        override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+            Log.d(TAG, "MTU 변경: mtu=$mtu status=$status")
+        }
+
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
-            // 아두이노에서 전송한 데이터 수신
-            val data = String(characteristic.value, Charsets.UTF_8)
-            parseArduinoData(data)
+            // 아두이노에서 전송한 데이터는 조각으로 도착할 수 있으므로 라인 단위로 조립
+            val rawBytes = characteristic.value
+            val chunk = String(rawBytes, Charsets.UTF_8)
+            val hex = rawBytes.joinToString(" ") { String.format("%02X", it) }
+            Log.d(TAG, "CharacteristicChanged: len=${rawBytes.size}, hex=$hex, text='$chunk'")
+            if (chunk.isEmpty()) return
+            uartBuffer.append(chunk)
+
+            var newlineIndex = uartBuffer.indexOf("\n")
+            while (newlineIndex >= 0) {
+                val line = uartBuffer.substring(0, newlineIndex)
+                // 남은 데이터 유지 (\n 포함 이후)
+                uartBuffer.delete(0, newlineIndex + 1)
+                parseArduinoData(line)
+                newlineIndex = uartBuffer.indexOf("\n")
+            }
         }
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
@@ -306,38 +408,77 @@ class AfterHomeController(private val context: Context) {
         try {
             Log.d(TAG, "아두이노 데이터 수신: $data")
 
-            val parts = data.trim().split("\t")
             var lumbarAngle = 0
+            var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
 
-            for (part in parts) {
-                when {
-                    part.startsWith("LumbarFEAng:") -> {
-                        lumbarAngle = part.substring("LumbarFEAng:".length).toFloat().toInt()
-                    }
-                    part.startsWith("freeFallFlag:") -> {
-                        freeFallFlag = part.substring("freeFallFlag:".length) == "1"
-                    }
-                }
+            // 1) 우선 정규식으로 텍스트 키-값 파싱
+            val angleMatch = Regex("LumbarFEAng:\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+            val freeFallMatch = Regex("freeFallFlag:\\s*([01])").find(data)
+            if (angleMatch != null) {
+                lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
+                lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+            }
+            if (freeFallMatch != null) {
+                freeFallFlag = freeFallMatch.groupValues[1] == "1"
             }
 
-            // 데이터 검증 후 업데이트
-            if (isValidLumbarAngle(lumbarAngle)) {
-                updateHealthData(
-                    lumbarAngle = lumbarAngle,
-                    freeFallDetected = freeFallFlag
-                )
-
-                // 서버에 저장
-                saveHealthDataToServer(lumbarAngle = lumbarAngle)
-
-                // 낙상 감지 시 즉시 알림
-                if (freeFallFlag) {
-                    onFreeFallDetected?.invoke()
-                }
-
-                Log.d(TAG, "아두이노 데이터 처리 완료: Angle=$lumbarAngle, FreeFall=$freeFallFlag")
+            // 2) 텍스트 파싱에 실패했다면 JSON 부분으로 폴백
+            if (lumbarAngleFloat == null) {
+                try {
+                    val start = data.indexOf('{')
+                    val end = data.lastIndexOf('}')
+                    if (start >= 0 && end > start) {
+                        val jsonText = data.substring(start, end + 1)
+                        val obj = JSONObject(jsonText)
+                        if (obj.has("LumbarFEAng")) {
+                            lumbarAngleFloat = obj.optDouble("LumbarFEAng").toFloat()
+                            lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+                        }
+                        if (obj.has("freeFallFlag")) {
+                            freeFallFlag = obj.optInt("freeFallFlag", 0) == 1
+                        }
+                    }
+                } catch (_: JSONException) {}
             }
+
+            if (lumbarAngleFloat != null) {
+                Log.d(TAG, "파싱된 허리각: int=$lumbarAngle, raw=${lumbarAngleFloat}")
+            } else {
+                Log.w(TAG, "허리각 값을 파싱하지 못했습니다.")
+            }
+
+			// 데이터 검증 후 업데이트
+			if (isValidLumbarAngle(lumbarAngle)) {
+				// 낙상 감지 시에는 즉시 처리 (쓰로틀링 무시)
+				if (freeFallFlag) {
+					onFreeFallDetected?.invoke()
+				}
+
+				updateHealthData(
+					lumbarAngle = lumbarAngle,
+					freeFallDetected = freeFallFlag
+				)
+
+				// 서버에 저장
+				saveHealthDataToServer(lumbarAngle = lumbarAngle)
+
+				// UI에도 소수 포함 허리각 브로드캐스트 (Activity에서 수신) + 직접 콜백
+				try {
+					lumbarAngleFloat?.let { angleF ->
+						onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
+						val intent = Intent(WearMessageService.ACTION_HEALTH_DATA).apply {
+							setPackage(context.packageName)
+							putExtra(WearMessageService.EXTRA_LUMBAR, angleF)
+						}
+						context.sendBroadcast(intent)
+					}
+				} catch (_: Exception) {}
+
+				Log.d(TAG, "아두이노 데이터 처리 완료: Angle=$lumbarAngle (raw=${lumbarAngleFloat}), FreeFall=$freeFallFlag")
+			} else {
+				Log.w(TAG, "유효하지 않은 허리각 값: $lumbarAngle (raw=${lumbarAngleFloat})")
+			}
 
         } catch (e: Exception) {
             Log.e(TAG, "아두이노 데이터 파싱 오류: $data", e)
@@ -390,6 +531,14 @@ class AfterHomeController(private val context: Context) {
         lumbarAngle: Int? = null,
         freeFallDetected: Boolean? = null
     ) {
+        // 쓰로틀링 체크 (UI 부드러움을 위해)
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastHealthUpdateTime < HEALTH_UPDATE_THROTTLE_MS) {
+            Log.v(TAG, "UI 업데이트 쓰로틀링: ${currentTime - lastHealthUpdateTime}ms < ${HEALTH_UPDATE_THROTTLE_MS}ms")
+            return
+        }
+        lastHealthUpdateTime = currentTime
+
         heartRate?.let { currentHealthData.heartRate = it }
         respiratoryRate?.let { currentHealthData.respiratoryRate = it }
         bodyTemp?.let { currentHealthData.bodyTemp = it }
@@ -425,7 +574,7 @@ class AfterHomeController(private val context: Context) {
     }
 
     fun isDangerousLumbarAngle(angle: Int): Boolean {
-        return Math.abs(angle) > 60
+        return Math.abs(angle) > 100
     }
 
     /**
@@ -464,6 +613,7 @@ class AfterHomeController(private val context: Context) {
      * 센서 추적 시작
      */
     fun startTracking() {
+        isTracking = true
         // 아두이노 연결 시도
         if (!isArduinoConnected) {
             connectToArduino()
@@ -479,6 +629,7 @@ class AfterHomeController(private val context: Context) {
      * 센서 추적 중지
      */
     fun stopTracking() {
+        isTracking = false
         // BLE 연결 해제
         bluetoothGatt?.disconnect()
 

@@ -72,6 +72,7 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 	private lateinit var tvLumbarLabelKr: TextView
 	private lateinit var cardLumbar: CardView
 	private lateinit var containerLumbar: View
+	private lateinit var containerTemperature: View
 	private lateinit var rootContainer: ConstraintLayout
 	private lateinit var tvHexarHumancare: TextView
 	private var bannerView: View? = null
@@ -114,6 +115,7 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 		tvRespiratoryNumber = findViewById(R.id.tv_respiratory_number)
 		tvTemperatureValue = findViewById(R.id.tv_temperature_value)
 		tvTemperatureAmbient = findViewById(R.id.tv_temperature_ambient)
+		containerTemperature = findViewById(R.id.container_temperature)
 
 		// 허리각 UI (레이아웃의 실제 ID 사용)
 		tvLumbarAngle = findViewById(R.id.tv_lumbar_value)
@@ -156,6 +158,12 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 					titleRes = R.string.fall_banner_title,
 					subRes = R.string.fall_banner_subtitle
 				)
+			}
+		}
+
+		arduinoController.onLumbarRawUpdated = { angle, freeFall ->
+			runOnUiThread {
+				updateLumbarDataRaw(angle, freeFall)
 			}
 		}
 
@@ -256,10 +264,13 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 				updateHeartrate(hr)
 				updateRespiratory(rr)
 				updateTemperature(obj, amb)
-				// 허리각/낙상 처리 (테스트 브로드캐스트 지원)
+				// 허리각/낙상 처리 (테스트 브로드캐스트 지원) - 아두이노 값 그대로 반영
 				if (lumbar >= 0f || freeFall) {
-					val angleInt = if (lumbar >= 0f) lumbar.toInt() else (lastLumbarAngle ?: 0)
-					updateLumbarData(angleInt, freeFall)
+					if (lumbar >= 0f) {
+						updateLumbarDataRaw(lumbar, freeFall)
+					} else {
+						updateLumbarData(lastLumbarAngle ?: 0, freeFall)
+					}
 				}
 
 				// CSV 수집 중이면 샘플 저장
@@ -381,6 +392,19 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 					obj.toDouble() >= 39.5 -> showMetricBanner(R.string.banner_temp_high_title, R.string.banner_temp_high_sub)
 					obj.toDouble() <= 32.0 -> showMetricBanner(R.string.banner_temp_low_title, R.string.banner_temp_low_sub)
 				}
+				// 경고 시: 배경색 유지 + 보더를 foreground로 덮어씌움 (고/저체온 공통)
+				containerTemperature.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
+				containerTemperature.foreground = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
+				tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+			} else {
+				// 정상 시: 기본 카드 스타일로 복원
+				containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+				containerTemperature.foreground = null
+				tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+				when {
+					obj.toDouble() >= 39.5 -> {}
+					obj.toDouble() <= 32.0 -> {}
+				}
 			}
 			lastBodyTemp = obj.toDouble()
 		}
@@ -422,6 +446,30 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 		lastLumbarAngle = angle
 
 		Log.d(TAG, "허리각 업데이트: ${angle}°, 낙상: $freeFallDetected")
+	}
+
+	private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
+		tvLumbarAngle.text = "${angle.toInt()}°"  // 정수만 표시
+		val isDanger = freeFallDetected || kotlin.math.abs(angle) > 100f
+		if (isDanger) {
+			// 배경색을 먼저 적용하고 경고 보더를 덮어씌움
+			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
+			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
+			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+			val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
+			val sizePx = (6 * resources.displayMetrics.density).toInt()
+			dot?.setBounds(0, 0, sizePx, sizePx)
+			tvLumbarLabelKr.setCompoundDrawables(null, null, dot, null)
+			tvLumbarLabelKr.compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.text_margin_top_medium)
+			// 경고 배너 보장
+			showFallBanner(R.string.fall_banner_title, R.string.fall_banner_subtitle)
+		} else {
+			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, android.R.color.black))
+			tvLumbarLabelKr.setCompoundDrawables(null, null, null, null)
+		}
+		lastLumbarAngle = angle.toInt()
+		Log.d(TAG, "허리각 업데이트(raw): ${angle}°, 낙상: $freeFallDetected")
 	}
 
 	private fun showMetricBanner(titleRes: Int, subRes: Int) {
