@@ -73,6 +73,8 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 	private lateinit var cardLumbar: CardView
 	private lateinit var containerLumbar: View
 	private lateinit var containerTemperature: View
+    private lateinit var containerHeartrate: View
+    private lateinit var containerRespiratory: View
 	private lateinit var rootContainer: ConstraintLayout
 	private lateinit var tvHexarHumancare: TextView
 	private var bannerView: View? = null
@@ -116,6 +118,8 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 		tvTemperatureValue = findViewById(R.id.tv_temperature_value)
 		tvTemperatureAmbient = findViewById(R.id.tv_temperature_ambient)
 		containerTemperature = findViewById(R.id.container_temperature)
+        containerHeartrate = findViewById(R.id.container_heartrate)
+        containerRespiratory = findViewById(R.id.container_respiratory)
 
 		// 허리각 UI (레이아웃의 실제 ID 사용)
 		tvLumbarAngle = findViewById(R.id.tv_lumbar_value)
@@ -343,6 +347,13 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 				value >= 180 -> showMetricBanner(R.string.banner_hr_high_title, R.string.banner_hr_high_sub)
 				value <= 40 -> showMetricBanner(R.string.banner_hr_low_title, R.string.banner_hr_low_sub)
 			}
+			// 경고 스타일: 배경은 유지, 텍스트만 빨간색
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+		} else {
+			// 정상 스타일 복원 (카드 배경은 원색 유지)
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 		}
 
 		updateDelta(
@@ -368,6 +379,15 @@ class AfterHomeActivity : ComponentActivity(), UserProfileView {
 				value >= 30 -> showMetricBanner(R.string.banner_rr_high_title, R.string.banner_rr_high_sub)
 				value <= 8 -> showMetricBanner(R.string.banner_rr_low_title, R.string.banner_rr_low_sub)
 			}
+			// 경고 스타일: 배경은 유지, 텍스트만 빨간색
+			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+		} else {
+			// 정상 스타일 복원
+			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 		}
 
 		updateDelta(
