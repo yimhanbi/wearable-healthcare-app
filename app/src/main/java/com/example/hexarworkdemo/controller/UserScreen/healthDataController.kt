@@ -1,6 +1,6 @@
 package com.example.hexarworkdemo.controller.UserScreen
 
-import com.example.hexarworkdemo.model.health.HealthDataModel
+import com.example.hexarworkdemo.model.health.HealthModel
 import com.example.hexarworkdemo.model.health.HealthDataRequest
 import com.example.hexarworkdemo.model.health.HealthData
 import com.example.hexarworkdemo.model.common.ValidationResult
@@ -24,7 +24,7 @@ interface HealthDataController {
 
 class HealthDataControllerImpl(
     private val view: HealthDataView,
-    private val model: HealthDataModel,
+    private val model: HealthModel,
     private val tokenManager: SharedPreferencesTokenManager
 ) : HealthDataController {
 

@@ -33,8 +33,12 @@ import com.example.hexarworkdemo.model.health.HealthModelImpl
 import com.example.hexarworkdemo.utils.NetworkUtils
 import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.view.Login.LoginActivity
+import com.hexarhumancare.hexarwork.BuildConfig
 import com.example.hexarworkdemo.view.UserScreen.UserProfileView
 import com.example.hexarworkdemo.utils.WearableListenerService
+import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.MessageClient
+import com.google.android.gms.wearable.MessageEvent
 import com.example.hexarworkdemo.utils.HealthThresholds
 import com.example.hexarworkdemo.utils.Severity
 import java.text.SimpleDateFormat
@@ -102,6 +106,34 @@ class AfterHomeActivity : ComponentActivity(),
 	private lateinit var csvExporter: CsvExporter
 	// HealthDataView: 최근 건강 데이터 보관
 	private var currentHealthData: com.example.hexarworkdemo.model.health.HealthData? = null
+
+	// Data Layer 수신 백업용 런타임 리스너 (서비스가 바인딩 안 될 때 대비)
+	private val wearableMessageListener = MessageClient.OnMessageReceivedListener { event: MessageEvent ->
+		try {
+			Log.i(TAG, "[DL] onMessageReceived (Activity): path=${event.path}, bytes=${event.data?.size ?: 0}")
+			if (event.path == "/sensor_data") {
+				val payload = event.data?.toString(Charsets.UTF_8) ?: return@OnMessageReceivedListener
+				Log.i(TAG, "[DL] payload: ${payload.replace("\n", " | ")}")
+				// 서비스와 동일 포맷으로 브로드캐스트 전달
+				val data = payload.lines().associate {
+					val kv = it.trim()
+					val idx = kv.indexOf(':')
+					if (idx <= 0) "" to "" else kv.substring(0, idx).trim() to kv.substring(idx + 1).trim()
+				}
+				val intent = Intent(WearableListenerService.ACTION_HEALTH_DATA).apply {
+					setPackage(packageName)
+					data["Heart Rate"]?.toIntOrNull()?.let { putExtra(WearableListenerService.EXTRA_HR, it) }
+					data["Respiratory Rate"]?.toIntOrNull()?.let { putExtra(WearableListenerService.EXTRA_RR, it) }
+					data["Object Temperature"]?.toDoubleOrNull()?.toFloat()?.let { putExtra(WearableListenerService.EXTRA_OBJ_TEMP, it) }
+					data["Ambient Temperature"]?.toDoubleOrNull()?.toFloat()?.let { putExtra(WearableListenerService.EXTRA_AMB_TEMP, it) }
+				}
+				sendBroadcast(intent)
+				Log.i(TAG, "[DL] broadcast relayed to ACTION_HEALTH_DATA")
+			}
+		} catch (e: Exception) {
+			Log.e(TAG, "[DL] onMessageReceived error: ${e.message}", e)
+		}
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -821,6 +853,9 @@ class AfterHomeActivity : ComponentActivity(),
 				Log.w(TAG, "arduinoController 미초기화 - startTracking 생략")
 			}
 
+			// Data Layer 런타임 리스너 등록 (서비스 바인딩 보강)
+			try { Wearable.getMessageClient(this).addListener(wearableMessageListener) } catch (_: Exception) {}
+
 			checkWearableConnection()
 		} catch (e: Exception) {
 			Log.e(TAG, "onResume 중 오류", e)
@@ -834,6 +869,8 @@ class AfterHomeActivity : ComponentActivity(),
 				arduinoController.stopTracking()
 				Log.d(TAG, "Activity Pause - 센서 추적 중지")
 			}
+			// DL 리스너 해제
+			try { Wearable.getMessageClient(this).removeListener(wearableMessageListener) } catch (_: Exception) {}
 		} catch (e: Exception) {
 			Log.e(TAG, "onPause 중 오류", e)
 		}
@@ -869,6 +906,11 @@ class AfterHomeActivity : ComponentActivity(),
 	}
 
 	override fun redirectToLogin() {
+		// 디버그 빌드에서는 로그인 리다이렉트를 임시로 비활성화해 AfterHome에서 수신 리시버 테스트를 가능하게 함
+		if (BuildConfig.DEBUG) {
+			Log.w(TAG, "AccessToken 없음(디버그) - 로그인 리다이렉트 무시")
+			return
+		}
 		Log.w(TAG, "AccessToken 없음. 로그인 화면으로 이동")
 		val intent = Intent(this, LoginActivity::class.java)
 		intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
