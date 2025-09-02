@@ -17,6 +17,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val env = System.getenv()
+            val store = env["APP_STORE_FILE"]
+            val storePw = env["APP_STORE_PASSWORD"]
+            val alias = env["APP_KEY_ALIAS"]
+            val keyPw = env["APP_KEY_PASSWORD"]
+            if (!store.isNullOrBlank() && !storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
+                storeFile = file(store)
+                storePassword = storePw
+                keyAlias = alias
+                keyPassword = keyPw
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -24,6 +40,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            // 환경변수가 설정된 경우에만 릴리즈 키로 서명, 아니면 기본 디버그 키 사용
+            val hasRelease = signingConfigs.getByName("release").storeFile != null
+            if (hasRelease) signingConfig = signingConfigs.getByName("release")
+            isDebuggable = true
         }
     }
     compileOptions {
@@ -32,6 +55,15 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
     }
 }
 

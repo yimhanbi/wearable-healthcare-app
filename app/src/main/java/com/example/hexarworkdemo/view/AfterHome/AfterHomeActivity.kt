@@ -33,7 +33,7 @@ import com.example.hexarworkdemo.model.health.HealthModelImpl
 import com.example.hexarworkdemo.utils.NetworkUtils
 import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.view.Login.LoginActivity
-import com.hexarhumancare.hexarwork.BuildConfig
+import com.example.hexarworkdemo.BuildConfig
 import com.example.hexarworkdemo.view.UserScreen.UserProfileView
 import com.example.hexarworkdemo.utils.WearableListenerService
 import com.google.android.gms.wearable.Wearable
