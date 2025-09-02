@@ -1,9 +1,14 @@
 package com.example.hexarworkdemo.utils
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
@@ -15,8 +20,11 @@ class WearMessageService : Service(), MessageClient.OnMessageReceivedListener {
     override fun onCreate() {
         super.onCreate()
         try {
+            // Foreground Service로 시작
+            startForeground(NOTIFICATION_ID, createNotification())
+            
             Wearable.getMessageClient(this).addListener(this)
-            Log.d(TAG, "WearMessageService listener registered")
+            Log.d(TAG, "WearMessageService listener registered as Foreground Service")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register listener: ${e.message}", e)
         }
@@ -97,7 +105,33 @@ class WearMessageService : Service(), MessageClient.OnMessageReceivedListener {
 		val lumbarAngle: Double?
 	)
 
+    private fun createNotification(): Notification {
+        val channelId = "wear_message_service"
+        val channelName = "Wear Message Service"
+        
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                channelName,
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "워치에서 모바일로 건강 데이터를 전송하는 서비스"
+            }
+            
+            val notificationManager = getSystemService(NotificationManager::class.java)
+            notificationManager.createNotificationChannel(channel)
+        }
+        
+        return NotificationCompat.Builder(this, channelId)
+            .setContentTitle("Hexar Work")
+            .setContentText("워치 데이터 수신 중...")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+    }
+
 	companion object {
+		private const val NOTIFICATION_ID = 1001
 		const val ACTION_HEALTH_DATA = "com.example.hexarworkdemo.ACTION_HEALTH_DATA"
 		const val EXTRA_HR = "heartRate"
 		const val EXTRA_RR = "respiratoryRate"

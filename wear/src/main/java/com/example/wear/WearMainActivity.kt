@@ -1,4 +1,4 @@
-package com.example.wear
+package com.hexarhumancare.hexarwork
 
 import android.Manifest
 import android.content.Intent
@@ -15,9 +15,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import com.example.wear.controller.SensorController
-import com.example.wear.controller.service.SensorForegroundService
-import com.example.wear.model.SensorData
+import com.hexarhumancare.hexarwork.controller.SensorController
+import com.hexarhumancare.hexarwork.controller.service.SensorForegroundService
+import com.hexarhumancare.hexarwork.model.SensorData
+import com.hexarhumancare.hexarwork.controller.helper.WearableDataSender
 
 class WearMainActivity : ComponentActivity() {
 
@@ -36,12 +37,12 @@ class WearMainActivity : ComponentActivity() {
 
     private val sensorDataReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == "com.example.wear.ACTION_SENSOR_DATA") {
+            if (intent?.action == WearableDataSender.ACTION_HEALTH_DATA) {
                 val data = SensorData(
-                    heartRate = intent.getIntExtra("heartRate", -1),
-                    objectTemperature = intent.getFloatExtra("objectTemperature", -1f),
-                    ambientTemperature = intent.getFloatExtra("ambientTemperature", -1f),
-                    respiratoryRate = intent.getIntExtra("respiratoryRate", -1),
+                    heartRate = intent.getIntExtra(WearableDataSender.EXTRA_HR, -1),
+                    objectTemperature = intent.getFloatExtra(WearableDataSender.EXTRA_OBJ_TEMP, -1f),
+                    ambientTemperature = intent.getFloatExtra(WearableDataSender.EXTRA_AMB_TEMP, -1f),
+                    respiratoryRate = intent.getIntExtra(WearableDataSender.EXTRA_RR, -1),
                     ppgAvg = -1f
                 )
                 if (isTracking && data.isValid()) updateSensorDataDisplay(data)
@@ -77,7 +78,7 @@ class WearMainActivity : ComponentActivity() {
         // observeSensorData()
         checkAndRequestPermissions()
 
-        val filter = IntentFilter("com.example.wear.ACTION_SENSOR_DATA")
+        val filter = IntentFilter(WearableDataSender.ACTION_HEALTH_DATA)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(sensorDataReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -141,7 +142,7 @@ class WearMainActivity : ComponentActivity() {
     private fun startTracking() {
         if (!isTracking) {
             isTracking = true
-            ContextCompat.startForegroundService(this, Intent(this, SensorForegroundService::class.java))
+            ContextCompat.startForegroundService(this, Intent(this, com.hexarhumancare.hexarwork.controller.service.SensorForegroundService::class.java))
             Toast.makeText(this, "센서 데이터 추적 시작", Toast.LENGTH_SHORT).show()
             updateUI()
         }
@@ -150,7 +151,7 @@ class WearMainActivity : ComponentActivity() {
     private fun stopTracking() {
         if (isTracking) {
             isTracking = false
-            stopService(Intent(this, SensorForegroundService::class.java))
+            stopService(Intent(this, com.hexarhumancare.hexarwork.controller.service.SensorForegroundService::class.java))
             Toast.makeText(this, "센서 데이터 추적 중단", Toast.LENGTH_SHORT).show()
             updateUI()
         }
@@ -201,7 +202,7 @@ class WearMainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isTracking) stopService(Intent(this, SensorForegroundService::class.java))
+        if (isTracking) stopService(Intent(this, com.hexarhumancare.hexarwork.controller.service.SensorForegroundService::class.java))
         sensorController.onDestroy()
         try { unregisterReceiver(sensorDataReceiver) } catch (_: Exception) {}
     }

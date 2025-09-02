@@ -1,4 +1,4 @@
-package com.example.wear.controller.service
+package com.hexarhumancare.hexarwork.controller.service
 
 import android.util.Log
 import kotlin.math.abs

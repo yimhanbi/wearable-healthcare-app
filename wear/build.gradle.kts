@@ -8,8 +8,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.hexarhumancare.hexarwork"
-        minSdk = 33
+        // Data Layer requires the same applicationId as the phone app
+        applicationId = "com.example.hexarworkdemo"
+        minSdk = 28  // Android 9 (API 28) 지원
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"

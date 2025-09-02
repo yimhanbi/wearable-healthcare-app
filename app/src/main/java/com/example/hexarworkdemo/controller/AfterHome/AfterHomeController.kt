@@ -13,7 +13,7 @@ import android.content.IntentFilter
 import android.util.Log
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.core.content.ContextCompat
-import com.example.hexarworkdemo.utils.WearMessageService
+import com.example.hexarworkdemo.utils.WearableListenerService
 import com.example.hexarworkdemo.model.health.HealthDataRequest
 import com.example.hexarworkdemo.model.health.HealthDataGetResponse
 import com.example.hexarworkdemo.utils.NetworkUtils
@@ -21,7 +21,7 @@ import com.example.hexarworkdemo.utils.SharedPreferencesTokenManager
 import com.example.hexarworkdemo.utils.WatchHealthDataManager
 import com.example.hexarworkdemo.controller.UserScreen.HealthDataController
 import com.example.hexarworkdemo.controller.UserScreen.HealthDataControllerImpl
-import com.example.hexarworkdemo.model.health.HealthDataModelImpl
+import com.example.hexarworkdemo.model.health.HealthModelImpl
 import com.example.hexarworkdemo.view.UserScreen.HealthDataView
 import com.example.hexarworkdemo.model.health.HealthData
 import java.util.UUID
@@ -157,7 +157,7 @@ class AfterHomeController(private val context: Context) {
             override fun getCurrentHealthData(): HealthData? = null
         }
 
-        val healthModel = HealthDataModelImpl(NetworkUtils.getHexarWorkApiService())
+        val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService())
         healthController = HealthDataControllerImpl(healthView, healthModel, tokenManager)
 
         watchHealthDataManager = WatchHealthDataManager(context, healthController)
@@ -179,8 +179,8 @@ class AfterHomeController(private val context: Context) {
     }
 
     private fun registerReceivers() {
-        // Wear OS 헬스 데이터 수신 (글로벌 브로드캐스트, WearMessageService가 송신)
-        val filter = IntentFilter(WearMessageService.ACTION_HEALTH_DATA)
+        // Wear OS 헬스 데이터 수신 (글로벌 브로드캐스트, WearableListenerService가 송신)
+        val filter = IntentFilter(WearableListenerService.ACTION_HEALTH_DATA)
         ContextCompat.registerReceiver(
             context,
             wearHealthDataReceiver,
@@ -200,23 +200,9 @@ class AfterHomeController(private val context: Context) {
         try {
             Log.d(TAG, "connectToArduino 호출됨: btEnabled=${bluetoothAdapter.isEnabled}")
         } catch (_: Exception) {}
-        try {
-            val targetDevice = bluetoothAdapter.getRemoteDevice(FIXED_MAC_ADDRESS)
-            Log.d(TAG, "타겟 디바이스(고정 MAC) 시도: ${targetDevice.address}")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                    Log.w(TAG, "BLUETOOTH_CONNECT 권한이 없습니다. 연결 불가")
-                    return
-                }
-            }
-            bluetoothGatt = targetDevice.connectGatt(context, false, bluetoothGattCallback)
-            Log.d(TAG, "connectGatt 호출 완료: device=${targetDevice.address}")
-        } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "고정 MAC 디바이스를 가져올 수 없습니다. 스캔을 시작합니다.")
-            startBleScan()
-        } catch (e: Exception) {
-            Log.e(TAG, "connectToArduino 예외: ${e.message}", e)
-        }
+
+        // 고정 MAC은 기기/재부팅마다 바뀔 수 있어 신뢰하기 어렵습니다. 항상 스캔으로 찾습니다.
+        startBleScan()
     }
 
     private fun startBleScan() {
@@ -328,13 +314,16 @@ class AfterHomeController(private val context: Context) {
                     Log.d(TAG, "아두이노 연결 해제")
                     isArduinoConnected = false
                     onArduinoConnectionChanged?.invoke(false)
-                    // 자동 재연결 시도
+                    try {
+                        gatt.close()
+                    } catch (_: Exception) {}
+                    // status 257/133 등 오류 상태에서는 스캔 기반으로 재탐색 후 연결
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                         if (isTracking) {
-                            Log.d(TAG, "재연결 시도")
-                            connectToArduino()
+                            Log.d(TAG, "재연결 시도(스캔 기반)")
+                            startBleScan()
                         }
-                    }, 2000)
+                    }, 1500)
                 }
             }
         }
@@ -467,9 +456,9 @@ class AfterHomeController(private val context: Context) {
 				try {
 					lumbarAngleFloat?.let { angleF ->
 						onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
-						val intent = Intent(WearMessageService.ACTION_HEALTH_DATA).apply {
+						val intent = Intent(WearableListenerService.ACTION_HEALTH_DATA).apply {
 							setPackage(context.packageName)
-							putExtra(WearMessageService.EXTRA_LUMBAR, angleF)
+							putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
 						}
 						context.sendBroadcast(intent)
 					}
@@ -490,11 +479,11 @@ class AfterHomeController(private val context: Context) {
      */
     private val wearHealthDataReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != WearMessageService.ACTION_HEALTH_DATA) return
-            val heartRate = intent.getIntExtra(WearMessageService.EXTRA_HR, 0)
-            val respiratoryRate = intent.getIntExtra(WearMessageService.EXTRA_RR, 0)
-            val bodyTemp = intent.getFloatExtra(WearMessageService.EXTRA_OBJ_TEMP, 0f)
-            val ambientTemp = intent.getFloatExtra(WearMessageService.EXTRA_AMB_TEMP, 0f)
+            if (intent.action != WearableListenerService.ACTION_HEALTH_DATA) return
+            val heartRate = intent.getIntExtra(WearableListenerService.EXTRA_HR, 0)
+            val respiratoryRate = intent.getIntExtra(WearableListenerService.EXTRA_RR, 0)
+            val bodyTemp = intent.getFloatExtra(WearableListenerService.EXTRA_OBJ_TEMP, 0f)
+            val ambientTemp = intent.getFloatExtra(WearableListenerService.EXTRA_AMB_TEMP, 0f)
 
             // 데이터 검증
             if (isValidVitalSigns(heartRate, respiratoryRate, bodyTemp)) {
@@ -614,13 +603,28 @@ class AfterHomeController(private val context: Context) {
      */
     fun startTracking() {
         isTracking = true
+
+        // 필요한 서비스들이 초기화되지 않았다면 즉시 초기화
+        if (!::tokenManager.isInitialized || !::healthController.isInitialized || !::watchHealthDataManager.isInitialized) {
+            Log.w(TAG, "서비스 미초기화 감지 - initialize() 수행")
+            initialize()
+        }
+
         // 아두이노 연결 시도
         if (!isArduinoConnected) {
             connectToArduino()
         }
 
-        // Wear OS 데이터 수신 시작
-        watchHealthDataManager.start()
+        // Wear OS 데이터 수신 시작 (안전 가드)
+        try {
+            if (::watchHealthDataManager.isInitialized) {
+                watchHealthDataManager.start()
+            } else {
+                Log.e(TAG, "watchHealthDataManager 미초기화 - 시작 불가")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "watchHealthDataManager 시작 실패: ${e.message}", e)
+        }
 
         Log.d(TAG, "센서 추적 시작됨")
     }
@@ -633,8 +637,14 @@ class AfterHomeController(private val context: Context) {
         // BLE 연결 해제
         bluetoothGatt?.disconnect()
 
-        // Wear OS 데이터 수신 중지
-        watchHealthDataManager.stop()
+        // Wear OS 데이터 수신 중지 (안전 가드)
+        try {
+            if (::watchHealthDataManager.isInitialized) {
+                watchHealthDataManager.stop()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "watchHealthDataManager 중지 실패: ${e.message}", e)
+        }
 
         Log.d(TAG, "센서 추적 중지됨")
     }

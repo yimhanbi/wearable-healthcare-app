@@ -140,7 +140,7 @@ class AuthModelImpl(private val apiService: HexarWorkApiService) : AuthModel {
         }
 
         if (password.isBlank()) {
-            errors.add("비밀번호를 입력해주세요")
+            errors.add("비밀번호를 입력해주세요.")
         }
 
         return if (errors.isEmpty()) {

@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-08-27T06:43:47.082723Z">
+        <DropdownSelection timestamp="2025-09-02T06:14:02.053204Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=ce12160cc5c0123705" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=RFAT71B78SA" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -15,10 +15,10 @@
       </SelectionState>
       <SelectionState runConfigName="wear">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-08-27T06:42:55.487885Z">
+        <DropdownSelection timestamp="2025-09-01T02:48:04.688840Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=ce12160cc5c0123705" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=RFAT71B78SA" />
             </handle>
           </Target>
         </DropdownSelection>

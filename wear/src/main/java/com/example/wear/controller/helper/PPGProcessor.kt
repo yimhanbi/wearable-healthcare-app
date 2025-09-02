@@ -21,8 +21,8 @@ class PPGProcessor {
         samplingRate: Double = 25.0,
         onDemandStartTime: Long = System.currentTimeMillis()
     ): Pair<Float?, Int> {
-        if (ppgValues.size < 750) {
-            Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size}")
+        if (ppgValues.size < 250) {
+            Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size} (최소 250개 필요)")
             return Pair(null, -1)
         }
 
@@ -44,16 +44,27 @@ class PPGProcessor {
         samplingRate: Double = 25.0,
         onDemandStartTime: Long = System.currentTimeMillis()
     ): Pair<Float?, Int> {
-        if (ppgValues.size < 750) {
-            Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size}")
+        if (ppgValues.size < 200) { // 250 → 200으로 조정
+            Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size} (최소 200개 필요)")
             return Pair(null, -1)
         }
 
+        Log.d(TAG, "호흡수 계산 시작: ${ppgValues.size}개 데이터, 샘플링레이트: ${samplingRate}Hz")
+        
         val preprocessed = preprocess(ppgValues, samplingRate)
         val rmsValue = computeRms(preprocessed)
         val rms = if (rmsValue.isFinite()) rmsValue.coerceIn(0.0, 5.0).toFloat() else 0f
+        
+        Log.d(TAG, "전처리 완료 - RMS: $rms")
+        
         val respirationRate = estimateRespirationRateFFT(preprocessed, samplingRate)
-        Log.d(TAG, "PPG 처리 완료 - RMS: $rms, Resp: $respirationRate")
+        
+        Log.d(TAG, "호흡수 계산 완료 - RMS: $rms, 호흡수: $respirationRate brpm")
+        
+        if (respirationRate !in 8..40) {
+            Log.w(TAG, "⚠️ 호흡수가 비정상 범위: $respirationRate brpm (정상: 8-40)")
+        }
+        
         return Pair(rms, respirationRate)
     }
 
@@ -62,7 +73,7 @@ class PPGProcessor {
         samplingRate: Double = 25.0,
         onDemandStartTime: Long = System.currentTimeMillis()
     ): List<Pair<Int, Long>> {
-        if (ppgValues.size < 750) return emptyList()
+        if (ppgValues.size < 250) return emptyList()
         val preprocessed = preprocess(ppgValues, samplingRate)
         val peaks = findPeaksRobust(preprocessed, samplingRate)
         val peakTimes = calculatePeakTimes(peaks, samplingRate, onDemandStartTime)
@@ -119,7 +130,7 @@ class PPGProcessor {
         samplingRate: Double,
         onDemandStartTime: Long
     ): Int {
-        if (ppg.size < 750) return -1
+        if (ppg.size < 250) return -1
         val peaks = findPeaksRobust(ppg, samplingRate)
         if (peaks.size < 2) return -1
         val ibisSec = (1 until peaks.size).map { (peaks[it] - peaks[it - 1]) / samplingRate }
@@ -170,7 +181,13 @@ class PPGProcessor {
         val fResMax = 0.5
         val binMin = ((fResMin / samplingRate) * n).toInt().coerceAtLeast(1)
         val binMax = ((fResMax / samplingRate) * n).toInt().coerceAtMost(n / 2 - 1)
-        if (binMax <= binMin) return -1
+        
+        Log.d(TAG, "FFT 분석: n=$n, binMin=$binMin, binMax=$binMax, 주파수범위=${fResMin}~${fResMax}Hz")
+        
+        if (binMax <= binMin) {
+            Log.w(TAG, "FFT 빈 범위 오류: binMin=$binMin, binMax=$binMax")
+            return -1
+        }
 
         var maxBin = -1
         var maxVal = 0.0
@@ -180,16 +197,30 @@ class PPGProcessor {
                 maxBin = k
             }
         }
-        if (maxBin <= 0) return -1
+        
+        if (maxBin <= 0) {
+            Log.w(TAG, "최대 파워 빈을 찾을 수 없음")
+            return -1
+        }
 
         val peakFreq = maxBin * samplingRate / n.toDouble() // Hz
         var bpm = (peakFreq * 60.0)
+        
+        Log.d(TAG, "FFT 결과: 최대빈=$maxBin, 주파수=${String.format("%.3f", peakFreq)}Hz, 원본호흡수=${String.format("%.1f", bpm)} brpm")
 
         // EMA 스무딩 (alpha=0.4)
+        val beforeSmoothing = bpm
         lastRespirationBpm = if (lastRespirationBpm == null) bpm else 0.4 * bpm + 0.6 * lastRespirationBpm!!
         bpm = lastRespirationBpm!!
+        
+        Log.d(TAG, "EMA 스무딩: ${String.format("%.1f", beforeSmoothing)} → ${String.format("%.1f", bpm)} brpm")
 
-        return bpm.toInt().coerceIn(12, 20)
+        val finalBpm = bpm.toInt().coerceIn(8, 40)
+        if (finalBpm != bpm.toInt()) {
+            Log.w(TAG, "호흡수 범위 클리핑: ${String.format("%.1f", bpm)} → $finalBpm brpm")
+        }
+        
+        return finalBpm
     }
 
     private fun nextPow2(x: Int): Int {

@@ -1,5 +1,6 @@
 package com.example.wear.model
 
+import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -33,6 +34,8 @@ data class SensorData(
      * 데이터가 유효한지 확인
      */
     fun isValid(): Boolean {
-        return heartRate != -1 || objectTemperature != -1f || ambientTemperature != -1f || respiratoryRate != -1 || ppgAvg != -1f
+        val isValid = heartRate != -1 || objectTemperature != -1f || ambientTemperature != -1f || respiratoryRate != -1 || ppgAvg != -1f
+        Log.d("SensorData", "데이터 유효성 검사: HR=$heartRate, Temp=$objectTemperature, RR=$respiratoryRate, PPG=$ppgAvg -> $isValid")
+        return isValid
     }
 }

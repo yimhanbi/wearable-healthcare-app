@@ -7,7 +7,7 @@ import com.example.hexarworkdemo.model.user.ApiResponse
 import retrofit2.Response
 
 // 인터페이스
-interface HealthDataModel {
+interface HealthModel {
     suspend fun saveHealthData(
         accessToken: String,
         healthData: HealthDataRequest
@@ -19,9 +19,9 @@ interface HealthDataModel {
 }
 
 // 구현체
-class HealthDataModelImpl(
+class HealthModelImpl(
     private val apiService: HexarWorkApiService
-) : HealthDataModel {
+) : HealthModel {
 
     override suspend fun saveHealthData(
         accessToken: String,

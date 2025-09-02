@@ -30,22 +30,28 @@ class SensorForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        if (!hasRequiredPermissions()) {
-            Log.e(TAG, "센서 권한이 없습니다.")
+        try {
+            if (!hasRequiredPermissions()) {
+                Log.e(TAG, "센서 권한이 없습니다.")
+                stopSelf()
+                return
+            }
+
+            // 일부 센서는 블루투스/위치 없이도 동작하므로 경고만 남기고 계속 진행
+            if (!hasRequiredSettingsOn()) {
+                Log.w(TAG, "설정(위치/블루투스)이 꺼져 있으나 센서 추적을 시도합니다.")
+            }
+
+            initializeWakeLock()
+            setupForegroundNotification()
+            initializeControllers()
+
+            startSensorTracking()
+        } catch (e: Exception) {
+            Log.e(TAG, "서비스 초기화 중 오류 발생: ${e.message}")
+            e.printStackTrace()
             stopSelf()
-            return
         }
-
-        // 일부 센서는 블루투스/위치 없이도 동작하므로 경고만 남기고 계속 진행
-        if (!hasRequiredSettingsOn()) {
-            Log.w(TAG, "설정(위치/블루투스)이 꺼져 있으나 센서 추적을 시도합니다.")
-        }
-
-        initializeWakeLock()
-        setupForegroundNotification()
-        initializeControllers()
-
-        startSensorTracking()
     }
 
     override fun onDestroy() {
@@ -146,22 +152,38 @@ class SensorForegroundService : Service() {
         Log.d(TAG, "컴포넌트 초기화 완료")
     }
 
-    private fun startSensorTracking() {
-        sensorController.startTracking()
+    	private fun startSensorTracking() {
+		sensorController.startTracking()
 
-        sensorController.getSensorData().observeForever { data ->
-            Log.d(TAG, "센서 데이터 업데이트: HR=${data.heartRate}")
+		sensorController.getSensorData().observeForever { data ->
+			Log.d(TAG, "센서 데이터 업데이트: HR=${data.heartRate}, Temp=${data.objectTemperature}, RR=${data.respiratoryRate}")
 
-            dataSender.sendBroadcastIntent(this, data)
-            dataSender.sendToMobile(data)
-        }
+			// 데이터가 유효할 때만 전송
+			if (data.isValid()) {
+				// 즉시 전송
+				dataSender.sendBroadcastIntent(this, data)
+				dataSender.sendToMobile(data)
+				
+				// 로그에 전송된 데이터 기록
+				Log.i(TAG, "데이터 전송 완료: HR=${data.heartRate}, Temp=${data.objectTemperature}, RR=${data.respiratoryRate}")
+			}
+		}
 
-        Log.d(TAG, "센서 추적 시작")
-    }
+		Log.d(TAG, "센서 추적 시작")
+	}
 
     private fun cleanup() {
-        sensorController.stopTracking()
-        dataSender.shutdown()
+        try {
+            if (::sensorController.isInitialized) {
+                sensorController.stopTracking()
+            }
+            if (::dataSender.isInitialized) {
+                dataSender.shutdown()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "정리 중 오류 발생: ${e.message}")
+        }
+        
         handler.removeCallbacksAndMessages(null)
 
         if (::wakeLock.isInitialized && wakeLock.isHeld) {

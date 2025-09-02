@@ -1,4 +1,4 @@
-package com.example.wear.controller.service
+package com.hexarhumancare.hexarwork.controller.service
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,6 +17,9 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.hexarhumancare.hexarwork.controller.service.AdvertisingStrategy
+import com.hexarhumancare.hexarwork.controller.service.AdaptiveAdvertisingStrategy
+import com.hexarhumancare.hexarwork.controller.service.Vector3D
 import java.nio.ByteBuffer
 import java.util.*
 import android.os.Handler

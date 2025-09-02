@@ -43,6 +43,11 @@
     <!-- ======================================== -->
     <!-- BEFORE LOGIN ACTIVITY -->
     <!-- ======================================== -->
+    <dimen name="logo_group_width">200dp</dimen>
+    <dimen name="logo_group_height">80dp</dimen>
+    <dimen name="logo_icon_width">40dp</dimen>
+    <dimen name="logo_icon_height">56dp</dimen>
+    <dimen name="logo_text_width">200dp</dimen>
     <dimen name="hexar_logo_group_width">200dp</dimen>
     <dimen name="hexar_logo_group_height">80dp</dimen>
     <dimen name="hexar_logo_icon_width">40dp</dimen>
@@ -255,5 +260,30 @@
     <dimen name="wear_button_margin_bottom_small">6dp</dimen>
     <dimen name="wear_button_margin_top">10dp</dimen>
     <dimen name="wear_button_margin_bottom_medium">12dp</dimen>
+    
+    <!-- ======================================== -->
+    <!-- SW600DP SUPPORT (태블릿 지원) -->
+    <!-- ======================================== -->
+    <dimen name="logo_text_height">80dp</dimen>
+    <dimen name="logo_text_size">36sp</dimen>
+    <dimen name="subtitle_width">400dp</dimen>
+    <dimen name="subtitle_height">30dp</dimen>
+    <dimen name="subtitle_text_size">24sp</dimen>
+    <dimen name="subtitle_margin_top">20dp</dimen>
+    <dimen name="company_name_width">280dp</dimen>
+    <dimen name="company_name_height">35dp</dimen>
+    <dimen name="company_name_text_size">26sp</dimen>
+    <dimen name="company_name_margin_top">400dp</dimen>
+    <dimen name="company_name_margin_bottom">40dp</dimen>
+    <dimen name="subtitle_line_text_size">32sp</dimen>
+    <dimen name="subtitle_line3_text_size">20sp</dimen>
+    <dimen name="illustration_width">450dp</dimen>
+    <dimen name="illustration_height">310dp</dimen>
+    <dimen name="illustration_margin_top">80dp</dimen>
+    <dimen name="button_container_margin_top">80dp</dimen>
+    <dimen name="margin_start">24dp</dimen>
+    <dimen name="margin_top">60dp</dimen>
+    <dimen name="padding">32dp</dimen>
+    <dimen name="button_margin_bottom">20dp</dimen>
     
 </resources> 
