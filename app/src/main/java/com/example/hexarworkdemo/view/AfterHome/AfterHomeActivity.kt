@@ -47,6 +47,7 @@ import java.util.Locale
 import com.example.hexarworkdemo.utils.CsvExporter
 import com.example.hexarworkdemo.model.health.SensorData
 import com.example.hexarworkdemo.view.UserScreen.HealthDataView
+import kotlin.math.roundToInt
 
 class AfterHomeActivity : ComponentActivity(),
 	UserProfileView,
@@ -77,6 +78,13 @@ class AfterHomeActivity : ComponentActivity(),
 	private var lastAmbientTemp: Double? = null
 	private var lastLumbarAngle: Int? = null
 
+	// 심박수 UI 스로틀/스무딩
+	private var smoothedHeartRate: Float? = null
+	private var hrLastUiMs: Long = 0L
+	private val hrUiIntervalMs: Long = 1500L
+	private val hrAlphaUp: Float = 0.28f
+	private val hrAlphaDown: Float = 0.12f
+
 	// UI 컴포넌트들
 	private lateinit var tvHeartrateNumber: TextView
 	private lateinit var tvRespiratoryNumber: TextView
@@ -92,10 +100,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private lateinit var rootContainer: ConstraintLayout
 	private lateinit var tvHexarHumancare: TextView
 
-	// 웨어러블 연결 관련
-	private lateinit var tvWearableStatusValue: TextView
-	private lateinit var btnConnectWearable: Button
-	private var isWearableConnected = false
+	// 경고 배너 관련
 	private var bannerView: View? = null
 	private var btnBannerConfirm: TextView? = null
 	private var isFallBannerVisible: Boolean = false
@@ -179,17 +184,6 @@ class AfterHomeActivity : ComponentActivity(),
 
 		// 루트 컨테이너 (동적 배너 추가용)
 		rootContainer = findViewById(R.id.root_container)
-
-		// 웨어러블 연결 상태 UI
-		tvWearableStatusValue = findViewById(R.id.tv_wearable_status_value)
-		btnConnectWearable = findViewById(R.id.btn_connect_wearable)
-		btnConnectWearable.setOnClickListener {
-			if (isWearableConnected) {
-				disconnectWearable()
-			} else {
-				connectWearable()
-			}
-		}
 
 		// 하단 Hexar Humancare - 데이터 수집 토글
 		tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
@@ -416,8 +410,8 @@ class AfterHomeActivity : ComponentActivity(),
 	) {
 		Log.d(TAG, "워치 데이터 업데이트: HR=$heartRate, RR=$respiratoryRate, Temp=$objectTemp, Ambient=$ambientTemp")
 
-		// 유효한 데이터만 UI 업데이트
-		if (heartRate >= 0) {
+		// 유효한 데이터만 UI 업데이트 (HR: 30~200 허용)
+		if (heartRate in 30..200) {
 			updateHeartrate(heartRate)
 			lastHeartRate = heartRate
 		}
@@ -533,32 +527,33 @@ class AfterHomeActivity : ComponentActivity(),
 	 */
 	private fun updateHeartrate(value: Int) {
 		if (value < 0) return
-		tvHeartrateNumber.text = value.toString()
-		val severity = HealthThresholds.classifyHeartRate(value)
-		Log.d(TAG, "HR severity: $severity")
 
-		if (severity == Severity.WARNING) {
-			when {
-				value >= 180 -> showMetricBanner(R.string.banner_hr_high_title, R.string.banner_hr_high_sub)
-				value <= 40 -> showMetricBanner(R.string.banner_hr_low_title, R.string.banner_hr_low_sub)
-			}
-			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-		} else if (severity == Severity.CAUTION) {
-			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-		} else {
-			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
-			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
+		// EMA 스무딩 (상승/하강 비대칭)
+		val prev = smoothedHeartRate ?: value.toFloat()
+		val alpha = if (value.toFloat() > prev) hrAlphaUp else hrAlphaDown
+		val smoothed = prev + alpha * (value - prev)
+		smoothedHeartRate = smoothed
+
+		// UI 스로틀: 최소 표시 간격 유지
+		val now = System.currentTimeMillis()
+		val disp = smoothed.roundToInt().coerceIn(0, 240)
+		if (now - hrLastUiMs < hrUiIntervalMs) {
+			return
 		}
+		hrLastUiMs = now
+
+		tvHeartrateNumber.text = disp.toString()
+		// HR 배너/색상 알림 비활성화: 기본 색 유지
+		tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+		findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 
 		updateDelta(
 			old = lastHeartRate?.toDouble(),
-			new = value.toDouble(),
+			new = disp.toDouble(),
 			arrowId = R.id.tv_heartrate_trend_arrow,
 			valueId = R.id.tv_heartrate_trend_value
 		)
-		lastHeartRate = value
+		lastHeartRate = disp
 	}
 
 	/**
@@ -738,95 +733,7 @@ class AfterHomeActivity : ComponentActivity(),
 		}
 	}
 
-	/**
-	 * 웨어러블 연결 상태 자동 확인
-	 */
-	private fun checkWearableConnection() {
-		try {
-			val nodeClient = com.google.android.gms.wearable.Wearable.getNodeClient(this)
-			nodeClient.connectedNodes.addOnSuccessListener { nodes ->
-				val connected = nodes.isNotEmpty()
-				if (connected != isWearableConnected) {
-					isWearableConnected = connected
-					updateWearableStatus(connected)
 
-					if (connected) {
-						Log.i(TAG, "웨어러블 디바이스 자동 연결됨: ${nodes.size}개")
-						val deviceNames = nodes.map { it.displayName }.joinToString(", ")
-						Toast.makeText(this, "웨어러블 자동 연결됨: $deviceNames", Toast.LENGTH_SHORT).show()
-					} else {
-						Log.i(TAG, "웨어러블 디바이스 연결 해제됨")
-					}
-				}
-			}.addOnFailureListener { e ->
-				Log.e(TAG, "웨어러블 연결 상태 확인 실패: ${e.message}")
-			}
-		} catch (e: Exception) {
-			Log.e(TAG, "웨어러블 연결 상태 확인 중 오류: ${e.message}")
-		}
-	}
-
-	/**
-	 * 웨어러블 디바이스 연결
-	 */
-	private fun connectWearable() {
-		try {
-			Log.i(TAG, "웨어러블 디바이스 연결 시도")
-
-			val nodeClient = com.google.android.gms.wearable.Wearable.getNodeClient(this)
-			nodeClient.connectedNodes.addOnSuccessListener { nodes ->
-				if (nodes.isNotEmpty()) {
-					Log.i(TAG, "연결된 웨어러블 디바이스 발견: ${nodes.size}개")
-					isWearableConnected = true
-					updateWearableStatus(true)
-
-					val deviceNames = nodes.map { it.displayName }.joinToString(", ")
-					Toast.makeText(this, "웨어러블 연결됨: $deviceNames", Toast.LENGTH_SHORT).show()
-				} else {
-					Log.w(TAG, "연결된 웨어러블 디바이스가 없습니다")
-					Toast.makeText(this, "웨어러블 디바이스를 연결해주세요", Toast.LENGTH_SHORT).show()
-				}
-			}.addOnFailureListener { e ->
-				Log.e(TAG, "웨어러블 연결 확인 실패: ${e.message}")
-				Toast.makeText(this, "웨어러블 연결 확인 실패", Toast.LENGTH_SHORT).show()
-			}
-
-		} catch (e: Exception) {
-			Log.e(TAG, "웨어러블 연결 중 오류: ${e.message}")
-			Toast.makeText(this, "웨어러블 연결 중 오류 발생", Toast.LENGTH_SHORT).show()
-		}
-	}
-
-	/**
-	 * 웨어러블 디바이스 연결 해제
-	 */
-	private fun disconnectWearable() {
-		Log.i(TAG, "웨어러블 디바이스 연결 해제")
-		isWearableConnected = false
-		updateWearableStatus(false)
-		Toast.makeText(this, "웨어러블 연결 해제됨", Toast.LENGTH_SHORT).show()
-	}
-
-	/**
-	 * 웨어러블 연결 상태 UI 업데이트
-	 */
-	private fun updateWearableStatus(connected: Boolean) {
-		runOnUiThread {
-			if (connected) {
-				tvWearableStatusValue.text = "연결됨"
-				tvWearableStatusValue.setTextColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
-				btnConnectWearable.text = "해제"
-				btnConnectWearable.background = ContextCompat.getDrawable(this, R.drawable.btn_white_rounded)
-				btnConnectWearable.setTextColor(ContextCompat.getColor(this, android.R.color.black))
-			} else {
-				tvWearableStatusValue.text = "연결 안됨"
-				tvWearableStatusValue.setTextColor(ContextCompat.getColor(this, R.color.text_gray))
-				btnConnectWearable.text = "연결"
-				btnConnectWearable.background = ContextCompat.getDrawable(this, R.drawable.btn_blue_rounded)
-				btnConnectWearable.setTextColor(ContextCompat.getColor(this, android.R.color.white))
-			}
-		}
-	}
 
 	/**
 	 * 에러 토스트 표시
@@ -855,8 +762,6 @@ class AfterHomeActivity : ComponentActivity(),
 
 			// Data Layer 런타임 리스너 등록 (서비스 바인딩 보강)
 			try { Wearable.getMessageClient(this).addListener(wearableMessageListener) } catch (_: Exception) {}
-
-			checkWearableConnection()
 		} catch (e: Exception) {
 			Log.e(TAG, "onResume 중 오류", e)
 		}
@@ -865,9 +770,9 @@ class AfterHomeActivity : ComponentActivity(),
 	override fun onPause() {
 		super.onPause()
 		try {
+			// BLE 연결은 유지하여 백그라운드에서도 각도 수신 지속
 			if (::arduinoController.isInitialized) {
-				arduinoController.stopTracking()
-				Log.d(TAG, "Activity Pause - 센서 추적 중지")
+				Log.d(TAG, "Activity Pause - 센서 추적 유지(연결 유지)")
 			}
 			// DL 리스너 해제
 			try { Wearable.getMessageClient(this).removeListener(wearableMessageListener) } catch (_: Exception) {}

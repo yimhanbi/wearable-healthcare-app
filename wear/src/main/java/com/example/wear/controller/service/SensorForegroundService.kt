@@ -15,7 +15,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.example.wear.R
+import com.hexarhumancare.hexarwork.R
 import com.example.wear.controller.SensorController
 import com.example.wear.controller.helper.WearableDataSender
 

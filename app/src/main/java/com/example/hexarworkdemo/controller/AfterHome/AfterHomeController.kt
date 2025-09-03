@@ -333,6 +333,7 @@ class AfterHomeController(private val context: Context) {
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 val service = gatt.getService(UUID.fromString(UART_SERVICE_UUID))
                 val txCharacteristic = service?.getCharacteristic(UUID.fromString(UART_TX_CHAR_UUID))
+                val rxCharacteristic = service?.getCharacteristic(UUID.fromString(UART_RX_CHAR_UUID))
                 if (service == null) {
                     Log.w(TAG, "UART 서비스(UUID=$UART_SERVICE_UUID)를 찾지 못했습니다.")
                 } else {
@@ -355,6 +356,20 @@ class AfterHomeController(private val context: Context) {
                     Log.d(TAG, "CCCD 쓰기 요청 전송: $writeStart")
                     Log.d(TAG, "아두이노 데이터 수신 준비 완료")
                 }
+
+                // 일부 펌웨어는 스트리밍 시작 트리거가 필요할 수 있어 RX로 스타트 명령을 전송
+                if (rxCharacteristic != null) {
+                    try {
+                        rxCharacteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                        rxCharacteristic.value = "START\n".toByteArray(Charsets.UTF_8)
+                        val writeOk = gatt.writeCharacteristic(rxCharacteristic)
+                        Log.d(TAG, "RX 시작 명령 전송: $writeOk")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "RX 시작 명령 전송 실패: ${e.message}")
+                    }
+                } else {
+                    Log.w(TAG, "RX 캐릭터리스틱(UUID=$UART_RX_CHAR_UUID)을 찾지 못했습니다.")
+                }
             }
         }
 
@@ -365,19 +380,31 @@ class AfterHomeController(private val context: Context) {
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
             // 아두이노에서 전송한 데이터는 조각으로 도착할 수 있으므로 라인 단위로 조립
             val rawBytes = characteristic.value
-            val chunk = String(rawBytes, Charsets.UTF_8)
+            var chunk = String(rawBytes, Charsets.UTF_8)
             val hex = rawBytes.joinToString(" ") { String.format("%02X", it) }
             Log.d(TAG, "CharacteristicChanged: len=${rawBytes.size}, hex=$hex, text='$chunk'")
             if (chunk.isEmpty()) return
+
+            // CRLF 호환: \r 을 \n 으로 통일
+            chunk = chunk.replace('\r', '\n')
             uartBuffer.append(chunk)
 
             var newlineIndex = uartBuffer.indexOf("\n")
             while (newlineIndex >= 0) {
                 val line = uartBuffer.substring(0, newlineIndex)
-                // 남은 데이터 유지 (\n 포함 이후)
                 uartBuffer.delete(0, newlineIndex + 1)
                 parseArduinoData(line)
                 newlineIndex = uartBuffer.indexOf("\n")
+            }
+
+            // 개행 없이 JSON 블록만 도착하는 경우 처리 (예: { ... })
+            if (uartBuffer.isNotEmpty()) {
+                val buf = uartBuffer.toString()
+                val hasJson = buf.indexOf('{') >= 0 && buf.lastIndexOf('}') > buf.indexOf('{')
+                if (hasJson) {
+                    parseArduinoData(buf)
+                    uartBuffer.clear()
+                }
             }
         }
 
@@ -386,6 +413,10 @@ class AfterHomeController(private val context: Context) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 Log.w(TAG, "CCCD 쓰기 실패: $status")
             }
+        }
+
+        override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            Log.d(TAG, "CharacteristicWrite: uuid=${characteristic.uuid} status=$status len=${characteristic.value?.size ?: 0}")
         }
     }
 
@@ -401,9 +432,9 @@ class AfterHomeController(private val context: Context) {
             var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
 
-            // 1) 우선 정규식으로 텍스트 키-값 파싱
-            val angleMatch = Regex("LumbarFEAng:\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
-            val freeFallMatch = Regex("freeFallFlag:\\s*([01])").find(data)
+            // 1) 우선 정규식으로 텍스트 키-값 파싱 (대소문자/키변형/구분자 호환)
+            val angleMatch = Regex("(?i)Lumbar(?:FE)?Ang(?:le)?\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+            val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
             if (angleMatch != null) {
                 lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
                 lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
@@ -423,9 +454,20 @@ class AfterHomeController(private val context: Context) {
                         if (obj.has("LumbarFEAng")) {
                             lumbarAngleFloat = obj.optDouble("LumbarFEAng").toFloat()
                             lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+                        } else if (obj.has("LumbarAngle")) {
+                            lumbarAngleFloat = obj.optDouble("LumbarAngle").toFloat()
+                            lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
                         }
                         if (obj.has("freeFallFlag")) {
                             freeFallFlag = obj.optInt("freeFallFlag", 0) == 1
+                        } else if (obj.has("freeFall")) {
+                            val v = obj.opt("freeFall")
+                            freeFallFlag = when (v) {
+                                is Number -> v.toInt() == 1
+                                is Boolean -> v
+                                is String -> v.trim().equals("1", true) || v.trim().equals("true", true)
+                                else -> false
+                            }
                         }
                     }
                 } catch (_: JSONException) {}

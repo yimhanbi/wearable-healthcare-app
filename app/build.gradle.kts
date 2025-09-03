@@ -20,10 +20,11 @@ android {
     signingConfigs {
         create("release") {
             val env = System.getenv()
-            val store = env["APP_STORE_FILE"]
-            val storePw = env["APP_STORE_PASSWORD"]
-            val alias = env["APP_KEY_ALIAS"]
-            val keyPw = env["APP_KEY_PASSWORD"]
+            // Allow both APP_* and WEAR_* envs; prefer APP_*, fallback to WEAR_*
+            val store = env["APP_STORE_FILE"] ?: env["WEAR_STORE_FILE"]
+            val storePw = env["APP_STORE_PASSWORD"] ?: env["WEAR_STORE_PASSWORD"]
+            val alias = env["APP_KEY_ALIAS"] ?: env["WEAR_KEY_ALIAS"]
+            val keyPw = env["APP_KEY_PASSWORD"] ?: env["WEAR_KEY_PASSWORD"]
             if (!store.isNullOrBlank() && !storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
                 storeFile = file(store)
                 storePassword = storePw

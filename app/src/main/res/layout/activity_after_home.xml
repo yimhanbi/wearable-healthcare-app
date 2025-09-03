@@ -568,64 +568,7 @@
 
     </androidx.cardview.widget.CardView>
 
-    <!-- 웨어러블 연결 상태 카드 -->
-    <androidx.cardview.widget.CardView
-        android:id="@+id/card_wearable_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/after_home_card_margin_top_small"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="15dp"
-        app:cardElevation="8dp"
-        app:layout_constraintTop_toBottomOf="@id/card_lumbar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/container_wearable_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/card_white_border_light_gray"
-            android:padding="16dp">
-
-            <TextView
-                android:id="@+id/tv_wearable_status_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="웨어러블 디바이스"
-                android:textColor="@color/text_black"
-                android:textSize="@dimen/text_large"
-                android:textStyle="bold"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/tv_wearable_status_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="연결 안됨"
-                android:textColor="@color/text_gray"
-                android:textSize="@dimen/text_medium"
-                android:layout_marginTop="8dp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tv_wearable_status_label" />
-
-            <Button
-                android:id="@+id/btn_connect_wearable"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="연결"
-                android:textSize="@dimen/text_small"
-                android:background="@drawable/btn_blue_rounded"
-                android:textColor="@color/white"
-                android:padding="8dp"
-                android:layout_marginTop="8dp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tv_wearable_status_value" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </androidx.cardview.widget.CardView>
+    
 
     <!-- 하단 회사명 -->
     <TextView
@@ -637,7 +580,7 @@
         android:text="@string/company_name"
         android:textColor="@color/text_light_gray"
         android:textSize="@dimen/text_small"
-        app:layout_constraintTop_toBottomOf="@id/card_wearable_status"
+        app:layout_constraintTop_toBottomOf="@id/card_lumbar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
