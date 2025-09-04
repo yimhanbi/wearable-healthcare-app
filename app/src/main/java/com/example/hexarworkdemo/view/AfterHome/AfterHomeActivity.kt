@@ -906,9 +906,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private fun updateArduinoConnectionStatus(isConnected: Boolean) {
 		val statusText = if (isConnected) "연결됨" else "연결 안됨"
 		Log.d(TAG, "아두이노 연결 상태: $statusText")
-		if (!isConnected) {
-			showErrorToast("아두이노 연결이 끊어졌습니다.")
-		}
+		// 연결 끊김 토스트는 노이즈가 커서 표시하지 않음 (로그만 남김)
 	}
 
 	private fun updateDelta(old: Double?, new: Double, arrowId: Int, valueId: Int) {

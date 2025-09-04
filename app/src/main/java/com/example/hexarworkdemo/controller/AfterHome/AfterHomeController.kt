@@ -49,7 +49,7 @@ class AfterHomeController(private val context: Context) {
         private const val UART_RX_CHAR_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val UART_TX_CHAR_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val DEVICE_NAME = "Nano33_UART"
-        private const val FIXED_MAC_ADDRESS = "69:5D:81:4D:15:25"  // 실제 기기 MAC으로 변경
+        private const val FIXED_MAC_ADDRESS = "79:93:fb:66:b7:f7"  // 실제 기기 MAC으로 변경
     }
 
     // BLE 관련
@@ -60,6 +60,7 @@ class AfterHomeController(private val context: Context) {
     private val scanTimeoutMs = 20000L
     private var isArduinoConnected = false
     private var isTracking = false
+    private var isConnecting = false
 
     // BLE UART 스트림 버퍼 (조각 수신 대비)
     private val uartBuffer = StringBuilder()
@@ -91,6 +92,20 @@ class AfterHomeController(private val context: Context) {
     // 현재 헬스 데이터 상태
     private var currentHealthData = HealthDataState()
     private var lumbarAngleSmoothed: Double? = null
+
+    // RX characteristic and start trigger management
+    private var rxCharacteristicRef: BluetoothGattCharacteristic? = null
+    private var startCommandPending: Boolean = false
+    private var startRetryCount: Int = 0
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var notifyWatchdogRunnable: Runnable? = null
+    private var txCharacteristicRef: BluetoothGattCharacteristic? = null
+    private var cccdAcked: Boolean = false
+    private var cccdRetryCount: Int = 0
+    private var cccdRetryRunnable: Runnable? = null
+    private var servicesDiscovered: Boolean = false
+    private var discoverRetryCount: Int = 0
+    private var discoverRetryRunnable: Runnable? = null
 
     // View 업데이트 콜백
     var onHealthDataUpdated: ((HealthDataState) -> Unit)? = null
@@ -197,11 +212,17 @@ class AfterHomeController(private val context: Context) {
             Log.e(TAG, "connectToArduino: BluetoothAdapter 미초기화")
             return
         }
+        if (isArduinoConnected || isConnecting || bluetoothGatt != null) {
+            Log.d(TAG, "이미 연결 중이거나 연결됨 - 중복 연결 방지")
+            return
+        }
         try {
             Log.d(TAG, "connectToArduino 호출됨: btEnabled=${bluetoothAdapter.isEnabled}")
         } catch (_: Exception) {}
 
         // 고정 MAC은 기기/재부팅마다 바뀔 수 있어 신뢰하기 어렵습니다. 항상 스캔으로 찾습니다.
+        servicesDiscovered = false
+        discoverRetryCount = 0
         startBleScan()
     }
 
@@ -230,25 +251,12 @@ class AfterHomeController(private val context: Context) {
             return
         }
         isScanning = true
-        try {
-            // 서비스 UUID로 필터 (이름이 비어있는 광고 대응)
-            val filters = listOf(
-                ScanFilter.Builder()
-                    .setServiceUuid(android.os.ParcelUuid(UUID.fromString(UART_SERVICE_UUID)))
-                    .build()
-            )
-            val settings = ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .build()
-            bluetoothLeScanner?.startScan(filters, settings, scanCallback)
-            Log.d(TAG, "BLE 스캔 시작(필터 적용)")
-        } catch (e: Exception) {
-            // 일부 기기에서 setServiceUuid 필터가 실패할 수 있으므로 일반 스캔으로 폴백
-            Log.w(TAG, "필터 스캔 실패, 일반 스캔으로 폴백: ${e.message}")
-            bluetoothLeScanner?.startScan(scanCallback)
-            Log.d(TAG, "BLE 스캔 시작(일반)")
-        }
-        Log.d(TAG, "BLE 스캔 시작")
+        // 광고에 서비스 UUID가 없을 수 있어 일반 스캔으로 직접 필터링한다(이름/UUID는 콜백에서 판정)
+        val settings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
+        bluetoothLeScanner?.startScan(null, settings, scanCallback)
+        Log.d(TAG, "BLE 스캔 시작(일반)")
         // 안전 타임아웃
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ stopBleScan() }, scanTimeoutMs)
     }
@@ -271,19 +279,35 @@ class AfterHomeController(private val context: Context) {
 
             Log.d(TAG, "스캔 결과: name=${name ?: "(null)"}, addr=${device.address}, uuids=${record?.serviceUuids}")
 
-            if (device.address.equals(FIXED_MAC_ADDRESS, ignoreCase = true)) {
-                Log.d(TAG, "스캔 발견: $name, ${device.address}")
+            // 대상 판별: 이름 일치 OR 서비스 UUID 매칭 (고정 MAC 미사용)
+            val isTarget = (name?.equals(DEVICE_NAME, ignoreCase = true) == true) || hasUartService
+
+            if (isTarget) {
+                Log.d(TAG, "스캔 발견(대상): name=${name ?: "(null)"}, addr=${device.address}, hasUart=$hasUartService")
                 stopBleScan()
+
+                // 상태 로깅 및 가드 최소화: 실제 GATT가 있을 때만 차단
+                Log.d(TAG, "연결 플래그 상태: btGatt=${bluetoothGatt != null}, isConnecting=$isConnecting, isArduinoConnected=$isArduinoConnected")
+                if (bluetoothGatt != null || isArduinoConnected) {
+                    Log.d(TAG, "이미 GATT 존재 또는 연결됨 - connectGatt 생략")
+                    return
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                         Log.w(TAG, "BLUETOOTH_CONNECT 권한이 없습니다. 연결 불가")
                         return
                     }
                 }
-                bluetoothGatt = device.connectGatt(context, false, bluetoothGattCallback)
+                // 연결 시도
+                isConnecting = true
+                bluetoothGatt = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                    device.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+                } else {
+                    device.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback)
+                }
                 Log.d(TAG, "connectGatt 호출(스캔): device=${device.address}")
             } else {
-                Log.v(TAG, "스캔 무시(고정 MAC 불일치): ${device.address}")
+                Log.v(TAG, "스캔 무시: name=${name ?: "(null)"}, addr=${device.address}")
             }
         }
         override fun onScanFailed(errorCode: Int) {
@@ -297,31 +321,59 @@ class AfterHomeController(private val context: Context) {
      */
     private val bluetoothGattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-            Log.d(TAG, "onConnectionStateChange: status=$status, newState=$newState, device=${gatt.device?.address}")
+            Log.d(
+                TAG,
+                "onConnectionStateChange: status=$status, newState=$newState, device=${gatt.device?.address}"
+            )
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     Log.d(TAG, "아두이노 연결 성공")
                     isArduinoConnected = true
+                    isConnecting = false
+                    servicesDiscovered = false
+                    discoverRetryCount = 0
                     onArduinoConnectionChanged?.invoke(true)
                     try {
                         // 연결 품질/MTU 향상
                         gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
                         gatt.requestMtu(512)
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                     gatt.discoverServices()
+                    // 디스커버리 폴백: 1000ms 간격 최대 3회 재시도
+                    discoverRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+                    discoverRetryRunnable = Runnable {
+                        if (servicesDiscovered) return@Runnable
+                        if (discoverRetryCount >= 3) {
+                            Log.w(TAG, "discoverServices 재시도 중단(최대 횟수 도달)")
+                            return@Runnable
+                        }
+                        discoverRetryCount += 1
+                        Log.w(TAG, "discoverServices 폴백 실행(${discoverRetryCount})")
+                        try { gatt.discoverServices() } catch (_: Exception) {}
+                        mainHandler.postDelayed(discoverRetryRunnable!!, 1000)
+                    }
+                    mainHandler.postDelayed(discoverRetryRunnable!!, 1000)
                 }
+
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     Log.d(TAG, "아두이노 연결 해제")
                     isArduinoConnected = false
+                    isConnecting = false
+                    servicesDiscovered = false
+                    discoverRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+                    discoverRetryCount = 0
                     onArduinoConnectionChanged?.invoke(false)
                     try {
                         gatt.close()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                     // status 257/133 등 오류 상태에서는 스캔 기반으로 재탐색 후 연결
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                         if (isTracking) {
                             Log.d(TAG, "재연결 시도(스캔 기반)")
                             startBleScan()
+                            isConnecting = true
                         }
                     }, 1500)
                 }
@@ -330,10 +382,17 @@ class AfterHomeController(private val context: Context) {
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             Log.d(TAG, "onServicesDiscovered: status=$status")
+            servicesDiscovered = (status == BluetoothGatt.GATT_SUCCESS)
+            if (servicesDiscovered) {
+                discoverRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+                discoverRetryCount = 0
+            }
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 val service = gatt.getService(UUID.fromString(UART_SERVICE_UUID))
-                val txCharacteristic = service?.getCharacteristic(UUID.fromString(UART_TX_CHAR_UUID))
-                val rxCharacteristic = service?.getCharacteristic(UUID.fromString(UART_RX_CHAR_UUID))
+                val txCharacteristic =
+                    service?.getCharacteristic(UUID.fromString(UART_TX_CHAR_UUID))
+                val rxCharacteristic =
+                    service?.getCharacteristic(UUID.fromString(UART_RX_CHAR_UUID))
                 if (service == null) {
                     Log.w(TAG, "UART 서비스(UUID=$UART_SERVICE_UUID)를 찾지 못했습니다.")
                 } else {
@@ -351,38 +410,69 @@ class AfterHomeController(private val context: Context) {
                     val descriptor = txCharacteristic.getDescriptor(
                         UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
                     )
-                    descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    val writeStart = gatt.writeDescriptor(descriptor)
-                    Log.d(TAG, "CCCD 쓰기 요청 전송: $writeStart")
+                    if (descriptor == null) {
+                        Log.w(TAG, "CCCD 디스크립터를 찾지 못했습니다.")
+                    } else {
+                        // NOTIFY/INDICATE 지원 여부에 따라 적절한 CCCD 값 설정
+                        val props = txCharacteristic.properties
+                        val supportsIndicate =
+                            (props and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                        descriptor.value = if (supportsIndicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        // CCCD enable 시도 및 재시도 준비 (일부 기기에서 약간의 지연 필요)
+                        cccdAcked = false
+                        cccdRetryCount = 0
+                        mainHandler.postDelayed({
+                            try {
+                                val startOk = gatt.writeDescriptor(descriptor)
+                                Log.d(TAG, "CCCD 쓰기 요청 전송(지연): $startOk")
+                                // 콜백 미수신 방지용 재시도 타이머 가동
+                                scheduleCccdRetry(gatt)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "CCCD 초기 쓰기 오류: ${e.message}")
+                            }
+                        }, 250)
+                    }
                     Log.d(TAG, "아두이노 데이터 수신 준비 완료")
                 }
-
-                // 일부 펌웨어는 스트리밍 시작 트리거가 필요할 수 있어 RX로 스타트 명령을 전송
-                if (rxCharacteristic != null) {
-                    try {
-                        rxCharacteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                        rxCharacteristic.value = "START\n".toByteArray(Charsets.UTF_8)
-                        val writeOk = gatt.writeCharacteristic(rxCharacteristic)
-                        Log.d(TAG, "RX 시작 명령 전송: $writeOk")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "RX 시작 명령 전송 실패: ${e.message}")
-                    }
-                } else {
+                // RX 캐릭터리스틱 보관
+                rxCharacteristicRef = rxCharacteristic
+                startCommandPending = true
+                txCharacteristicRef = txCharacteristic
+                if (rxCharacteristic == null) {
                     Log.w(TAG, "RX 캐릭터리스틱(UUID=$UART_RX_CHAR_UUID)을 찾지 못했습니다.")
                 }
+                // Notify 폴백 워치독: 일정 시간 내 Notify 미수신 시 START 전송 시도
+                notifyWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
+                notifyWatchdogRunnable = Runnable {
+                    if (startCommandPending) {
+                        Log.w(TAG, "Notify 미수신 - START 전송 폴백 실행")
+                        trySendStartCommand(gatt)
+                    }
+                }
+                mainHandler.postDelayed(notifyWatchdogRunnable!!, 1500)
             }
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
             Log.d(TAG, "MTU 변경: mtu=$mtu status=$status")
+            if (!servicesDiscovered) {
+                Log.d(TAG, "MTU 이후 discoverServices 재시도")
+                try { gatt.discoverServices() } catch (_: Exception) {}
+            }
         }
 
-        override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic
+        ) {
             // 아두이노에서 전송한 데이터는 조각으로 도착할 수 있으므로 라인 단위로 조립
             val rawBytes = characteristic.value
             var chunk = String(rawBytes, Charsets.UTF_8)
             val hex = rawBytes.joinToString(" ") { String.format("%02X", it) }
             Log.d(TAG, "CharacteristicChanged: len=${rawBytes.size}, hex=$hex, text='$chunk'")
+            // Notify 수신됨 → START 폴백 중단
+            startCommandPending = false
+            notifyWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
             if (chunk.isEmpty()) return
 
             // CRLF 호환: \r 을 \n 으로 통일
@@ -413,6 +503,31 @@ class AfterHomeController(private val context: Context) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 Log.w(TAG, "CCCD 쓰기 실패: $status")
             }
+            // CCCD 설정 직후 START 폴백 1차 시도 (자동 스트리밍 미동작 대비)
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                Log.d(TAG, "CCCD 설정 완료 - START 폴백 즉시 시도")
+                trySendStartCommand(gatt)
+                // 재시도 중지
+                cccdAcked = true
+                cccdRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+            } else {
+                // 실패 시 500ms 후 DISABLE→ENABLE 재시도 1회 추가
+                mainHandler.postDelayed({
+                    val tx = txCharacteristicRef ?: return@postDelayed
+                    val cccd = tx.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")) ?: return@postDelayed
+                    try {
+                        cccd.value = BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                        val w1 = gatt.writeDescriptor(cccd)
+                        Log.w(TAG, "CCCD 즉시 재시도(DISABLE): $w1")
+                        mainHandler.postDelayed({
+                            val supportsIndicate = (tx.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                            cccd.value = if (supportsIndicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                            val w2 = gatt.writeDescriptor(cccd)
+                            Log.w(TAG, "CCCD 즉시 재시도(ENABLE): $w2")
+                        }, 200)
+                    } catch (_: Exception) {}
+                }, 500)
+            }
         }
 
         override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
@@ -420,9 +535,101 @@ class AfterHomeController(private val context: Context) {
         }
     }
 
+    private fun scheduleCccdRetry(gatt: BluetoothGatt) {
+        cccdRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+        cccdRetryRunnable = Runnable {
+            if (cccdAcked) return@Runnable
+            if (cccdRetryCount >= 3) {
+                Log.w(TAG, "CCCD 재시도 중단(최대 횟수 도달)")
+                return@Runnable
+            }
+            val txChar = txCharacteristicRef
+            if (txChar == null) {
+                Log.w(TAG, "CCCD 재시도 실패: txCharacteristic 없음")
+                return@Runnable
+            }
+            val cccd = txChar.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+            if (cccd == null) {
+                Log.w(TAG, "CCCD 재시도 실패: 디스크립터 없음")
+                return@Runnable
+            }
+            cccdRetryCount += 1
+            try {
+                // 일단 비활성 → 재활성
+                cccd.value = BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                val w1 = gatt.writeDescriptor(cccd)
+                Log.w(TAG, "CCCD 재시도(${cccdRetryCount}) 비활성 요청: $w1")
+                mainHandler.postDelayed({
+                    val props = txChar.properties
+                    val supportsIndicate = (props and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                    cccd.value = if (supportsIndicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    val w2 = gatt.writeDescriptor(cccd)
+                    Log.w(TAG, "CCCD 재시도(${cccdRetryCount}) 활성 요청: $w2")
+                    // 다음 확인 타이머
+                    scheduleCccdRetry(gatt)
+                }, 150)
+            } catch (e: Exception) {
+                Log.e(TAG, "CCCD 재시도 예외: ${e.message}", e)
+            }
+        }
+        mainHandler.postDelayed(cccdRetryRunnable!!, 800)
+    }
+
+    private fun trySendStartCommand(gatt: BluetoothGatt) {
+        val rx = rxCharacteristicRef
+        if (rx == null) {
+            Log.w(TAG, "START 전송 불가: RX characteristic 없음")
+            startCommandPending = false
+            return
+        }
+        try {
+            val data = "START\n".toByteArray(Charsets.UTF_8)
+            val props = rx.properties
+            Log.d(TAG, "RX properties: 0x${Integer.toHexString(props)}")
+
+            var sent = false
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                // API 33+: Int status 반환
+                val statusNoResp = gatt.writeCharacteristic(rx, data, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+                sent = (statusNoResp == android.bluetooth.BluetoothStatusCodes.SUCCESS)
+                Log.d(TAG, "RX 시작 명령 전송(API33, NO_RESPONSE): $sent (status=$statusNoResp)")
+                if (!sent) {
+                    val statusDef = gatt.writeCharacteristic(rx, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                    sent = (statusDef == android.bluetooth.BluetoothStatusCodes.SUCCESS)
+                    Log.d(TAG, "RX 시작 명령 전송(API33, DEFAULT): $sent (status=$statusDef)")
+                }
+            } else {
+                // 하위 버전은 구식 API 사용
+                rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                rx.value = data
+                sent = gatt.writeCharacteristic(rx)
+                Log.d(TAG, "RX 시작 명령 전송(LEGACY, NO_RESPONSE): $sent")
+                if (!sent) {
+                    rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                    rx.value = data
+                    sent = gatt.writeCharacteristic(rx)
+                    Log.d(TAG, "RX 시작 명령 전송(LEGACY, DEFAULT): $sent")
+                }
+            }
+
+            if (!sent && startRetryCount < 10) {
+                startRetryCount += 1
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    trySendStartCommand(gatt)
+                }, 250)
+                return
+            }
+            startRetryCount = 0
+            startCommandPending = !sent
+        } catch (e: Exception) {
+            Log.e(TAG, "START 전송 중 예외: ${e.message}")
+        }
+    }
+
     /**
      * 아두이노에서 받은 데이터 파싱
-     * 예상 포맷: "sampleTime:1000\tLumbarFEAng:45\tfreeFallFlag:0\n"
+     * 예상 포맷: "sampleTime:1000\tLumbarFEAng:45\tfreeFallFlag:0\n" 또는 JSON {"LumbarFEAng":45, ...}
+     * 또한 단순 키 "angle"(텍스트/JSON)도 허용
      */
     private fun parseArduinoData(data: String) {
         try {
@@ -433,7 +640,7 @@ class AfterHomeController(private val context: Context) {
             var freeFallFlag = false
 
             // 1) 우선 정규식으로 텍스트 키-값 파싱 (대소문자/키변형/구분자 호환)
-            val angleMatch = Regex("(?i)Lumbar(?:FE)?Ang(?:le)?\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+            val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
             val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
             if (angleMatch != null) {
                 lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
@@ -456,6 +663,9 @@ class AfterHomeController(private val context: Context) {
                             lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
                         } else if (obj.has("LumbarAngle")) {
                             lumbarAngleFloat = obj.optDouble("LumbarAngle").toFloat()
+                            lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+                        } else if (obj.has("angle")) {
+                            lumbarAngleFloat = obj.optDouble("angle").toFloat()
                             lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
                         }
                         if (obj.has("freeFallFlag")) {
@@ -721,8 +931,3 @@ class AfterHomeController(private val context: Context) {
         Log.d(TAG, "Controller 리소스 정리 완료")
     }
 }
-
-/**
- * 서버 응답 데이터 모델들 - 실제 프로젝트 구조에 맞춤
- */
-// 이미 model/health 패키지에 정의되어 있으므로 여기서는 import만 사용
