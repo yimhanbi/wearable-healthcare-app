@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.hexarworkdemo"
+    namespace = "com.hexarhumancare.hexarwork"
     compileSdk = 35
 
     defaultConfig {
@@ -21,11 +21,11 @@ android {
         create("release") {
             val env = System.getenv()
             // Allow both APP_* and WEAR_* envs; prefer APP_*, fallback to WEAR_*
-            val store = env["APP_STORE_FILE"] ?: env["WEAR_STORE_FILE"]
+            val store = env["APP_STORE_FILE"] ?: env["WEAR_STORE_FILE"] ?: "../release.jks"
             val storePw = env["APP_STORE_PASSWORD"] ?: env["WEAR_STORE_PASSWORD"]
             val alias = env["APP_KEY_ALIAS"] ?: env["WEAR_KEY_ALIAS"]
             val keyPw = env["APP_KEY_PASSWORD"] ?: env["WEAR_KEY_PASSWORD"]
-            if (!store.isNullOrBlank() && !storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
+            if (!storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
                 storeFile = file(store)
                 storePassword = storePw
                 keyAlias = alias

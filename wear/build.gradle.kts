@@ -20,11 +20,11 @@ android {
     signingConfigs {
         create("release") {
             val env = System.getenv()
-            val store = env["WEAR_STORE_FILE"]
+            val store = env["WEAR_STORE_FILE"] ?: "../release.jks"
             val storePw = env["WEAR_STORE_PASSWORD"]
             val alias = env["WEAR_KEY_ALIAS"]
             val keyPw = env["WEAR_KEY_PASSWORD"]
-            if (!store.isNullOrBlank() && !storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
+            if (!storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
                 storeFile = file(store)
                 storePassword = storePw
                 keyAlias = alias

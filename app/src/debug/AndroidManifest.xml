@@ -14,14 +14,14 @@
 
         <!-- Debug 전용: LoginActivity 외부 실행 허용 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.Login.LoginActivity"
+            android:name="com.hexarhumancare.hexarwork.view.Login.LoginActivity"
             android:exported="true"
             tools:replace="android:exported"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- Debug 전용: 브로드캐스트 로거 외부 주입 허용 -->
         <receiver
-            android:name="com.example.hexarworkdemo.utils.HealthDataBroadcastLogger"
+            android:name="com.hexarhumancare.hexarwork.utils.HealthDataBroadcastLogger"
             android:exported="true"
             tools:replace="android:exported">
             <intent-filter>

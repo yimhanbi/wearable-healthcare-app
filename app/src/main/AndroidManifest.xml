@@ -52,7 +52,7 @@
 
         <!-- 메인 화면 (시작 Activity) -->
         <activity
-            android:name="com.example.hexarworkdemo.MainActivity"
+            android:name="com.hexarhumancare.hexarwork.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.HexarWorkDemo">
             <intent-filter>
@@ -63,62 +63,62 @@
 
         <!-- 로딩 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.Loading.LoadingActivity"
+            android:name="com.hexarhumancare.hexarwork.view.Loading.LoadingActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 로그인 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.Login.LoginActivity"
+            android:name="com.hexarhumancare.hexarwork.view.Login.LoginActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 회원가입 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.Register.RegisterActivity"
+            android:name="com.hexarhumancare.hexarwork.view.Register.RegisterActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 홈 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.BeforeHome.BeforeHomeActivity"
+            android:name="com.hexarhumancare.hexarwork.view.BeforeHome.BeforeHomeActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 사용자 프로필 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.UserScreen.UserProfileActivity"
+            android:name="com.hexarhumancare.hexarwork.view.UserScreen.UserProfileActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- QR 스캔 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.QRScan.QRScanActivity"
+            android:name="com.hexarhumancare.hexarwork.view.QRScan.QRScanActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- QR 스캔 실패 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.ConnectionFailure.ConnectionFailureActivity"
+            android:name="com.hexarhumancare.hexarwork.view.ConnectionFailure.ConnectionFailureActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 연결중 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.Connection.ConnectionActivity"
+            android:name="com.hexarhumancare.hexarwork.view.Connection.ConnectionActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 연결 완료 화면 -->
         <activity
-            android:name="com.example.hexarworkdemo.view.ConnectionSuccess.ConnectionSuccessActivity"
+            android:name="com.hexarhumancare.hexarwork.view.ConnectionSuccess.ConnectionSuccessActivity"
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
 		<!-- AfterHome 화면 (직접 실행 가능하도록 등록) -->
 		<activity
-			android:name="com.example.hexarworkdemo.view.AfterHome.AfterHomeActivity"
+			android:name="com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity"
 			android:exported="true"
 			android:theme="@style/Theme.HexarWorkDemo" />
 
@@ -126,7 +126,7 @@
 
         <!-- 워치 메시지 수신 서비스 (올바른 설정) -->
         <service
-            android:name="com.example.hexarworkdemo.utils.WearableListenerService"
+            android:name="com.hexarhumancare.hexarwork.utils.WearableListenerService"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.BIND_LISTENER" />
@@ -135,7 +135,7 @@
 
         <!-- ACTION_HEALTH_DATA 수신 로거 (액티비티 상태와 무관하게 로깅) -->
         <receiver
-            android:name="com.example.hexarworkdemo.utils.HealthDataBroadcastLogger"
+            android:name="com.hexarhumancare.hexarwork.utils.HealthDataBroadcastLogger"
             android:enabled="true"
             android:exported="false">
             <intent-filter>

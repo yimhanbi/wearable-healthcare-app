@@ -62,14 +62,14 @@
 
         <!-- 센서 서비스 -->
         <service
-            android:name="com.example.wear.controller.service.SensorForegroundService"
+            android:name="com.hexarhumancare.hexarwork.controller.service.SensorForegroundService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="health|dataSync" />
 
         <!-- BLE 광고 서비스 -->
         <service
-            android:name="com.example.wear.controller.service.BLEAdvertisingService"
+            android:name="com.hexarhumancare.hexarwork.controller.service.BLEAdvertisingService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
