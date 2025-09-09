@@ -1,6 +1,8 @@
 package com.hexarhumancare.hexarwork.controller
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.LiveData
 import com.hexarhumancare.hexarwork.controller.helper.PPGProcessor
@@ -16,37 +18,130 @@ class SensorController(private val context: Context) {
     private val wearableDataSender = WearableDataSender(context)
     private var healthManager: SamsungHealthManager? = null
 
+    // UI 업데이트 타이머 (5초 간격)
+    private val handler = Handler(Looper.getMainLooper())
+    private var isTimerRunning = false
+    private val uiUpdateRunnable = object : Runnable {
+        override fun run() {
+            Log.d("SensorController", "타이머 실행 체크: isTracking=$isTracking, isTimerRunning=$isTimerRunning")
+            if (isTracking && isTimerRunning) {
+                Log.d("SensorController", "5초 타이머 실행 - sendAggregatedData 호출")
+                sendAggregatedData()
+                // 다음 타이머 예약
+                if (isTracking && isTimerRunning) {
+                    Log.d("SensorController", "다음 타이머 예약: ${UI_UPDATE_INTERVAL_MS}ms 후")
+                    handler.postDelayed(this, UI_UPDATE_INTERVAL_MS)
+                } else {
+                    Log.w("SensorController", "타이머 중단: isTracking=$isTracking, isTimerRunning=$isTimerRunning")
+                }
+            } else {
+                Log.w("SensorController", "타이머 실행 조건 불만족: isTracking=$isTracking, isTimerRunning=$isTimerRunning")
+            }
+        }
+    }
+
+    // Temperature smoothing state
+    private var lastObjTemp: Float? = null
+    private var lastAmbTemp: Float? = null
+    private var lastTempUpdateMs: Long = 0L
+
+    // 데이터 수집 시간 제어 (1분마다)
+    private var lastDataCollectionMs: Long = 0L
+    private val DATA_COLLECTION_INTERVAL_MS: Long = 60000L // 1분
+
     private var isTracking = false
     private var isConnected = false
+
+    /** 데이터 수집 시간 체크 (1분마다만 수집) - 체온/주변온도 제외 */
+    private fun shouldCollectData(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastDataCollectionMs >= DATA_COLLECTION_INTERVAL_MS) {
+            lastDataCollectionMs = now
+            Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
+            return true
+        }
+        val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
+        Log.d("SensorController", "데이터 수집 스킵: ${remaining}ms 남음 (심박수/호흡수)")
+        return false
+    }
 
     /** 센서 추적 시작 */
     fun startTracking() {
         if (isTracking) return
 
+        Log.d("SensorController", "startTracking() invoked")
+        
+        // 5초 간격 UI 업데이트 타이머 시작 (연결 전에 미리 시작)
+        // 체온/주변온도는 실시간 수집, 심박수/호흡수는 1분 간격 수집
+        isTimerRunning = true
+        Log.d("SensorController", "타이머 시작: isTimerRunning=$isTimerRunning")
+        handler.post(uiUpdateRunnable)
+        
         healthManager = SamsungHealthManager(
             context,
             onHeartRateReceived = { hr ->
-                model.updateHeartRate(hr)
-                sendAggregatedData()
+                Log.d("SensorController", "onHeartRateReceived=$hr")
+                if (shouldCollectData()) {
+                    model.updateHeartRate(hr)
+                    Log.d("SensorController", "심박수 데이터 수집: $hr bpm")
+                } else {
+                    Log.d("SensorController", "심박수 데이터 스킵: $hr bpm")
+                }
             },
             onAccelerometerReceived = { _, _, _ -> },
             onTemperatureReceived = { objectTemp, ambientTemp ->
-                val clampedObjectTemp = objectTemp.coerceIn(15f, 35f)
-                val clampedAmbientTemp = ambientTemp.coerceIn(-20f, 60f)
-                model.updateTemperature(clampedObjectTemp, clampedAmbientTemp)
-                sendAggregatedData()
+                val now = System.currentTimeMillis()
+                val dtSec = ((now - lastTempUpdateMs).coerceAtLeast(1L)).toFloat() / 1000f
+
+                // Calibration
+                var obj = (OBJECT_TEMP_SCALE * objectTemp + OBJECT_TEMP_OFFSET_C)
+                var amb = (AMBIENT_TEMP_SCALE * ambientTemp + AMBIENT_TEMP_OFFSET_C)
+
+                // Rate limit (max delta per second)
+                val maxObjDelta = OBJ_MAX_DELTA_PER_SEC * dtSec
+                val maxAmbDelta = AMB_MAX_DELTA_PER_SEC * dtSec
+                obj = lastObjTemp?.let { prev ->
+                    (prev + (obj - prev).coerceIn(-maxObjDelta, maxObjDelta))
+                } ?: obj
+                amb = lastAmbTemp?.let { prev ->
+                    (prev + (amb - prev).coerceIn(-maxAmbDelta, maxAmbDelta))
+                } ?: amb
+
+                // EMA smoothing
+                val alpha = TEMP_EMA_ALPHA
+                obj = lastObjTemp?.let { prev -> (alpha * obj + (1 - alpha) * prev) } ?: obj
+                amb = lastAmbTemp?.let { prev -> (alpha * amb + (1 - alpha) * prev) } ?: amb
+
+                // Clamp realistic ranges
+                val correctedObject = obj.coerceIn(33f, 37.5f)
+                val correctedAmbient = amb.coerceIn(15f, 35f)
+
+                lastObjTemp = correctedObject
+                lastAmbTemp = correctedAmbient
+                lastTempUpdateMs = now
+
+                Log.d(
+                    "SensorController",
+                    "Temp raw obj=$objectTemp amb=$ambientTemp | corrected obj=$correctedObject amb=$correctedAmbient dt=${"%.2f".format(dtSec)}"
+                )
+                // 체온/주변온도는 실시간으로 수집
+                model.updateTemperature(correctedObject, correctedAmbient)
+                Log.d("SensorController", "체온 데이터 수집 (실시간): obj=$correctedObject, amb=$correctedAmbient")
             },
             onPPGReceived = { ppgValues ->
-                handlePPGData(ppgValues)
-                sendAggregatedData()
+                Log.d("SensorController", "onPPGReceived count=${ppgValues.size}")
+                handlePPGData(ppgValues) // handlePPGData 내부에서 1분 간격 제어 처리
             },
             onConnectionFailed = {
+                Log.e("SensorController", "SamsungHealth connect failed")
                 isTracking = false
                 isConnected = false
             },
             onConnectionSuccess = {
+                Log.i("SensorController", "SamsungHealth connect success")
                 isTracking = true
                 isConnected = true
+                // 타이머는 이미 startTracking()에서 시작됨
             }
         ).also { it.connect() }
     }
@@ -58,17 +153,34 @@ class SensorController(private val context: Context) {
         val validValues = ppgValues.filter { it > 0 }
         if (validValues.size < ppgValues.size * 0.5) return
 
-        // 심박수 계산
+        // 심박수 계산 (1분 간격 제어 적용)
         if (ppgValues.size >= 50) {
             val (ppgAvg, heartRate) = ppgProcessor.processAndCalculateHeartRate(ppgValues)
-            if (heartRate in 40..200) model.updateHeartRate(heartRate)
-            ppgAvg?.let { model.updatePPGAvg(it) }
+            if (heartRate in 40..200 && shouldCollectData()) {
+                model.updateHeartRate(heartRate)
+                Log.d("SensorController", "심박수 데이터 수집 (PPG): $heartRate bpm")
+            } else if (heartRate in 40..200) {
+                Log.d("SensorController", "심박수 데이터 스킵 (PPG): $heartRate bpm")
+            }
+            ppgAvg?.let { 
+                if (shouldCollectData()) {
+                    model.updatePPGAvg(it)
+                    Log.d("SensorController", "PPG 평균 데이터 수집: $it")
+                } else {
+                    Log.d("SensorController", "PPG 평균 데이터 스킵: $it")
+                }
+            }
         }
 
-        // 호흡수 계산
+        // 호흡수 계산 (1분 간격 제어 적용)
         if (ppgValues.size >= 250) { // 최소 10초~20초 분량 권장
             val (_, rr) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
-            if (rr in 8..40) model.updatePPG(rr)
+            if (rr in 8..40 && shouldCollectData()) {
+                model.updatePPG(rr)
+                Log.d("SensorController", "호흡수 데이터 수집: $rr bpm")
+            } else if (rr in 8..40) {
+                Log.d("SensorController", "호흡수 데이터 스킵: $rr bpm")
+            }
         }
     }
 
@@ -83,12 +195,18 @@ class SensorController(private val context: Context) {
             ppgAvg = current.ppgAvg,
             timestamp = System.currentTimeMillis()
         )
-        wearableDataSender.sendToMobile(sensorData)
+        Log.d("SensorController", "5초 간격 데이터 전송: HR=${sensorData.heartRate}, Temp=${sensorData.objectTemperature}")
+         wearableDataSender.sendToMobile(sensorData)
     }
 
     /** 센서 추적 중단 */
     fun stopTracking() {
         if (!isTracking) return
+        
+        // UI 업데이트 타이머 중단
+        isTimerRunning = false
+        handler.removeCallbacks(uiUpdateRunnable)
+        
         healthManager?.disconnect()
         healthManager = null
         isTracking = false
@@ -107,5 +225,19 @@ class SensorController(private val context: Context) {
     fun onDestroy() {
         stopTracking()
         healthManager = null
+    }
+
+    companion object {
+        // UI 업데이트 간격 (5초)
+        private const val UI_UPDATE_INTERVAL_MS: Long = 5000L
+        
+        // Calibration factors: adjust as needed per device/environment
+        private const val OBJECT_TEMP_OFFSET_C: Float = 1.8f
+        private const val OBJECT_TEMP_SCALE: Float = 1.00f
+        private const val AMBIENT_TEMP_OFFSET_C: Float = -8.0f
+        private const val AMBIENT_TEMP_SCALE: Float = 0.95f
+        private const val TEMP_EMA_ALPHA: Float = 0.3f
+        private const val OBJ_MAX_DELTA_PER_SEC: Float = 0.3f
+        private const val AMB_MAX_DELTA_PER_SEC: Float = 0.5f
     }
 }

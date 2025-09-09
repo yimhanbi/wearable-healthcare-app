@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hexarhumancare.hexarwork"
+    namespace = "com.example.wear"
     compileSdk = 35
 
     defaultConfig {
@@ -20,11 +20,11 @@ android {
     signingConfigs {
         create("release") {
             val env = System.getenv()
-            val store = env["WEAR_STORE_FILE"] ?: "../release.jks"
+            val store = env["WEAR_STORE_FILE"]
             val storePw = env["WEAR_STORE_PASSWORD"]
             val alias = env["WEAR_KEY_ALIAS"]
             val keyPw = env["WEAR_KEY_PASSWORD"]
-            if (!storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
+            if (!store.isNullOrBlank() && !storePw.isNullOrBlank() && !alias.isNullOrBlank() && !keyPw.isNullOrBlank()) {
                 storeFile = file(store)
                 storePassword = storePw
                 keyAlias = alias
