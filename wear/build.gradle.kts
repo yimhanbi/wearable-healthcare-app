@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.wear"
+    namespace = "com.hexarhumancare.hexarwork"
     compileSdk = 35
 
     defaultConfig {
