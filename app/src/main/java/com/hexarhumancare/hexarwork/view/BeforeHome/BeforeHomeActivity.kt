@@ -15,6 +15,7 @@ import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.BeforeHome.BeforeHomeController
 import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileController
 import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerImpl
+import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
 import com.hexarhumancare.hexarwork.view.UserScreen.UserProfileView
 import com.hexarhumancare.hexarwork.view.Login.LoginActivity
 
@@ -23,11 +24,14 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     private val TAG = "BeforeHomeActivity"
 
     private lateinit var ivQrScan: ImageView
+    private lateinit var ivLogo: ImageView
     private lateinit var tvHexarHumancare: TextView
     private lateinit var beforeHomeController: BeforeHomeController
     private lateinit var tvUserName: TextView
     private lateinit var tvUserNameEn: TextView
     private lateinit var userProfileController: UserProfileController
+    
+
 
     // 데이터 수집 상태 관리
     private var isDataCollecting = false
@@ -76,6 +80,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     private fun initializeViews() {
         try {
             ivQrScan = findViewById(R.id.iv_qr_scan_card)
+            ivLogo = findViewById(R.id.iv_logo)
             tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
             tvUserName = findViewById(R.id.tv_user_name)
             tvUserNameEn = findViewById(R.id.tv_user_name_en)
@@ -109,6 +114,11 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             ivQrScan.setOnClickListener {
                 Log.d(TAG, BeforeHomeController.MSG_QR_SCAN_CLICKED)
                 beforeHomeController.handleQrScanClick()
+            }
+
+            ivLogo.setOnClickListener{
+                val intent = Intent(this, AfterHomeActivity::class.java)
+                startActivity(intent)
             }
 
             tvHexarHumancare.setOnClickListener {

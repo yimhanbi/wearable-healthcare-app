@@ -46,7 +46,7 @@ class AfterHomeController(private val context: Context) {
 
         // 아두이노 BLE UUIDs (아두이노 코드와 동일)
         private const val UART_SERVICE_UUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
-        private const val UART_RX_CHAR_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
+        private const val UART_RX_CHAR_UUID = "6E400004-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val UART_TX_CHAR_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val DEVICE_NAME = "Nano33_UART"
         private const val FIXED_MAC_ADDRESS = "79:93:fb:66:b7:f7"  // 실제 기기 MAC으로 변경
@@ -583,8 +583,9 @@ class AfterHomeController(private val context: Context) {
             return
         }
         try {
-            val data = "START\n".toByteArray(Charsets.UTF_8)
+            val data = "START".toByteArray(Charsets.UTF_8)
             val props = rx.properties
+
             Log.d(TAG, "RX properties: 0x${Integer.toHexString(props)}")
 
             var sent = false
@@ -603,12 +604,12 @@ class AfterHomeController(private val context: Context) {
                 rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 rx.value = data
                 sent = gatt.writeCharacteristic(rx)
-                Log.d(TAG, "RX 시작 명령 전송(LEGACY, NO_RESPONSE): $sent")
+                Log.d(TAG, "H RX 시작 명령 전송(LEGACY, NO_RESPONSE): $sent")
                 if (!sent) {
                     rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                     rx.value = data
                     sent = gatt.writeCharacteristic(rx)
-                    Log.d(TAG, "RX 시작 명령 전송(LEGACY, DEFAULT): $sent")
+                    Log.d(TAG, "H RX 시작 명령 전송(LEGACY, DEFAULT): $sent")
                 }
             }
 
@@ -638,7 +639,7 @@ class AfterHomeController(private val context: Context) {
             var lumbarAngle = 0
             var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
-
+            Log.d(TAG, "Lumbar Raw Data = " + data)
             // 1) 우선 정규식으로 텍스트 키-값 파싱 (대소문자/키변형/구분자 호환)
             val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
             val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)

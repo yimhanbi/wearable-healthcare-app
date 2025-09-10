@@ -2,23 +2,23 @@
 <project version="4">
   <component name="deploymentTargetSelector">
     <selectionStates>
-      <SelectionState runConfigName="app">
+      <SelectionState runConfigName="wear">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-09-02T06:14:02.053204Z">
+        <DropdownSelection timestamp="2025-09-09T07:53:30.599099100Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RFAT71B78SA" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=R3CM80MTVPD" />
             </handle>
           </Target>
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="wear">
+      <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-09-01T02:48:04.688840Z">
+        <DropdownSelection timestamp="2025-09-09T07:08:00.411253800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RFAT71B78SA" />
+              <DeviceId pluginId="Default" identifier="serial=192.168.99.4:34069;connection=941ffd5e" />
             </handle>
           </Target>
         </DropdownSelection>

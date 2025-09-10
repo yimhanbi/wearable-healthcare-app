@@ -90,6 +90,8 @@ class PPGProcessor {
         return List(data.size) { i ->
             val start = (i - half).coerceAtLeast(0)
             val end = (i + half).coerceAtMost(data.size - 1)
+
+            // TODO 이러면 data[i]에 data[start:end+1].average() 값이 들어가?
             data[i] - data.subList(start, end + 1).average()
         }
     }

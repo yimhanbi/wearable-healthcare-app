@@ -1,6 +1,8 @@
 package com.hexarhumancare.hexarwork.controller
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -58,6 +60,8 @@ class SensorController(private val context: Context) {
         if (now - lastDataCollectionMs >= DATA_COLLECTION_INTERVAL_MS) {
             lastDataCollectionMs = now
             Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
+            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100) // 100 = 볼륨 (0~100)
+            toneGen.startTone(ToneGenerator.TONE_CDMA_PIP, 200) // 200ms 동안 비프음
             return true
         }
         val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
