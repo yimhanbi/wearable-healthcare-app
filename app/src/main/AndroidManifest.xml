@@ -85,12 +85,6 @@
             android:exported="false"
             android:theme="@style/Theme.HexarWorkDemo" />
 
-        <!-- 사용자 프로필 화면 -->
-        <activity
-            android:name="com.hexarhumancare.hexarwork.view.UserScreen.UserProfileActivity"
-            android:exported="false"
-            android:theme="@style/Theme.HexarWorkDemo" />
-
         <!-- QR 스캔 화면 -->
         <activity
             android:name="com.hexarhumancare.hexarwork.view.QRScan.QRScanActivity"
@@ -113,7 +107,7 @@
         <!-- 연결 완료 화면 -->
         <activity
             android:name="com.hexarhumancare.hexarwork.view.ConnectionSuccess.ConnectionSuccessActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@style/Theme.HexarWorkDemo" />
 
 		<!-- AfterHome 화면 (직접 실행 가능하도록 등록) -->

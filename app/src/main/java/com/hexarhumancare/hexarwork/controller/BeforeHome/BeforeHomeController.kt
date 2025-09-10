@@ -72,7 +72,7 @@ class BeforeHomeController(private val context: Context) {
         }
         
         isCollecting = true
-        Log.i(TAG, "📱 [앱 모듈] === 센서 데이터 수집 시작 ===")
+        Log.i(TAG, "[앱 모듈] === 센서 데이터 수집 시작 ===")
 
         Toast.makeText(context, MSG_DATA_COLLECTION_STARTED, Toast.LENGTH_SHORT).show()
 
@@ -86,16 +86,16 @@ class BeforeHomeController(private val context: Context) {
                     val sensorData = generateSimulatedSensorData(dataIndex++)
                     sensorDataList.add(sensorData)
                     
-                    Log.i(TAG, "📱 [앱 모듈] 센서 데이터 수집: $sensorData")
+                    Log.i(TAG, "[앱 모듈] 센서 데이터 수집: $sensorData")
                     
                     dataIndex++
                 } catch (e: Exception) {
-                    Log.e(TAG, "📱 [앱 모듈] 데이터 수집 중 오류", e)
+                    Log.e(TAG, "[앱 모듈] 데이터 수집 중 오류", e)
                 }
             }
         }
         
-        Log.i(TAG, "📱 [앱 모듈] 센서 데이터 수집 작업 시작됨")
+        Log.i(TAG, "[앱 모듈] 센서 데이터 수집 작업 시작됨")
     }
     
     /**
@@ -109,7 +109,7 @@ class BeforeHomeController(private val context: Context) {
         }
         
         isCollecting = false
-        Log.i(TAG, "📱 [앱 모듈] === 센서 데이터 수집 중단 ===")
+        Log.i(TAG, "[앱 모듈] === 센서 데이터 수집 중단 ===")
         
         // 데이터 수집 작업 중단
         dataCollectionJob?.cancel()
@@ -122,7 +122,7 @@ class BeforeHomeController(private val context: Context) {
             saveDataToCsv()
             logDataStatistics(sensorDataList)
         } else {
-            Log.w(TAG, "📱 [앱 모듈] 저장할 센서 데이터가 없습니다")
+            Log.w(TAG, "[앱 모듈] 저장할 센서 데이터가 없습니다")
             Toast.makeText(context, "수집된 센서 데이터가 없습니다", Toast.LENGTH_SHORT).show()
         }
     }
@@ -148,33 +148,33 @@ class BeforeHomeController(private val context: Context) {
      */
     private fun saveDataToCsv() {
         if (sensorDataList.isEmpty()) {
-            Log.w(TAG, "📱 [앱 모듈] 저장할 센서 데이터가 없습니다")
+            Log.w(TAG, "[앱 모듈] 저장할 센서 데이터가 없습니다")
             return
         }
         
-        Log.i(TAG, "📱 [앱 모듈] === CSV 파일 저장 시작 ===")
-        Log.i(TAG, "📱 [앱 모듈] 저장할 데이터 수: ${sensorDataList.size}개")
+        Log.i(TAG, "앱 모듈] === CSV 파일 저장 시작 ===")
+        Log.i(TAG, "[앱 모듈] 저장할 데이터 수: ${sensorDataList.size}개")
         
         try {
             val filePath = csvExporter.exportToCsv(sensorDataList)
             
             if (filePath != null) {
-                Log.i(TAG, "📱 [앱 모듈] CSV 파일 저장 성공: $filePath")
+                Log.i(TAG, "[앱 모듈] CSV 파일 저장 성공: $filePath")
                 Toast.makeText(context, "$MSG_CSV_EXPORT_SUCCESS\n$filePath", Toast.LENGTH_LONG).show()
                 
                 // CSV 저장 완료 로그
                 logCsvExportSuccess(sensorDataList, filePath)
                 
             } else {
-                Log.e(TAG, "📱 [앱 모듈] CSV 파일 저장 실패")
+                Log.e(TAG, "[앱 모듈] CSV 파일 저장 실패")
                 Toast.makeText(context, MSG_CSV_EXPORT_FAILED, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            Log.e(TAG, "📱 [앱 모듈] CSV 저장 중 오류 발생", e)
+            Log.e(TAG, "[앱 모듈] CSV 저장 중 오류 발생", e)
             Toast.makeText(context, "CSV 저장 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_SHORT).show()
         }
         
-        Log.i(TAG, "📱 [앱 모듈] === CSV 파일 저장 완료 ===")
+        Log.i(TAG, "[앱 모듈] === CSV 파일 저장 완료 ===")
     }
     
     /**
@@ -194,10 +194,10 @@ class BeforeHomeController(private val context: Context) {
     fun addSensorDataFromWatch(sensorData: SensorData) {
         try {
             sensorDataList.add(sensorData)
-            Log.i(TAG, "📱 [앱 모듈] 워치에서 센서 데이터 수신: $sensorData")
-            Log.i(TAG, "📱 [앱 모듈] 현재 저장된 데이터 수: ${sensorDataList.size}개")
+            Log.i(TAG, "[앱 모듈] 워치에서 센서 데이터 수신: $sensorData")
+            Log.i(TAG, "[앱 모듈] 현재 저장된 데이터 수: ${sensorDataList.size}개")
         } catch (e: Exception) {
-            Log.e(TAG, "📱 [앱 모듈] 센서 데이터 추가 실패", e)
+            Log.e(TAG, "[앱 모듈] 센서 데이터 추가 실패", e)
         }
     }
     
@@ -207,10 +207,10 @@ class BeforeHomeController(private val context: Context) {
     fun addSensorDataListFromWatch(sensorDataList: List<SensorData>) {
         try {
             this.sensorDataList.addAll(sensorDataList)
-            Log.i(TAG, "📱 [앱 모듈] 워치에서 센서 데이터 목록 수신: ${sensorDataList.size}개")
-            Log.i(TAG, "📱 [앱 모듈] 총 저장된 데이터 수: ${this.sensorDataList.size}개")
+            Log.i(TAG, "[앱 모듈] 워치에서 센서 데이터 목록 수신: ${sensorDataList.size}개")
+            Log.i(TAG, "[앱 모듈] 총 저장된 데이터 수: ${this.sensorDataList.size}개")
         } catch (e: Exception) {
-            Log.e(TAG, "📱 [앱 모듈] 센서 데이터 목록 추가 실패", e)
+            Log.e(TAG, "[앱 모듈] 센서 데이터 목록 추가 실패", e)
         }
     }
 
@@ -220,22 +220,22 @@ class BeforeHomeController(private val context: Context) {
      */
     fun exportSensorDataToCsv(sensorDataList: List<SensorData>) {
         if (sensorDataList.isEmpty()) {
-            Log.w(TAG, "📱 [앱 모듈] 저장할 센서 데이터가 없습니다.")
+            Log.w(TAG, "[앱 모듈] 저장할 센서 데이터가 없습니다.")
             Toast.makeText(context, "저장할 센서 데이터가 없습니다.", Toast.LENGTH_SHORT).show()
             return
         }
         
-        Log.i(TAG, "📱 [앱 모듈] === CSV 파일 저장 시작 ===")
-        Log.i(TAG, "📱 [앱 모듈] 저장할 데이터 수: ${sensorDataList.size}개")
-        Log.i(TAG, "📱 [앱 모듈] 저장 경로: Samsung Sensor Data 폴더")
+        Log.i(TAG, "[앱 모듈] === CSV 파일 저장 시작 ===")
+        Log.i(TAG, "[앱 모듈] 저장할 데이터 수: ${sensorDataList.size}개")
+        Log.i(TAG, "[앱 모듈] 저장 경로: Samsung Sensor Data 폴더")
         
         try {
             val filePath = csvExporter.exportToCsv(sensorDataList)
             
             if (filePath != null) {
-                Log.i(TAG, "📱 [앱 모듈] CSV 파일 저장 성공: $filePath")
-                Log.i(TAG, "📱 [앱 모듈] 파일명: ${filePath.substringAfterLast("/")}")
-                Log.i(TAG, "📱 [앱 모듈] 폴더 경로: ${filePath.substringBeforeLast("/")}")
+                Log.i(TAG, "[앱 모듈] CSV 파일 저장 성공: $filePath")
+                Log.i(TAG, "[앱 모듈] 파일명: ${filePath.substringAfterLast("/")}")
+                Log.i(TAG, "[앱 모듈] 폴더 경로: ${filePath.substringBeforeLast("/")}")
                 
                 Toast.makeText(context, "$MSG_CSV_EXPORT_SUCCESS\n$filePath", Toast.LENGTH_LONG).show()
                 
@@ -246,15 +246,15 @@ class BeforeHomeController(private val context: Context) {
                 logCsvExportSuccess(sensorDataList, filePath)
                 
             } else {
-                Log.e(TAG, "📱 [앱 모듈] CSV 파일 저장 실패")
+                Log.e(TAG, "[앱 모듈] CSV 파일 저장 실패")
                 Toast.makeText(context, MSG_CSV_EXPORT_FAILED, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            Log.e(TAG, "📱 [앱 모듈] CSV 저장 중 오류 발생", e)
+            Log.e(TAG, "[앱 모듈] CSV 저장 중 오류 발생", e)
             Toast.makeText(context, "CSV 저장 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_SHORT).show()
         }
         
-        Log.i(TAG, "📱 [앱 모듈] === CSV 파일 저장 완료 ===")
+        Log.i(TAG, "[앱 모듈] === CSV 파일 저장 완료 ===")
     }
 
     /**
@@ -268,14 +268,14 @@ class BeforeHomeController(private val context: Context) {
         val respiratoryData = sensorDataList.mapNotNull { it.respiratory }
         val ppgAvgData = sensorDataList.mapNotNull { it.ppgAvg }
 
-        Log.i(TAG, "📱 [앱 모듈] === 센서 데이터 통계 ===")
-        Log.i(TAG, "📱 [앱 모듈] 총 데이터 수: ${sensorDataList.size}")
-        Log.i(TAG, "📱 [앱 모듈] 심박수 데이터: ${heartRateData.size}개 (평균: ${if (heartRateData.isNotEmpty()) heartRateData.average().toInt() else 0})")
-        Log.i(TAG, "📱 [앱 모듈] 체온 데이터: ${temperatureData.size}개 (평균: ${if (temperatureData.isNotEmpty()) temperatureData.average().toFloat() else 0f})")
-        Log.i(TAG, "📱 [앱 모듈] 주변 온도 데이터: ${ambientTemperatureData.size}개 (평균: ${if (ambientTemperatureData.isNotEmpty()) ambientTemperatureData.average().toFloat() else 0f})")
-        Log.i(TAG, "📱 [앱 모듈] 호흡수 데이터: ${respiratoryData.size}개 (평균: ${if (respiratoryData.isNotEmpty()) respiratoryData.average().toFloat() else 0f})")
-        Log.i(TAG, "📱 [앱 모듈] PPG 평균 데이터: ${ppgAvgData.size}개 (평균: ${if (ppgAvgData.isNotEmpty()) ppgAvgData.average().toFloat() else 0f})")
-        Log.i(TAG, "📱 [앱 모듈] =================================")
+        Log.i(TAG, "[앱 모듈] === 센서 데이터 통계 ===")
+        Log.i(TAG, "[앱 모듈] 총 데이터 수: ${sensorDataList.size}")
+        Log.i(TAG, "[앱 모듈] 심박수 데이터: ${heartRateData.size}개 (평균: ${if (heartRateData.isNotEmpty()) heartRateData.average().toInt() else 0})")
+        Log.i(TAG, "[앱 모듈] 체온 데이터: ${temperatureData.size}개 (평균: ${if (temperatureData.isNotEmpty()) temperatureData.average().toFloat() else 0f})")
+        Log.i(TAG, "[앱 모듈] 주변 온도 데이터: ${ambientTemperatureData.size}개 (평균: ${if (ambientTemperatureData.isNotEmpty()) ambientTemperatureData.average().toFloat() else 0f})")
+        Log.i(TAG, "[앱 모듈] 호흡수 데이터: ${respiratoryData.size}개 (평균: ${if (respiratoryData.isNotEmpty()) respiratoryData.average().toFloat() else 0f})")
+        Log.i(TAG, "[앱 모듈] PPG 평균 데이터: ${ppgAvgData.size}개 (평균: ${if (ppgAvgData.isNotEmpty()) ppgAvgData.average().toFloat() else 0f})")
+        Log.i(TAG, "[앱 모듈] =================================")
     }
     
     /**
@@ -285,12 +285,12 @@ class BeforeHomeController(private val context: Context) {
         val timestamp = System.currentTimeMillis()
         val timeStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()).format(Date(timestamp))
         
-        Log.i(TAG, "💾 [CSV 저장 완료] === CSV 파일 저장 성공 [$timeStr] ===")
-        Log.i(TAG, "💾 [CSV 저장 완료] 파일 경로: $filePath")
-        Log.i(TAG, "💾 [CSV 저장 완료] 저장된 데이터 수: ${sensorDataList.size}개")
-        Log.i(TAG, "💾 [CSV 저장 완료] 파일 크기: ${getFileSize(filePath)}")
-        Log.i(TAG, "💾 [CSV 저장 완료] 저장 시간: $timeStr")
-        Log.i(TAG, "💾 [CSV 저장 완료] =================================")
+        Log.i(TAG, "[CSV 저장 완료] === CSV 파일 저장 성공 [$timeStr] ===")
+        Log.i(TAG, "[CSV 저장 완료] 파일 경로: $filePath")
+        Log.i(TAG, "[CSV 저장 완료] 저장된 데이터 수: ${sensorDataList.size}개")
+        Log.i(TAG, "[CSV 저장 완료] 파일 크기: ${getFileSize(filePath)}")
+        Log.i(TAG, "[CSV 저장 완료] 저장 시간: $timeStr")
+        Log.i(TAG, "[CSV 저장 완료] =================================")
     }
     
     /**
@@ -340,6 +340,6 @@ class BeforeHomeController(private val context: Context) {
         // 코루틴 정리
         coroutineScope.cancel()
         
-        Log.d(TAG, "📱 [앱 모듈] BeforeHomeController 리소스 정리")
+        Log.d(TAG, "[앱 모듈] BeforeHomeController 리소스 정리")
     }
 }

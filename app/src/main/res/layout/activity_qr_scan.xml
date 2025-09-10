@@ -16,7 +16,7 @@
         app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- 커스텀 오버레이 (스캔 영역 외부를 어둡게 + 파란색 프레임) -->
-    <com.example.hexarworkdemo.view.QRScan.QROverlayView
+    <com.hexarhumancare.hexarwork.view.QRScan.QROverlayView
         android:id="@+id/qr_overlay_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -11,11 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.core.content.ContextCompat
 import com.hexarhumancare.hexarwork.utils.WearableListenerService
-import com.hexarhumancare.hexarwork.model.health.HealthDataRequest
-import com.hexarhumancare.hexarwork.model.health.HealthDataGetResponse
 import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
 import com.hexarhumancare.hexarwork.utils.WatchHealthDataManager
@@ -32,6 +29,7 @@ import androidx.core.app.ActivityCompat
 import kotlin.math.roundToInt
 import org.json.JSONObject
 import org.json.JSONException
+ 
 
 /**
  * AfterHome 화면의 비즈니스 로직 담당 Controller
@@ -350,7 +348,10 @@ class AfterHomeController(private val context: Context) {
                         }
                         discoverRetryCount += 1
                         Log.w(TAG, "discoverServices 폴백 실행(${discoverRetryCount})")
-                        try { gatt.discoverServices() } catch (_: Exception) {}
+                        try {
+                            gatt.discoverServices()
+                        } catch (_: Exception) {
+                        }
                         mainHandler.postDelayed(discoverRetryRunnable!!, 1000)
                     }
                     mainHandler.postDelayed(discoverRetryRunnable!!, 1000)
@@ -417,7 +418,8 @@ class AfterHomeController(private val context: Context) {
                         val props = txCharacteristic.properties
                         val supportsIndicate =
                             (props and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
-                        descriptor.value = if (supportsIndicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        descriptor.value =
+                            if (supportsIndicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                         // CCCD enable 시도 및 재시도 준비 (일부 기기에서 약간의 지연 필요)
                         cccdAcked = false
                         cccdRetryCount = 0
@@ -457,7 +459,10 @@ class AfterHomeController(private val context: Context) {
             Log.d(TAG, "MTU 변경: mtu=$mtu status=$status")
             if (!servicesDiscovered) {
                 Log.d(TAG, "MTU 이후 discoverServices 재시도")
-                try { gatt.discoverServices() } catch (_: Exception) {}
+                try {
+                    gatt.discoverServices()
+                } catch (_: Exception) {
+                }
             }
         }
 
@@ -497,6 +502,7 @@ class AfterHomeController(private val context: Context) {
                 }
             }
         }
+
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             Log.d(TAG, "CCCD 쓰기 완료: status=$status uuid=${descriptor.uuid}")
@@ -627,31 +633,72 @@ class AfterHomeController(private val context: Context) {
         }
     }
 
-    /**
-     * 아두이노에서 받은 데이터 파싱
-     * 예상 포맷: "sampleTime:1000\tLumbarFEAng:45\tfreeFallFlag:0\n" 또는 JSON {"LumbarFEAng":45, ...}
-     * 또한 단순 키 "angle"(텍스트/JSON)도 허용
-     */
+    //아두이노에서 수신 받은 데이터 파싱
     private fun parseArduinoData(data: String) {
+        if (data.isBlank()) return
         try {
-            Log.d(TAG, "아두이노 데이터 수신: $data")
-
             var lumbarAngle = 0
             var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
-            Log.d(TAG, "Lumbar Raw Data = " + data)
-            // 1) 우선 정규식으로 텍스트 키-값 파싱 (대소문자/키변형/구분자 호환)
-            val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
-            val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
-            if (angleMatch != null) {
-                lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
-                lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
-            }
-            if (freeFallMatch != null) {
-                freeFallFlag = freeFallMatch.groupValues[1] == "1"
+            Log.d(TAG, "Lumbar Raw Data = $data")
+
+            // 0) 파이프 구분 포맷 우선 파싱
+            run {
+                if (data.contains('|') && data.contains(':')) {
+                    val parts = data.split('|').filter { it.isNotBlank() }
+                    val dataMap = mutableMapOf<String, String>()
+                    for (part in parts) {
+                        val idx = part.indexOf(':')
+                        if (idx > 0 && idx < part.length - 1) {
+                            val key = part.substring(0, idx).trim()
+                            val value = part.substring(idx + 1).trim()
+                            if (key.isNotEmpty()) dataMap[key] = value
+                        }
+                    }
+
+                    // angle 키 탐색 (우선순위: angle, LumbarAngle, LumbarFEAng)
+                    val angleStr = dataMap.entries.firstOrNull {
+                        it.key.equals("angle", true) || it.key.equals("LumbarAngle", true) || it.key.equals("LumbarFEAng", true)
+                    }?.value
+                    angleStr?.toFloatOrNull()?.let {
+                        lumbarAngleFloat = it
+                        lumbarAngle = it.roundToInt()
+                    }
+
+                    // 낙상 플래그 탐색 (fall, freeFall, freeFallFlag)
+                    val fallStr = dataMap.entries.firstOrNull {
+                        it.key.equals("fall", true) || it.key.equals("freeFall", true) || it.key.equals("freeFallFlag", true)
+                    }?.value
+                    if (fallStr != null) {
+                        freeFallFlag = when (fallStr.trim()) {
+                            "1" -> true
+                            "0" -> false
+                            else -> fallStr.equals("true", true)
+                        }
+                    }
+
+                    // elapse 로그 참고용
+                    dataMap.entries.firstOrNull { it.key.equals("elapsed", true) }?.value?.toLongOrNull()?.let { elapsedMs ->
+                        Log.v(TAG, "pipe-parse: elapsed=${elapsedMs} ms")
+                    }
+                }
             }
 
-            // 2) 텍스트 파싱에 실패했다면 JSON 부분으로 폴백
+            // 텍스트 키-값 정규식 파싱 (파이프 파싱 실패 시)
+            if (lumbarAngleFloat == null) {
+                val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+                if (angleMatch != null) {
+                    lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
+                    lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+                }
+            }
+
+                val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
+                if (freeFallMatch != null) {
+                    freeFallFlag = freeFallMatch.groupValues[1] == "1"
+                }
+
+            // JSON 폴백
             if (lumbarAngleFloat == null) {
                 try {
                     val start = data.indexOf('{')
@@ -690,42 +737,38 @@ class AfterHomeController(private val context: Context) {
                 Log.w(TAG, "허리각 값을 파싱하지 못했습니다.")
             }
 
-			// 데이터 검증 후 업데이트
-			if (isValidLumbarAngle(lumbarAngle)) {
-				// 낙상 감지 시에는 즉시 처리 (쓰로틀링 무시)
-				if (freeFallFlag) {
-					onFreeFallDetected?.invoke()
-				}
+            // 데이터 검증 및 반영
+            if (isValidLumbarAngle(lumbarAngle)) {
+                if (freeFallFlag) {
+                    onFreeFallDetected?.invoke()
+                }
+                updateHealthData(
+                    lumbarAngle = lumbarAngle,
+                    freeFallDetected = freeFallFlag
+                )
+                saveHealthDataToServer(lumbarAngle = lumbarAngle)
 
-				updateHealthData(
-					lumbarAngle = lumbarAngle,
-					freeFallDetected = freeFallFlag
-				)
+                // UI에 소수 포함 허리각 브로드캐스트 + 직접 콜백
+                try {
+                    lumbarAngleFloat?.let { angleF ->
+                        onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
+                        val intent = Intent(WearableListenerService.ACTION_HEALTH_DATA).apply {
+                            setPackage(context.packageName)
+                            putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
+                        }
+                        context.sendBroadcast(intent)
+                    }
+                } catch (_: Exception) {}
 
-				// 서버에 저장
-				saveHealthDataToServer(lumbarAngle = lumbarAngle)
-
-				// UI에도 소수 포함 허리각 브로드캐스트 (Activity에서 수신) + 직접 콜백
-				try {
-					lumbarAngleFloat?.let { angleF ->
-						onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
-						val intent = Intent(WearableListenerService.ACTION_HEALTH_DATA).apply {
-							setPackage(context.packageName)
-							putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
-						}
-						context.sendBroadcast(intent)
-					}
-				} catch (_: Exception) {}
-
-				Log.d(TAG, "아두이노 데이터 처리 완료: Angle=$lumbarAngle (raw=${lumbarAngleFloat}), FreeFall=$freeFallFlag")
-			} else {
-				Log.w(TAG, "유효하지 않은 허리각 값: $lumbarAngle (raw=${lumbarAngleFloat})")
-			}
-
+                Log.d(TAG, "아두이노 데이터 처리 완료: Angle=$lumbarAngle (raw=${lumbarAngleFloat}), FreeFall=$freeFallFlag")
+            } else {
+                Log.w(TAG, "유효하지 않은 허리각 값: $lumbarAngle (raw=${lumbarAngleFloat})")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "아두이노 데이터 파싱 오류: $data", e)
         }
     }
+
 
     /**
      * Wear OS 생체신호 데이터 처리
