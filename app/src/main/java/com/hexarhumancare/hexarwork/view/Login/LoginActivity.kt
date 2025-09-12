@@ -1,11 +1,13 @@
 package com.hexarhumancare.hexarwork.view.Login
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import androidx.activity.ComponentActivity
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.Login.LoginController
+import com.hexarhumancare.hexarwork.view.TermsAgree.TermsAgreementActivity
 
 class LoginActivity : ComponentActivity() {
 
@@ -64,9 +66,9 @@ class LoginActivity : ComponentActivity() {
         }
 
         btnSignup.setOnClickListener {
-            Log.d(TAG, "계정만들기 버튼 클릭됨 - Toast 메시지 표시")
-            // Toast 메시지로 "기능 구현 중입니다" 표시
-            android.widget.Toast.makeText(this, "기능 구현 중입니다", android.widget.Toast.LENGTH_SHORT).show()
+            Log.d(TAG, "계정만들기 버튼 클릭됨 - TermsAgreementActivity로 이동")
+            val intent = Intent(this, TermsAgreementActivity::class.java)
+            startActivity(intent)
         }
 
         Log.d(TAG, "클릭 리스너 설정 완료")

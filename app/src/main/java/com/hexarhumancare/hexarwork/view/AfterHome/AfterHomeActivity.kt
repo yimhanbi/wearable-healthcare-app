@@ -326,6 +326,8 @@ class AfterHomeActivity : ComponentActivity(),
 
 		// 워치 데이터 수신을 위한 필터 (WearableListenerService에서 오는 데이터)
 		val wearFilter = IntentFilter(WearableListenerService.ACTION_HEALTH_DATA)
+		// 아두이노(허리각) 전용 필터
+		val arduinoFilter = IntentFilter(WearableListenerService.ACTION_ARDUINO_LUMBAR)
 		Log.d(TAG, "WearableListenerService 필터 생성: ${WearableListenerService.ACTION_HEALTH_DATA}")
 
 		// 워치에서 직접 보내는 브로드캐스트도 수신 (백업용)
@@ -344,7 +346,7 @@ class AfterHomeActivity : ComponentActivity(),
 				Log.i(TAG, "수신된 브로드캐스트 액션: ${intent.action}")
 				Log.d(TAG, "Intent extras: ${intent.extras?.keySet()?.joinToString(", ")}")
 
-				// WearableListenerService를 통한 데이터
+				// WearableListenerService를 통한 Wear 데이터
 				if (intent.action == WearableListenerService.ACTION_HEALTH_DATA) {
 					Log.i(TAG, "WearableListenerService 데이터 수신됨!")
 
@@ -358,7 +360,7 @@ class AfterHomeActivity : ComponentActivity(),
 					Log.i(TAG, "파싱된 데이터: HR=$hr, RR=$rr, OT=$obj, AT=$amb, LA=$lumbar, FF=$freeFall")
 					updateWearHealthData(hr, rr, obj, amb, lumbar, freeFall)
 				}
-				// 워치에서 직접 보내는 데이터
+				// 워치에서 직접 보내는 데이터 (백업)
 				else if (intent.action == "com.hexarhumancare.hexarwork.ACTION_SENSOR_DATA") {
 					Log.i(TAG, "Direct Wear 데이터 수신됨!")
 
@@ -369,6 +371,14 @@ class AfterHomeActivity : ComponentActivity(),
 
 					Log.i(TAG, "파싱된 직접 데이터: HR=$hr, RR=$rr, OT=$obj, AT=$amb")
 					updateWearHealthData(hr, rr, obj, amb, -1f, false)
+				}
+				// 아두이노 허리각 데이터 전용 액션
+				else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
+					val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
+					val freeFall = intent.getBooleanExtra("freeFallDetected", false)
+					if (lumbar >= 0f) {
+						updateWearHealthData(-1, -1, -1f, -1f, lumbar, freeFall)
+					}
 				}
 				else {
 					Log.w(TAG, "알 수 없는 액션: ${intent.action}")
@@ -393,6 +403,14 @@ class AfterHomeActivity : ComponentActivity(),
 				ContextCompat.RECEIVER_EXPORTED
 			)
 			Log.i(TAG, "Direct Wear 브로드캐스트 리시버 등록 완료")
+
+			ContextCompat.registerReceiver(
+				this,
+				wearReceiver,
+				arduinoFilter,
+				ContextCompat.RECEIVER_EXPORTED
+			)
+			Log.i(TAG, "Arduino Lumbar 브로드캐스트 리시버 등록 완료")
 
 			healthReceiver = wearReceiver
 
@@ -438,8 +456,24 @@ class AfterHomeActivity : ComponentActivity(),
 			updateLumbarDataRaw(lumbarAngle, freeFallDetected)
 		}
 
-		// 서버 저장 기능 추가
-		saveToServer(heartRate, respiratoryRate, objectTemp, ambientTemp, lumbarAngle)
+		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
+		val hasValidHr = heartRate in 30..220
+		val hasValidRr = respiratoryRate in 8..40
+		val hasValidTemp = objectTemp in 30f..47f
+		val hasValidAmb = ambientTemp in -20f..60f
+		// 서버 저장은 주요 바이탈 3종+주변온도가 모두 유효할 때만 수행
+		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
+		if (readyForSave) {
+			saveToServer(
+				heartRate = if (hasValidHr) heartRate else -1,
+				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
+				objectTemp = if (hasValidTemp) objectTemp else -1f,
+				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
+				lumbarAngle = lumbarAngle
+			)
+		} else {
+			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
+		}
 
 				// CSV 수집 중이면 샘플 저장
 				if (isDataCollecting) {
@@ -622,18 +656,26 @@ class AfterHomeActivity : ComponentActivity(),
 			val severity = HealthThresholds.classifyTemperature(obj.toDouble())
 			Log.d(TAG, "Temp severity: $severity")
 
-			containerTemperature.background = null
+			// 주변온도도 위험이면 허리각과 동일 Warning 스타일 적용
+			val warnByAmbient = if (amb >= 0f) (amb >= 60f) else false
 			containerTemperature.foreground = null
-			if (severity == Severity.WARNING) {
-				containerTemperature.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
-				containerTemperature.foreground = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
-				tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			} else if (severity == Severity.CAUTION) {
-				containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
-				tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-			} else {
-				containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
-				tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+			when {
+				severity == Severity.WARNING || warnByAmbient -> {
+					containerTemperature.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
+					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
+					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+				}
+				severity == Severity.CAUTION -> {
+					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
+					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+				}
+				else -> {
+					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+				}
 			}
 			lastBodyTemp = obj.toDouble()
 		}
@@ -653,7 +695,6 @@ class AfterHomeActivity : ComponentActivity(),
 			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
 			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
 			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			tvLumbarAngle.text = "${angle}°"
 			val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
 			val sizePx = (6 * resources.displayMetrics.density).toInt()
 			dot?.setBounds(0, 0, sizePx, sizePx)
@@ -663,8 +704,6 @@ class AfterHomeActivity : ComponentActivity(),
 			showFallBanner(R.string.fall_banner_title, R.string.fall_banner_subtitle)
 		} else {
 			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
-			containerLumbar.setBackgroundResource(0)
-			containerLumbar.setBackground(ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray))
 			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, android.R.color.black))
 			tvLumbarLabelKr.setCompoundDrawables(null, null, null, null)
 		}
@@ -676,9 +715,10 @@ class AfterHomeActivity : ComponentActivity(),
 	private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 		Log.d(TAG, "updateLumbarDataRaw 호출됨: angle=$angle, freeFall=$freeFallDetected")
 		
-		// UI 업데이트 스로틀링 (1초)
+		// UI 업데이트 스로틀링 (1초) - 위험 상태는 즉시 표시(스로틀 무시)
 		val now = System.currentTimeMillis()
-		if (now - lumbarLastUiMs < uiUpdateIntervalMs) {
+		val isDanger = freeFallDetected || kotlin.math.abs(angle) > 100f
+		if (now - lumbarLastUiMs < uiUpdateIntervalMs && !isDanger) {
 			Log.d(TAG, "UI 업데이트 스로틀링으로 인해 건너뜀: ${now - lumbarLastUiMs}ms < ${uiUpdateIntervalMs}ms")
 			return
 		}
@@ -686,7 +726,6 @@ class AfterHomeActivity : ComponentActivity(),
 		
 		Log.d(TAG, "UI 업데이트 실행: tvLumbarAngle에 ${angle.toInt()}° 설정")
 		tvLumbarAngle.text = "${angle.toInt()}°"
-		val isDanger = freeFallDetected || kotlin.math.abs(angle) > 100f
 		if (isDanger) {
 			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
 			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)

@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!--Hexar Logo -->
+    <ImageView
+        android:id="@+id/iv_logo"
+        android:layout_width="@dimen/login_logo_width"
+        android:layout_height="@dimen/login_logo_height"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="24dp"
+        android:contentDescription="Hexar 로고"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_hexar_logo_blue" />
+
+    <!-- 5단계 세그먼트 프로그레스 -->
+    <LinearLayout
+        android:id="@+id/segmented_progress"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <View
+            android:id="@+id/seg_1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/segment_active"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/seg_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/segment_inactive"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/seg_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/segment_inactive"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/seg_4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/segment_inactive"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/seg_5"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/segment_inactive" />
+
+    </LinearLayout>
+
+    <!-- 텍스트 그룹 -->
+    <LinearLayout
+        android:id="@+id/text_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="24dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_subtitle_line1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="sans-serif"
+            android:gravity="start"
+            android:text="@string/terms_agreement_title1"
+            android:textColor="@color/text_black"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_subtitle_line2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif"
+            android:gravity="start"
+            android:text="@string/terms_agreement_title2"
+            android:textColor="@color/text_gray"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tv_subtitle_line3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
+            android:gravity="start"
+            android:text="@string/terms_agreement_title3"
+            android:textColor="@color/text_gray"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+
+    </LinearLayout>
+
+
+    <!-- 체크박스 그룹 -->
+    <LinearLayout
+        android:id="@+id/checkbox_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="70dp"
+        android:layout_marginEnd="24dp"
+        android:orientation="vertical">
+
+        <!-- 전체 동의 체크박스 -->
+        <CheckBox
+            android:id="@+id/terms_checkbox1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:button="@drawable/cb_light_gray_checked"
+            android:minWidth="24dp"
+            android:minHeight="24dp"
+            android:paddingStart="8dp"
+            android:paddingLeft="8dp"
+            android:text="@string/terms_checkbox1"
+            android:textColor="#28303B"
+            android:textSize="14sp"
+            app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+        <!-- 구분 선  -->
+        <View
+            android:id="@+id/divider_line"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/border_light_gray" />
+
+        <!-- 서비스 이용 약관 동의 -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/terms_checkbox2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/cb_light_gray_checked"
+                android:minWidth="24dp"
+                android:minHeight="24dp"
+                android:paddingStart="8dp"
+                android:paddingLeft="8dp"
+                android:text="@string/terms_checkbox2"
+                android:textColor="#28303B"
+                android:textSize="14sp"
+                app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+            <TextView
+                android:id="@+id/tv_terms_view2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="15dp"
+                android:text="보기"
+                android:textColor="@color/hexar_blue"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- 개인정보 수집 및 이용 동의 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/terms_checkbox3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/cb_light_gray_checked"
+                android:minWidth="24dp"
+                android:minHeight="24dp"
+                android:paddingStart="8dp"
+                android:paddingLeft="8dp"
+                android:text="@string/terms_checkbox3"
+                android:textColor="#28303B"
+                android:textSize="14sp"
+                app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+            <TextView
+                android:id="@+id/tv_terms_view3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="15dp"
+                android:text="보기"
+                android:textColor="@color/hexar_blue"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- 민감 정보 수집 및 이용 동의 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/terms_checkbox4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/cb_light_gray_checked"
+                android:minWidth="24dp"
+                android:minHeight="24dp"
+                android:paddingStart="8dp"
+                android:paddingLeft="8dp"
+                android:text="@string/terms_checkbox4"
+                android:textColor="#28303B"
+                android:textSize="14sp"
+                app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+            <TextView
+                android:id="@+id/tv_terms_view4"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="15dp"
+                android:text="보기"
+                android:textColor="@color/hexar_blue"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- 위치 기반 서비스 이용 동의(필수) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/terms_checkbox5"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/cb_light_gray_checked"
+                android:minWidth="24dp"
+                android:minHeight="24dp"
+                android:paddingStart="8dp"
+                android:paddingLeft="8dp"
+                android:text="@string/terms_checkbox5"
+                android:textColor="#28303B"
+                android:textSize="14sp"
+                app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+            <TextView
+                android:id="@+id/tv_terms_view5"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="15dp"
+                android:text="보기"
+                android:textColor="@color/hexar_blue"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- 광고성 정보의 수신 동의 약관  -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/terms_checkbox6"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/cb_light_gray_checked"
+                android:minWidth="24dp"
+                android:minHeight="24dp"
+                android:paddingStart="8dp"
+                android:paddingLeft="8dp"
+                android:text="@string/terms_checkbox6"
+                android:textColor="#28303B"
+                android:textSize="14sp"
+                app:buttonCompat="@drawable/cb_light_gray_checked" />
+
+            <TextView
+                android:id="@+id/tv_terms_view6"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="15dp"
+                android:text="보기"
+                android:textColor="@color/hexar_blue"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+
+    <!-- 버튼 그룹 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="40dp"
+        android:layout_marginBottom="24dp"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/terms_next"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/login_button_height"
+            android:background="@drawable/btn_blue_rounded"
+            android:layout_marginBottom="8dp"
+            android:text="@string/terms_next"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp" />
+
+        <Button
+            android:id="@+id/terms_back"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/login_button_height_alt"
+            android:background="@drawable/btn_white_blue_border"
+            android:backgroundTint="@null"
+            app:backgroundTint="@null"
+            app:rippleColor="@android:color/transparent"
+            android:text="@string/terms_back"
+            android:textColor="@color/hexar_blue"
+            android:textSize="16sp"
+            app:cornerRadius="10dp" />
+
+    </LinearLayout>
+
+</LinearLayout>
+
+</ScrollView>

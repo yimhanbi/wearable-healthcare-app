@@ -129,6 +129,8 @@ class WearableListenerService : WearableListenerService() {
 
 	companion object {
 		const val ACTION_HEALTH_DATA = "com.hexarhumancare.hexarwork.ACTION_HEALTH_DATA"
+		// Arduino(허리각) 전용 브로드캐스트 액션 - Wear 데이터와 분리
+		const val ACTION_ARDUINO_LUMBAR = "com.hexarhumancare.hexarwork.ACTION_ARDUINO_LUMBAR"
 		const val EXTRA_HR = "heartRate"
 		const val EXTRA_RR = "respiratoryRate"
 		const val EXTRA_OBJ_TEMP = "objectTemperature"

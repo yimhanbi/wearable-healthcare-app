@@ -208,18 +208,9 @@
             </LinearLayout>
 
             <!-- 중앙: 심박수 아이콘 -->
-            <ImageView
-                android:id="@+id/iv_heart_rate_icon"
-                android:layout_width="@dimen/heart_icon_width"
-                android:layout_height="@dimen/heart_icon_height"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_heart_rate"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
 
             <!-- 우측 하단: 심박수 값 -->
+
             <LinearLayout
                 android:id="@+id/ll_heartrate_value"
                 android:layout_width="wrap_content"
@@ -278,6 +269,20 @@
                     android:textSize="@dimen/text_small" />
 
             </LinearLayout>
+
+            <!-- 중앙: 심박수 아이콘 -->
+            <ImageView
+                android:id="@+id/iv_heart_rate_icon"
+                android:layout_width="153dp"
+                android:layout_height="118dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_heart_rate"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="0.6"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_bias="0.4" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

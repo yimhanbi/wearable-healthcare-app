@@ -31,6 +31,30 @@
     <string name ="password_hint">비밀번호를 입력해 주세요.</string>
     <string name ="cb_auto_login">자동로그인</string>
 
+    <!-- terms_agreement -->
+    <string name = "terms_agreement_title1">약관 동의</string>
+    <string name = "terms_agreement_title2">필수 약관에 모두 동의하셔야 가입이 가능합니다.</string>
+    <string name = "terms_agreement_title3">각 약관의 내용을 확인하시고 동의 여부를 선택해주세요.</string>
+    <string name = "terms_checkbox1">전체 동의 </string>
+    <string name = "terms_checkbox2">서비스 이용 약관 동의 (필수)</string>
+    <string name = "terms_checkbox3">개인정보 수집 및 이용 동의 (필수)</string>
+    <string name = "terms_checkbox4">민감 정보 수집 및 이용 동의 (필수)</string>
+    <string name = "terms_checkbox5">위치 기반 서비스 이용 동의 (필수)</string>
+    <string name = "terms_checkbox6">광고성 정보의 수신 동의 약관</string>"
+    <string name = "terms_next">다음</string>
+    <string name = "terms_back">뒤로가기</string>
+
+
+    <!-- phone_number_verification  -->
+    <string name = "phone_number_verification_title1">전화번호 인증</string>
+    <string name = "phone_number_verification_title2">본인 확인을 위해 전화번호를 인증해주세요.</string>"
+    <string name = "phone_number_verification_title3">전화번호는 다른 회원과 중복될 수 없습니다.</string>
+
+
+
+
+
+
 
     <!--Before Home View -->
     <string name ="user_name">김우현님</string>
@@ -71,6 +95,10 @@
     <string name="unit_per_min"> /min</string>
     <string name="ambient_temperature_format">/%1$d°C</string>
     <string name="ambient_temperature_sample">/36°C</string>
+
+
+
+
 
     <!-- Fall alert banner -->
     <string name="fall_banner_title">넘어지셨나요?</string>

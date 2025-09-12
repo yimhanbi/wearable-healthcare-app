@@ -1,6 +1,358 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:app="http://schemas.android.com/apk/res-auto"
              android:layout_width="match_parent"
-             android:layout_height="match_parent">
+             android:layout_height="match_parent"
+             android:background="@color/white">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!--Hexar Logo -->
+        <ImageView
+            android:id="@+id/iv_logo"
+            android:layout_width="@dimen/login_logo_width"
+            android:layout_height="@dimen/login_logo_height"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="24dp"
+            android:contentDescription="Hexar 로고"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_hexar_logo_blue" />
+
+        <!-- 5단계 세그먼트 프로그레스 -->
+        <LinearLayout
+            android:id="@+id/segmented_progress"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <View
+                android:id="@+id/seg_1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/segment_active"
+                android:layout_marginEnd="6dp" />
+
+            <View
+                android:id="@+id/seg_2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/segment_active"
+                android:layout_marginEnd="6dp" />
+
+            <View
+                android:id="@+id/seg_3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/segment_inactive"
+                android:layout_marginEnd="6dp" />
+
+            <View
+                android:id="@+id/seg_4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/segment_inactive"
+                android:layout_marginEnd="6dp" />
+
+            <View
+                android:id="@+id/seg_5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/segment_inactive" />
+
+        </LinearLayout>
+
+
+        <!-- 텍스트 그룹 -->
+        <LinearLayout
+            android:id="@+id/text_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_verification_title1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="sans-serif"
+                android:gravity="start"
+                android:text="@string/phone_number_verification_title1"
+                android:textColor="@color/text_black"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_verification_title2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="sans-serif"
+                android:gravity="start"
+                android:text="@string/phone_number_verification_title2"
+                android:textColor="@color/text_gray"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+
+            <TextView
+                android:id="@+id/tv_verification_title3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:gravity="start"
+                android:text="@string/phone_number_verification_title3"
+                android:textColor="@color/text_gray"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+
+        </LinearLayout>
+
+        <!-- 입력 폼 그룹 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="24dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="16dp">
+
+            <!-- 이름 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="이름"
+                android:textColor="@color/text_black"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_textfield_outline"
+                android:padding="12dp"
+                android:hint="이름을 입력해주세요."
+                android:textColor="@color/text_black"
+                android:textColorHint="@color/text_mid_gray" />
+
+            <!-- 생년월일/성별 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="생년월일/성별"
+                android:textColor="@color/text_black"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+
+                <!-- 생년월일 6자리 -->
+                <EditText
+                    android:id="@+id/et_birth"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_textfield_outline"
+                    android:gravity="center_vertical|start"
+                    android:hint="•••••••"
+                    android:includeFontPadding="false"
+                    android:inputType="number"
+                    android:maxLength="6"
+                    android:padding="12dp"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/text_black"
+                    android:textColorHint="@color/text_mid_gray"
+                    android:textSize="28sp" />
+
+                <!-- 구분자 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="-"
+                    android:textColor="@color/text_black"
+                    android:textSize="18sp" />
+
+                <!-- 성별 1자리 -->
+                <EditText
+                    android:id="@+id/et_gender_digit"
+                    android:layout_width="56dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_textfield_outline"
+                    android:gravity="center"
+                    android:hint="•"
+                    android:inputType="number"
+                    android:maxLength="1"
+                    android:textColor="@color/text_black"
+                    android:textColorHint="@color/text_mid_gray"
+                    android:textSize="28sp" />
+
+                <!-- 나머지 자리 마스킹 -->
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="•••••••"
+                    android:textColor="@color/text_black"
+                    android:textSize="28sp" />
+            </LinearLayout>
+
+            <!-- 전화번호 라벨 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="전화번호"
+                android:textColor="@color/text_black"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <!-- 통신사 드롭다운 + 번호 입력 + 요청 버튼 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+
+                <Spinner
+                    android:id="@+id/sp_carrier"
+                    android:layout_width="100dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_spinner_dropdown"
+                    android:paddingEnd="32dp"
+                    android:paddingRight="32dp" />
+
+                <EditText
+                    android:id="@+id/et_phone"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_textfield_outline"
+                    android:padding="12dp"
+                    android:inputType="phone"
+                    android:hint="숫자만 입력"
+                    android:textColor="@color/text_black"
+                    android:textColorHint="@color/text_mid_gray" />
+
+                <Button
+                    android:id="@+id/btn_request_code"
+                    android:layout_width="120dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_light_gray_with_gray_border"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"
+                    android:text="인증번호 요청"
+                    android:textColor="@color/text_black"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <!-- 인증번호 라벨 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="인증번호"
+                android:textColor="@color/text_black"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+
+                <EditText
+                    android:id="@+id/et_code"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_textfield_outline"
+                    android:padding="12dp"
+                    android:hint="전송된 4자리 인증번호 입력"
+                    android:inputType="number"
+                    android:textColor="@color/text_black"
+                    android:textColorHint="@color/text_mid_gray" />
+
+                <Button
+                    android:id="@+id/btn_verify"
+                    android:layout_width="96dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_light_gray_with_gray_border"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"
+                    android:text="확인"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+
+            </LinearLayout>
+        <!-- 버튼 그룹 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginTop="40dp"
+            android:layout_marginBottom="24dp"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/terms_next"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/login_button_height"
+                android:background="@drawable/btn_blue_rounded"
+                android:layout_marginBottom="8dp"
+                android:text="@string/terms_next"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
+
+            <Button
+                android:id="@+id/terms_back"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/login_button_height_alt"
+                android:background="@drawable/btn_white_rounded"
+                android:backgroundTint="@null"
+                android:text="@string/terms_back"
+                android:textColor="@color/black"
+                android:textSize="16sp"
+                app:cornerRadius="10dp" />
+
+
+        </LinearLayout>
+
+
+
+</LinearLayout>
+
+</ScrollView>

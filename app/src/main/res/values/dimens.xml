@@ -92,7 +92,7 @@
     <dimen name="qr_button_size">64dp</dimen>
     <dimen name="qr_button_icon_size">28dp</dimen>
     <dimen name="qr_button_icon_margin_top">-46dp</dimen>
-    <dimen name="qr_button_spacing">120dp</dimen>
+    <dimen name="qr_button_spacing">140dp</dimen>
     
     <!-- ======================================== -->
     <!-- QR SCAN FAILURE ACTIVITY -->
@@ -155,8 +155,8 @@
     <dimen name="button_margin_top">16dp</dimen>
     <dimen name="data_status_margin_top">16dp</dimen>
     <dimen name="data_count_margin_top">8dp</dimen>
-    <dimen name="heart_icon_width">163.48dp</dimen>
-    <dimen name="heart_icon_height">162.84dp</dimen>
+    <dimen name="heart_icon_width">100dp</dimen>
+    <dimen name="heart_icon_height">100dp</dimen>
     <dimen name="resp_icon_width">163dp</dimen>
     <dimen name="resp_icon_height">100dp</dimen>
     
@@ -248,7 +248,7 @@
     <!-- CONNECTION SUCCESS SCREEN (연결 성공 화면) -->
     <!-- ======================================== -->
     <dimen name="connection_success_message_margin_top">200dp</dimen>
-    <dimen name="connection_success_device_margin_top">22dp</dimen>
+    <dimen name="connection_success_device_margin_top">15dp</dimen>
     <dimen name="connection_success_icon_margin_top">48dp</dimen>
     <dimen name="connection_success_icon_size">120dp</dimen>
 

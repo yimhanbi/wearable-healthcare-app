@@ -41,14 +41,14 @@
         android:hint="@string/id_hint"
         android:padding="12dp"
         android:textColor="@color/text_black"
-        android:textColorHint="@color/text_light_gray"
+        android:textColorHint="@color/text_mid_gray"
         android:textSize="16sp" />
 
     <View
         android:id="@+id/divider_id"
         android:layout_width="match_parent"
         android:layout_height="@dimen/register_divider_height"
-        android:background="@color/text_light_gray"
+        android:background="@color/text_mid_gray"
         android:layout_marginBottom="@dimen/register_input_margin_bottom_medium" />
 
     <!-- 비밀번호 입력 필드 -->
@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/password_hint"
-        android:textColorHint="@color/text_light_gray"
+        android:textColorHint="@color/text_mid_gray"
         android:textColor="@color/text_black"
         android:textSize="16sp"
         android:background="@null"
@@ -79,7 +79,7 @@
         android:id="@+id/divider_password"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/text_light_gray"
+        android:background="@color/text_mid_gray"
         android:layout_marginBottom="12dp" />
 
     <!-- 자동 로그인 체크박스 -->
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:padding="4dp"
             android:text="|"
-            android:textColor="@color/text_light_gray"
+            android:textColor="@color/text_mid_gray"
             android:textSize="14sp" />
 
         <TextView
@@ -154,7 +154,7 @@
             android:layout_height="wrap_content"
             android:padding="4dp"
             android:text="|"
-            android:textColor="@color/text_light_gray"
+            android:textColor="@color/text_mid_gray"
             android:textSize="14sp" />
 
         <TextView
