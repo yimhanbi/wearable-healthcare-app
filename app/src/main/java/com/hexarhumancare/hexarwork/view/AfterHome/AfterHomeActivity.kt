@@ -350,15 +350,23 @@ class AfterHomeActivity : ComponentActivity(),
 				if (intent.action == WearableListenerService.ACTION_HEALTH_DATA) {
 					Log.i(TAG, "WearableListenerService 데이터 수신됨!")
 
-					val hr = intent.getIntExtra(WearableListenerService.EXTRA_HR, -1)
-					val rr = intent.getIntExtra(WearableListenerService.EXTRA_RR, -1)
-					val obj = intent.getFloatExtra(WearableListenerService.EXTRA_OBJ_TEMP, -1f)
-					val amb = intent.getFloatExtra(WearableListenerService.EXTRA_AMB_TEMP, -1f)
-					val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
+					val hasHr = intent.hasExtra(WearableListenerService.EXTRA_HR)
+					val hasRr = intent.hasExtra(WearableListenerService.EXTRA_RR)
+					val hasObj = intent.hasExtra(WearableListenerService.EXTRA_OBJ_TEMP)
+					val hasAmb = intent.hasExtra(WearableListenerService.EXTRA_AMB_TEMP)
+					val hr = if (hasHr) intent.getIntExtra(WearableListenerService.EXTRA_HR, -1) else -1
+					val rr = if (hasRr) intent.getIntExtra(WearableListenerService.EXTRA_RR, -1) else -1
+					val obj = if (hasObj) intent.getFloatExtra(WearableListenerService.EXTRA_OBJ_TEMP, -1f) else -1f
+					val amb = if (hasAmb) intent.getFloatExtra(WearableListenerService.EXTRA_AMB_TEMP, -1f) else -1f
 					val freeFall = intent.getBooleanExtra("freeFallDetected", false)
 
-					Log.i(TAG, "파싱된 데이터: HR=$hr, RR=$rr, OT=$obj, AT=$amb, LA=$lumbar, FF=$freeFall")
-					updateWearHealthData(hr, rr, obj, amb, lumbar, freeFall)
+					// 허리각은 이 액션에서 처리하지 않음
+					Log.i(TAG, "파싱된 데이터: HR=$hr, RR=$rr, OT=$obj, AT=$amb, FF=$freeFall")
+					if (hasHr || hasRr || hasObj || hasAmb) {
+						updateWearHealthData(hr, rr, obj, amb, -1f, freeFall)
+					} else {
+						Log.v(TAG, "바이탈 없음 - ACTION_HEALTH_DATA 무시")
+					}
 				}
 				// 워치에서 직접 보내는 데이터 (백업)
 				else if (intent.action == "com.hexarhumancare.hexarwork.ACTION_SENSOR_DATA") {
@@ -377,7 +385,8 @@ class AfterHomeActivity : ComponentActivity(),
 					val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
 					val freeFall = intent.getBooleanExtra("freeFallDetected", false)
 					if (lumbar >= 0f) {
-						updateWearHealthData(-1, -1, -1f, -1f, lumbar, freeFall)
+						// 허리각 전용: 바이탈 로그/갱신 없이 허리각 UI만 갱신
+						updateLumbarDataRaw(lumbar, freeFall)
 					}
 				}
 				else {

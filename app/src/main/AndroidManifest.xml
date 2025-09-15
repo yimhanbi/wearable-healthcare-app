@@ -116,17 +116,18 @@
 			android:exported="true"
 			android:theme="@style/Theme.HexarWorkDemo" />
 
-		<!-- 약관 동의 화면 -->
+		<!-- 약관 동의/전화번호 인증 화면 (임시 비활성화) -->
+		<!--
 		<activity
 			android:name="com.hexarhumancare.hexarwork.view.TermsAgree.TermsAgreementActivity"
 			android:exported="false"
 			android:theme="@style/Theme.HexarWorkDemo.NoActionBar" />
 
-		<!-- 전화번호 인증 화면 -->
 		<activity
 			android:name="com.hexarhumancare.hexarwork.view.PhoneNumVerifi.PhoneNumVerifiActivity"
 			android:exported="false"
 			android:theme="@style/Theme.HexarWorkDemo.NoActionBar" />
+		-->
 
 
 

@@ -71,7 +71,7 @@ interface HexarWorkApiService {
         @Body request: HealthDataRequest
     ): Response<ApiResponse<Any>>
 
-    @GET("health/last")
+    @GET("health/last/one")
     suspend fun getLatestHealthData(
         @Header("authorization") authorization: String
     ): Response<ApiResponse<HealthDataBody>>

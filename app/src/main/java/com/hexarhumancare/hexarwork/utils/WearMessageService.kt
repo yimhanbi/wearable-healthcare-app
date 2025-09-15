@@ -44,13 +44,7 @@ class WearMessageService : Service(), MessageClient.OnMessageReceivedListener {
             if (messageEvent.path == "/sensor_data") {
                 val payload = messageEvent.data?.toString(Charsets.UTF_8) ?: return
                 val data = parseSensorPayload(payload)
-                broadcastToUi(
-                    heartRate = data.heartRate,
-                    respiratoryRate = data.respiratoryRate,
-                    objectTemperature = data.objectTemperature,
-                    ambientTemperature = data.ambientTemperature,
-                    lumbarAngle = data.lumbarAngle
-                )
+                Log.i(TAG, "[WM] received /sensor_data HR=${data.heartRate} RR=${data.respiratoryRate} OT=${data.objectTemperature} AT=${data.ambientTemperature} LUMBAR=${data.lumbarAngle}")
             } else {
                 Log.d(TAG, "ignore path: ${messageEvent.path}")
             }
@@ -59,23 +53,7 @@ class WearMessageService : Service(), MessageClient.OnMessageReceivedListener {
         }
     }
 
-	private fun broadcastToUi(
-		heartRate: Int?,
-		respiratoryRate: Int?,
-		objectTemperature: Double?,
-		ambientTemperature: Double?,
-		lumbarAngle: Double?
-	) {
-		val intent = Intent(ACTION_HEALTH_DATA).apply {
-			setPackage(packageName)
-			heartRate?.let { putExtra(EXTRA_HR, it) }
-			respiratoryRate?.let { putExtra(EXTRA_RR, it) }
-			objectTemperature?.let { putExtra(EXTRA_OBJ_TEMP, it.toFloat()) }
-			ambientTemperature?.let { putExtra(EXTRA_AMB_TEMP, it.toFloat()) }
-			lumbarAngle?.let { putExtra(EXTRA_LUMBAR, it.toFloat()) }
-		}
-		sendBroadcast(intent)
-	}
+	// broadcastToUi 제거: 이 서비스에서는 더 이상 ACTION_HEALTH_DATA 브로드캐스트를 발생시키지 않음
 
 	private fun parseSensorPayload(text: String): ParsedData {
 		var hr: Int? = null

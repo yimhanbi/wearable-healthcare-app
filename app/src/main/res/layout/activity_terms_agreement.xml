@@ -350,12 +350,15 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/login_button_height"
             android:background="@drawable/btn_blue_rounded"
+            android:backgroundTint="@null"
             android:layout_marginBottom="8dp"
             android:text="@string/terms_next"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:cornerRadius="10dp" />
+            app:backgroundTint="@null"
+            app:cornerRadius="10dp"
+            app:rippleColor="@android:color/transparent" />
 
         <Button
             android:id="@+id/terms_back"

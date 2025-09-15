@@ -79,22 +79,28 @@ class PPGProcessor {
     // ---------------------- 내부 처리 함수 ----------------------
 
     private fun preprocess(ppg: List<Double>, samplingRate: Double): List<Double> {
-        val detrended = detrendWithMovingAverage(ppg, (samplingRate * 2).toInt().coerceAtLeast(5))
-        val mean = detrended.average()
-        val std = sqrt(detrended.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
-        return detrended.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
+        // Detrend Moving Average 구간 비활성화
+        // val detrended = detrendWithMovingAverage(ppg, (samplingRate * 2).toInt().coerceAtLeast(5))
+        // val mean = detrended.average()
+        // val std = sqrt(detrended.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
+        // return detrended.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
+
+        // 대신 원신호에 대해 표준화만 수행
+        val mean = ppg.average()
+        val std = sqrt(ppg.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
+        return ppg.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
     }
 
-    private fun detrendWithMovingAverage(data: List<Double>, window: Int): List<Double> {
-        val half = window / 2
-        return List(data.size) { i ->
-            val start = (i - half).coerceAtLeast(0)
-            val end = (i + half).coerceAtMost(data.size - 1)
-
-            // TODO 이러면 data[i]에 data[start:end+1].average() 값이 들어가?
-            data[i] - data.subList(start, end + 1).average()
-        }
-    }
+    // private fun detrendWithMovingAverage(data: List<Double>, window: Int): List<Double> {
+    //     val half = window / 2
+    //     return List(data.size) { i ->
+    //         val start = (i - half).coerceAtLeast(0)
+    //         val end = (i + half).coerceAtMost(data.size - 1)
+    //
+    //         // TODO 이러면 data[i]에 data[start:end+1].average() 값이 들어가?
+    //         data[i] - data.subList(start, end + 1).average()
+    //     }
+    // }
 
     private fun computeRms(data: List<Double>): Double =
         sqrt(data.map { it * it }.average())

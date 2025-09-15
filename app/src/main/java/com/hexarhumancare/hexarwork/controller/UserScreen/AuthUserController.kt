@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.controller.UserScreen
 
+import android.util.Log
 import com.hexarhumancare.hexarwork.model.auth.AuthModel
 import com.hexarhumancare.hexarwork.model.auth.AuthRequest
 import com.hexarhumancare.hexarwork.model.auth.AuthResponse
@@ -24,6 +25,7 @@ class AuthControllerImpl(
 
     private var job: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val TAG = "AuthUserController"
 
     override fun authenticate(phone: String, password: String) {
         view.clearErrors()
@@ -99,6 +101,7 @@ class AuthControllerImpl(
         authResponse.refresh_token?.let {
             tokenManager.saveRefreshToken(it)
         }
+        try { Log.i(TAG, "handleAuthSuccess: tokens saved; navigating to AfterHome") } catch (_: Exception) {}
         view.showAuthSuccess()
         view.navigateToAfterHome()
     }
@@ -119,11 +122,13 @@ class AuthControllerImpl(
         authResponse.refresh_token?.let {
             tokenManager.saveRefreshToken(it)
         }
+        try { Log.i(TAG, "handleRefreshTokenSuccess: tokens refreshed and saved") } catch (_: Exception) {}
     }
 
     private fun handleRefreshTokenFailure(exception: Throwable) {
         tokenManager.clearTokens()
         view.showAuthError("세션이 만료되었습니다. 다시 로그인해주세요.")
+        try { Log.w(TAG, "handleRefreshTokenFailure: ${'$'}{exception.message}") } catch (_: Exception) {}
     }
 
     private fun getFCMToken(): String {

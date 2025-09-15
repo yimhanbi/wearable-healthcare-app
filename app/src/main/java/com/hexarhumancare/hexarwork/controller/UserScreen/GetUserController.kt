@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.controller.UserScreen
 
+import android.util.Log
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.user.UserModel
 import com.hexarhumancare.hexarwork.utils.TokenManager
@@ -27,6 +28,8 @@ class UserProfileControllerImpl(
 
     private var job: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val TAG = "UserProfileController"
+    private var isLoading = false
 
     override fun loadUserProfile() {
         val accessToken = tokenManager.getAccessToken()
@@ -34,7 +37,10 @@ class UserProfileControllerImpl(
             view.redirectToLogin()
             return
         }
-
+        if (isLoading) {
+            try { Log.d(TAG, "loadUserProfile: already loading, skip") } catch (_: Exception) {}
+            return
+        }
         fetchUserProfile(accessToken)
     }
 
@@ -45,12 +51,15 @@ class UserProfileControllerImpl(
     private fun fetchUserProfile(accessToken: String) {
         job?.cancel()
         job = scope.launch {
+            isLoading = true
             view.showLoading()
 
             try {
+                try { Log.d(TAG, "fetchUserProfile: calling API") } catch (_: Exception) {}
                 model.getUserProfile(accessToken)
                     .onSuccess { user ->
                         view.hideLoading()
+                        try { Log.d(TAG, "fetchUserProfile: success - user id=${'$'}{user.id}") } catch (_: Exception) {}
                         view.showUserProfile(user)
                     }
                     .onFailure { exception ->
@@ -59,7 +68,9 @@ class UserProfileControllerImpl(
                     }
             } catch (e: Exception) {
                 view.hideLoading()
-                view.showError("Unexpected error: ${e.message}")
+                view.showError("Unexpected error: ${'$'}{e.message}")
+            } finally {
+                isLoading = false
             }
         }
     }

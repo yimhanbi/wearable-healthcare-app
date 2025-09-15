@@ -53,16 +53,26 @@ class WearableListenerService : WearableListenerService() {
 		ambientTemperature: Double?,
 		lumbarAngle: Double?
 	) {
-		val intent = Intent(ACTION_HEALTH_DATA).apply {
+		//워치 바이탈은 ACTION_HEALTH_DATA로만 전송
+		val healthIntent = Intent(ACTION_HEALTH_DATA).apply {
 			setPackage(packageName)
 			heartRate?.let { putExtra(EXTRA_HR, it) }
 			respiratoryRate?.let { putExtra(EXTRA_RR, it) }
 			objectTemperature?.let { putExtra(EXTRA_OBJ_TEMP, it.toFloat()) }
 			ambientTemperature?.let { putExtra(EXTRA_AMB_TEMP, it.toFloat()) }
-			lumbarAngle?.let { putExtra(EXTRA_LUMBAR, it.toFloat()) }
 		}
-		sendBroadcast(intent)
-		Log.d(TAG, "브로드캐스트 전송: ${intent.action}")
+		sendBroadcast(healthIntent)
+		Log.d(TAG, "브로드캐스트 전송: ${healthIntent.action}")
+
+		// 허리각 값이 있으면 전용 액션으로 분리 전송
+		lumbarAngle?.let {
+			val lumbarIntent = Intent(ACTION_ARDUINO_LUMBAR).apply {
+				setPackage(packageName)
+				putExtra(EXTRA_LUMBAR, it.toFloat())
+			}
+			sendBroadcast(lumbarIntent)
+			Log.d(TAG, "브로드캐스트 전송: ${lumbarIntent.action}")
+		}
 	}
 
 	private fun parseSensorPayload(text: String): ParsedData {

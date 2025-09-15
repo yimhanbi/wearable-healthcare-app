@@ -330,21 +330,26 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/login_button_height"
                 android:background="@drawable/btn_blue_rounded"
+                android:backgroundTint="@null"
                 android:layout_marginBottom="8dp"
                 android:text="@string/terms_next"
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:cornerRadius="10dp" />
+                app:backgroundTint="@null"
+                app:cornerRadius="10dp"
+                app:rippleColor="@android:color/transparent" />
 
             <Button
                 android:id="@+id/terms_back"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/login_button_height_alt"
-                android:background="@drawable/btn_white_rounded"
+                android:background="@drawable/btn_white_blue_border"
                 android:backgroundTint="@null"
+                app:backgroundTint="@null"
+                app:rippleColor="@android:color/transparent"
                 android:text="@string/terms_back"
-                android:textColor="@color/black"
+                android:textColor="@color/hexar_blue"
                 android:textSize="16sp"
                 app:cornerRadius="10dp" />
 

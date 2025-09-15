@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.CheckBox
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import com.hexarhumancare.hexarwork.R
@@ -27,6 +28,7 @@ class RegisterActivity : ComponentActivity(), AuthView {
     private lateinit var tvSignup: TextView
     private lateinit var tvFindId: TextView
     private lateinit var tvFindPassword: TextView
+    private lateinit var cbAutoLogin: CheckBox
 
 
     private lateinit var authController: AuthController
@@ -50,6 +52,7 @@ class RegisterActivity : ComponentActivity(), AuthView {
         tvSignup = findViewById(R.id.tv_signup)
         tvFindId = findViewById(R.id.tv_find_id)
         tvFindPassword = findViewById(R.id.tv_find_password)
+        cbAutoLogin = findViewById(R.id.cb_auto_login)
 
         Log.d(TAG, "뷰 초기화 완료")
     }
@@ -85,6 +88,16 @@ class RegisterActivity : ComponentActivity(), AuthView {
             Log.d(TAG, "비밀번호 찾기 링크 클릭")
             Toast.makeText(this, "비밀번호 찾기 기능 구현 예정입니다", Toast.LENGTH_SHORT).show()
         }
+
+        // 체크박스 상태 변경 시 저장/해제만 처리 (실제 저장은 로그인 성공 시 최종 반영)
+        cbAutoLogin.setOnCheckedChangeListener { _, isChecked ->
+            Log.d(TAG, "자동 로그인 체크 상태: $isChecked")
+            if (!isChecked) {
+                val sp = getSharedPreferences("auto_login_prefs", MODE_PRIVATE)
+                sp.edit().clear().apply()
+                Log.i(TAG, "자동 로그인 정보 초기화")
+            }
+        }
     }
 
     private fun setupBackPressHandler() {
@@ -116,6 +129,20 @@ class RegisterActivity : ComponentActivity(), AuthView {
     override fun showAuthSuccess() {
         Toast.makeText(this, "로그인 성공!", Toast.LENGTH_SHORT).show()
         Log.d(TAG, "로그인 성공")
+
+        // 자동 로그인 저장: 체크된 경우 마지막 로그인 자격증명 + refresh token 보관
+        if (cbAutoLogin.isChecked) {
+            val lastId = etId.text?.toString()?.trim()
+            val lastPw = etPassword.text?.toString()?.trim()
+            val refresh = SharedPreferencesTokenManager(this).getRefreshToken()
+            val sp = getSharedPreferences("auto_login_prefs", MODE_PRIVATE)
+            sp.edit()
+                .putString("id", lastId)
+                .putString("pw", lastPw)
+                .putString("refresh_token", refresh)
+                .apply()
+            Log.i(TAG, "자동 로그인 저장: id=$lastId, rt=${refresh?.let { it.take(6)+"..." } ?: "null"}")
+        }
     }
 
     override fun showAuthError(message: String) {
@@ -138,5 +165,19 @@ class RegisterActivity : ComponentActivity(), AuthView {
         super.onDestroy()
         authController.onDestroy()
         Log.d(TAG, "RegisterActivity 종료")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // 저장된 자동 로그인 정보가 있으면 필드 프리필 및 체크박스 활성화
+        val sp = getSharedPreferences("auto_login_prefs", MODE_PRIVATE)
+        val savedId = sp.getString("id", null)
+        val savedPw = sp.getString("pw", null)
+        if (!savedId.isNullOrBlank() && !savedPw.isNullOrBlank()) {
+            etId.setText(savedId)
+            etPassword.setText(savedPw)
+            cbAutoLogin.isChecked = true
+            Log.d(TAG, "저장된 자격증명 프리필 완료(id=${savedId})")
+        }
     }
 }

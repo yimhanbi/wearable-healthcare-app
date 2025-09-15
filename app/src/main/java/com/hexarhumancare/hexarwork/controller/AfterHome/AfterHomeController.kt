@@ -752,9 +752,11 @@ class AfterHomeController(private val context: Context) {
                 try {
                     lumbarAngleFloat?.let { angleF ->
                         onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
-                        val intent = Intent(WearableListenerService.ACTION_HEALTH_DATA).apply {
+                        // 허리각 브로드캐스트는 전용 액션으로 분리
+                        val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
                             setPackage(context.packageName)
                             putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
+                            putExtra("freeFallDetected", freeFallFlag)
                         }
                         context.sendBroadcast(intent)
                     }
