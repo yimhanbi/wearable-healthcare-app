@@ -39,10 +39,18 @@ class PPGProcessor {
 
         // 심박수 계산
         var hr = estimateHeartRateRobust(preprocessed, samplingRate).toDouble()
-        hr = if (lastHeartRate == null) hr else 0.5 * hr + 0.5 * lastHeartRate!!
-        lastHeartRate = hr
 
-        return Pair(ppgAvg, hr.toInt().coerceIn(40, 200))
+        //이상치 필터링
+        if(lastHeartRate != null && abs(hr - lastHeartRate!!) > 30) {
+            Log.d(TAG,"심박수 튐 감지:$hr → 이전값 유지")
+            hr = lastHeartRate!!
+        }
+
+        hr = if (lastHeartRate == null) hr else 0.3 * hr + 0.7 * lastHeartRate!!
+
+        lastHeartRate = hr.coerceIn(45.0, 180.0)
+
+        return Pair(ppgAvg, lastHeartRate!!.toInt())
     }
 
     /**
@@ -52,7 +60,7 @@ class PPGProcessor {
         ppgValues: List<Double>,
         samplingRate: Double = 25.0
     ): Pair<Float?, Int> {
-        val minSamples = (samplingRate * 15).toInt().coerceAtLeast(200)
+        val minSamples = (samplingRate * 60).toInt().coerceAtLeast(1500)
         if (ppgValues.size < minSamples) {
             Log.d(TAG, "PPG 데이터 부족: ${ppgValues.size} (권장 최소 ${minSamples}개)")
             return Pair(null, -1)
@@ -63,15 +71,19 @@ class PPGProcessor {
 
         var rr = estimateRespirationRateWelch(preprocessed, samplingRate).toDouble()
         if (rr <= 0) return Pair(rmsValue, -1)
+        Log.d(TAG,"RR=$rr(1)")
 
         // EMA 스무딩
         rr = if (lastRespirationBpm == null) rr else 0.4 * rr + 0.6 * lastRespirationBpm!!
+        Log.d(TAG,"RR=$rr(2)")
 
         // 급격한 튀는 값 방지 (허용 오차 5 bpm)
         if (lastRespirationBpm != null && abs(rr - lastRespirationBpm!!) > 5) {
             rr = lastRespirationBpm!!
         }
+        Log.d(TAG,"RR=$rr(3)")
         lastRespirationBpm = rr
+        Log.d(TAG,"RR=${rr.toInt().coerceIn(8, 40)}(4)")
 
         return Pair(rmsValue, rr.toInt().coerceIn(8, 40))
     }
@@ -80,27 +92,25 @@ class PPGProcessor {
 
     private fun preprocess(ppg: List<Double>, samplingRate: Double): List<Double> {
         // Detrend Moving Average 구간 비활성화
-        // val detrended = detrendWithMovingAverage(ppg, (samplingRate * 2).toInt().coerceAtLeast(5))
-        // val mean = detrended.average()
-        // val std = sqrt(detrended.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
-        // return detrended.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
+        val detrended = detrendWithMovingAverage(ppg, (samplingRate * 2).toInt().coerceAtLeast(5))
+        val mean = detrended.average()
+        val std = sqrt(detrended.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
+         return detrended.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
 
         // 대신 원신호에 대해 표준화만 수행
-        val mean = ppg.average()
-        val std = sqrt(ppg.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
-        return ppg.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
+//        val mean = ppg.average()
+//        val std = sqrt(ppg.map { (it - mean) * (it - mean) }.average().coerceAtLeast(1e-12))
+//        return ppg.map { ((it - mean) / std).coerceIn(-3.0, 3.0) }
     }
 
-    // private fun detrendWithMovingAverage(data: List<Double>, window: Int): List<Double> {
-    //     val half = window / 2
-    //     return List(data.size) { i ->
-    //         val start = (i - half).coerceAtLeast(0)
-    //         val end = (i + half).coerceAtMost(data.size - 1)
-    //
-    //         // TODO 이러면 data[i]에 data[start:end+1].average() 값이 들어가?
-    //         data[i] - data.subList(start, end + 1).average()
-    //     }
-    // }
+    private fun detrendWithMovingAverage(data: List<Double>, window: Int): List<Double> {
+        //val half = window / 2
+         return List(data.size) { i ->
+            val start = (i - window).coerceAtLeast(0)
+            val end = (i ).coerceAtMost(data.size - 1)
+
+            data[i] - data.subList(start, end + 1).average() }
+    }
 
     private fun computeRms(data: List<Double>): Double =
         sqrt(data.map { it * it }.average())
@@ -118,7 +128,7 @@ class PPGProcessor {
     private fun findPeaksRobust(data: List<Double>, samplingRate: Double): List<Int> {
         val mean = data.average()
         val std = sqrt(data.map { (it - mean) * (it - mean) }.average())
-        val threshold = mean + 0.4 * std
+        val threshold = mean + 0.3 * std
         val minDistance = (samplingRate * 0.35).toInt().coerceAtLeast(1)
         val peaks = mutableListOf<Int>()
         var lastPeak = -minDistance
@@ -136,11 +146,15 @@ class PPGProcessor {
     // ---------------------- RR ----------------------
     private fun estimateRespirationRateWelch(ppg: List<Double>, samplingRate: Double): Int {
         val absSig = ppg.map { abs(it) }
-        val envelope = movingAverage(absSig, (samplingRate * 1.5).toInt().coerceAtLeast(3))
-        val segLen = (samplingRate * 8).toInt().coerceAtLeast(64)
+        val amplified = absSig.map {it * 3.0}
+        val envelope = movingAverage(amplified, (samplingRate * 1.0).toInt().coerceAtLeast(3))
+        val segLen = (samplingRate * 15).toInt().coerceAtLeast(128)
         val overlap = segLen / 2
-        val (freqs, psd) = welch(envelope, samplingRate, segLen, overlap)
+        val (freqs, psdRaw) = welch(envelope, samplingRate, segLen, overlap)
         if (freqs.isEmpty()) return -1
+
+        val psdMin = psdRaw.minOrNull() ?: 0.0
+        val psd = psdRaw.map { it - psdMin}
 
         val fRange = 0.1..0.6 // 6–36 bpm
         val binMin = freqs.indexOfFirst { it >= fRange.start }.takeIf { it >= 1 } ?: 1
@@ -149,7 +163,8 @@ class PPGProcessor {
 
         var maxIdx = binMin
         for (i in binMin..binMax) if (psd[i] > psd[maxIdx]) maxIdx = i
-        val fPeak = parabolicPeakFreq(freqs, psd, maxIdx)
+        val fPeak = parabolicPeakFreq(freqs, psd.toDoubleArray(), maxIdx)
+        Log.d(TAG, "fPeak=$fPeak")
         return (fPeak * 60).toInt()
     }
 

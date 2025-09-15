@@ -39,6 +39,8 @@ class SensorModel {
 	}
 
 	fun updatePPG(respiratoryRate: Int) {
+
+		Log.d(TAG, "업데이트 직전 RR = $respiratoryRate")
 		currentData = currentData.copy(
 			timestamp = System.currentTimeMillis(),
 			respiratoryRate = respiratoryRate

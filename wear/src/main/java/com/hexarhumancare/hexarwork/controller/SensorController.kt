@@ -83,6 +83,8 @@ class SensorController(private val context: Context) {
         
         healthManager = SamsungHealthManager(
             context,
+
+            //삼성에서 온거만 사용
             onHeartRateReceived = { hr ->
                 Log.d("SensorController", "onHeartRateReceived=$hr")
                 if (shouldCollectData()) {
@@ -96,25 +98,27 @@ class SensorController(private val context: Context) {
             onTemperatureReceived = { objectTemp, ambientTemp ->
                 val now = System.currentTimeMillis()
                 val dtSec = ((now - lastTempUpdateMs).coerceAtLeast(1L)).toFloat() / 1000f
+                var obj=objectTemp
+                var amb = ambientTemp
 
                 // Calibration
-                var obj = (OBJECT_TEMP_SCALE * objectTemp + OBJECT_TEMP_OFFSET_C)
-                var amb = (AMBIENT_TEMP_SCALE * ambientTemp + AMBIENT_TEMP_OFFSET_C)
-
-                // Rate limit (max delta per second)
-                val maxObjDelta = OBJ_MAX_DELTA_PER_SEC * dtSec
-                val maxAmbDelta = AMB_MAX_DELTA_PER_SEC * dtSec
-                obj = lastObjTemp?.let { prev ->
-                    (prev + (obj - prev).coerceIn(-maxObjDelta, maxObjDelta))
-                } ?: obj
-                amb = lastAmbTemp?.let { prev ->
-                    (prev + (amb - prev).coerceIn(-maxAmbDelta, maxAmbDelta))
-                } ?: amb
-
-                // EMA smoothing
-                val alpha = TEMP_EMA_ALPHA
-                obj = lastObjTemp?.let { prev -> (alpha * obj + (1 - alpha) * prev) } ?: obj
-                amb = lastAmbTemp?.let { prev -> (alpha * amb + (1 - alpha) * prev) } ?: amb
+//                var obj = (OBJECT_TEMP_SCALE * objectTemp + OBJECT_TEMP_OFFSET_C)
+//                var amb = (AMBIENT_TEMP_SCALE * ambientTemp + AMBIENT_TEMP_OFFSET_C)
+//
+//                // Rate limit (max delta per second)
+//                val maxObjDelta = OBJ_MAX_DELTA_PER_SEC * dtSec
+//                val maxAmbDelta = AMB_MAX_DELTA_PER_SEC * dtSec
+//                obj = lastObjTemp?.let { prev ->
+//                    (prev + (obj - prev).coerceIn(-maxObjDelta, maxObjDelta))
+//                } ?: obj
+//                amb = lastAmbTemp?.let { prev ->
+//                    (prev + (amb - prev).coerceIn(-maxAmbDelta, maxAmbDelta))
+//                } ?: amb
+//
+//                // EMA smoothing
+//                val alpha = TEMP_EMA_ALPHA
+//                obj = lastObjTemp?.let { prev -> (alpha * obj + (1 - alpha) * prev) } ?: obj
+//                amb = lastAmbTemp?.let { prev -> (alpha * amb + (1 - alpha) * prev) } ?: amb
 
                 // Clamp realistic ranges
                 val correctedObject = obj.coerceIn(33f, 37.5f)
@@ -154,30 +158,30 @@ class SensorController(private val context: Context) {
     private fun handlePPGData(ppgValues: List<Double>) {
         if (ppgValues.isEmpty()) return
 
-        val validValues = ppgValues.filter { it > 0 }
-        if (validValues.size < ppgValues.size * 0.5) return
+//        val validValues = ppgValues.filter { it > 0 }
+//        if (validValues.size < ppgValues.size * 0.5) return
 
         // 심박수 계산 (1분 간격 제어 적용)
-        if (ppgValues.size >= 50) {
-            val (ppgAvg, heartRate) = ppgProcessor.processAndCalculateHeartRate(ppgValues)
-            if (heartRate in 40..200 && shouldCollectData()) {
-                model.updateHeartRate(heartRate)
-                Log.d("SensorController", "심박수 데이터 수집 (PPG): $heartRate bpm")
-            } else if (heartRate in 40..200) {
-                Log.d("SensorController", "심박수 데이터 스킵 (PPG): $heartRate bpm")
-            }
-            ppgAvg?.let { 
-                if (shouldCollectData()) {
-                    model.updatePPGAvg(it)
-                    Log.d("SensorController", "PPG 평균 데이터 수집: $it")
-                } else {
-                    Log.d("SensorController", "PPG 평균 데이터 스킵: $it")
-                }
-            }
-        }
-
+//        if (ppgValues.size >= 200) {
+//            val (ppgAvg, heartRate) = ppgProcessor.processAndCalculateHeartRate(ppgValues)
+//            if (heartRate in 40..200 && shouldCollectData()) {
+//                model.updateHeartRate(heartRate)
+//                Log.d("SensorController", "심박수 데이터 수집 (PPG): $heartRate bpm")
+//            } else if (heartRate in 40..200) {
+//                Log.d("SensorController", "심박수 데이터 스킵 (PPG): $heartRate bpm")
+//            }
+//            ppgAvg?.let {
+//                if (shouldCollectData()) {
+//                    model.updatePPGAvg(it)
+//                    Log.d("SensorController", "PPG 평균 데이터 수집: $it")
+//                } else {
+//                    Log.d("SensorController", "PPG 평균 데이터 스킵: $it")
+//                }
+//            }
+//        }
+        Log.d("SensorController", "PPG 데이터 수집: ${ppgValues.size}")
         // 호흡수 계산 (1분 간격 제어 적용)
-        if (ppgValues.size >= 250) { // 최소 10초~20초 분량 권장
+        if (ppgValues.size >= 1500) { // 최소 10초~20초 분량 권장
             val (_, rr) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
             if (rr in 8..40 && shouldCollectData()) {
                 model.updatePPG(rr)

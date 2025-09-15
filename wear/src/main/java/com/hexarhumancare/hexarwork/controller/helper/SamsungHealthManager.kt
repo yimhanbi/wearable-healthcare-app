@@ -82,18 +82,23 @@ class SamsungHealthManager(
         }
 
         override fun onConnectionFailed(e: HealthTrackerException?) {
-            Log.e(TAG, "onConnectionFailed: ${e?.javaClass?.simpleName}: ${e?.message}")
+            Log.e(TAG, "onConnectionFailed: ${e?.message}")
+            // Detach any existing listeners before attempting reconnect
+            stopAllTrackers()
             if (e != null) {
                 try {
                     Log.e(TAG, "onConnectionFailed stacktrace:\n${e.stackTraceToString()}")
                 } catch (_: Exception) {}
             }
+            // Reconnect with backoff (single scheduling)
             scheduleReconnect()
             handler.post { onConnectionFailed() }
         }
 
         override fun onConnectionEnded() {
             Log.w(TAG, "onConnectionEnded")
+            // Ensure trackers are stopped so re-connect won't double-register
+            stopAllTrackers()
         }
     }
 
@@ -251,7 +256,7 @@ class SamsungHealthManager(
                 if (values.isNotEmpty()) {
                     synchronized(ppgDataBuffer) {
                         ppgDataBuffer.addAll(values)
-                        if (ppgDataBuffer.size > 1000) repeat(ppgDataBuffer.size - 1000) { ppgDataBuffer.removeAt(0) }
+                        if (ppgDataBuffer.size > 1500) repeat(ppgDataBuffer.size - 1500) { ppgDataBuffer.removeAt(0) }
                         handler.post { onPPGReceived(ppgDataBuffer.toList()) }
                     }
                 }

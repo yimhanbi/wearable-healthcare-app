@@ -65,7 +65,7 @@ class WearableListenerService : WearableListenerService() {
 		Log.d(TAG, "브로드캐스트 전송: ${healthIntent.action}")
 
 		// 허리각 값이 있으면 전용 액션으로 분리 전송
-		lumbarAngle?.let {
+lumbarAngle?.let {
 			val lumbarIntent = Intent(ACTION_ARDUINO_LUMBAR).apply {
 				setPackage(packageName)
 				putExtra(EXTRA_LUMBAR, it.toFloat())
