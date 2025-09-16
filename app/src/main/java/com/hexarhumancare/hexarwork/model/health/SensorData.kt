@@ -13,7 +13,8 @@ data class SensorData(
     val temperature: Float? = null,       // 체온 (°C)
     val ambientTemperature: Float? = null, // 주변 온도 (°C)
     val respiratory: Float? = null,       // 호흡수 (breaths/min)
-    val ppgAvg: Float? = null            // PPG 평균값
+    val ppgAvg: Float? = null,           // PPG 평균값
+    val rpeScale: Int? = null            // RPE Scale (0-10)
 ) {
     companion object {
         private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
@@ -22,7 +23,7 @@ data class SensorData(
          * CSV 헤더 반환
          */
         fun getCsvHeader(): String {
-            return "Timestamp,DateTime,HeartRate,Temperature,AmbientTemperature,Respiratory,PPGAvg"
+            return "Timestamp,DateTime,HeartRate,Temperature,AmbientTemperature,Respiratory,PPGAvg,RPEScale"
         }
     }
 
@@ -30,6 +31,6 @@ data class SensorData(
      * CSV 행 데이터로 변환
      */
     fun toCsvRow(): String {
-        return "${timestamp},${SensorData.dateFormat.format(Date(timestamp))},${heartRate ?: ""},${temperature ?: ""},${ambientTemperature ?: ""},${respiratory ?: ""},${ppgAvg ?: ""}"
+        return "${timestamp},${SensorData.dateFormat.format(Date(timestamp))},${heartRate ?: ""},${temperature ?: ""},${ambientTemperature ?: ""},${respiratory ?: ""},${ppgAvg ?: ""},${rpeScale ?: ""}"
     }
 }

@@ -15,7 +15,9 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AlertDialog
 import androidx.cardview.widget.CardView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -113,8 +115,12 @@ class AfterHomeActivity : ComponentActivity(),
 
 	// CSV 수집/저장
 	private var isDataCollecting: Boolean = false
+	private var isRPESelecting: Boolean = false
 	private val collectedSensorData = mutableListOf<SensorData>()
 	private lateinit var csvExporter: CsvExporter
+	
+	// RPE Scale 선택을 위한 대기 중인 센서 데이터
+	private var pendingSensorData: SensorData? = null
 	// HealthDataView: 최근 건강 데이터 보관
 	private var currentHealthData: com.hexarhumancare.hexarwork.model.health.HealthData? = null
 
@@ -484,17 +490,19 @@ class AfterHomeActivity : ComponentActivity(),
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
 		}
 
-				// CSV 수집 중이면 샘플 저장
-				if (isDataCollecting) {
+				// CSV 수집 중이면 RPE Scale 선택 다이얼로그 표시
+				if (isDataCollecting && !isRPESelecting) {
+					isRPESelecting = true
 					val sample = SensorData(
 						timestamp = System.currentTimeMillis(),
-				heartRate = if (heartRate >= 0) heartRate else null,
-				temperature = if (objectTemp >= 0f) objectTemp else null,
-				ambientTemperature = if (ambientTemp >= 0f) ambientTemp else null,
-				respiratory = if (respiratoryRate >= 0) respiratoryRate.toFloat() else null,
-						ppgAvg = null
+						heartRate = if (heartRate >= 0) heartRate else null,
+						temperature = if (objectTemp >= 0f) objectTemp else null,
+						ambientTemperature = if (ambientTemp >= 0f) ambientTemp else null,
+						respiratory = if (respiratoryRate >= 0) respiratoryRate.toFloat() else null,
+						ppgAvg = null,
+						rpeScale = null // RPE Scale은 다이얼로그에서 선택
 					)
-					collectedSensorData.add(sample)
+					showRpeScaleDialog(sample)
 				}
 			}
 
@@ -569,6 +577,66 @@ class AfterHomeActivity : ComponentActivity(),
 			Toast.makeText(this, "CSV 저장 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_SHORT).show()
 			Log.e(TAG, "CSV 저장 오류", e)
 		}
+	}
+	
+	/**
+	 * RPE Scale 선택 다이얼로그 표시
+	 */
+	private fun showRpeScaleDialog(sensorData: SensorData) {
+		val rpeDescriptions = arrayOf(
+			"전혀 힘들지 않음",
+			"매우 가벼움", 
+			"가벼움",
+			"약간 가벼움",
+			"약간 힘듦",
+			"힘듦",
+			"약간 힘듦",
+			"힘듦",
+			"매우 힘듦",
+			"극도로 힘듦",
+			"최대 힘듦"
+		)
+		
+		val builder = AlertDialog.Builder(this)
+		builder.setTitle("RPE Scale 선택")
+		builder.setMessage("현재 운동 강도를 0-10점으로 평가해주세요")
+		
+		// 커스텀 레이아웃 생성
+		val layout = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(50, 20, 50, 20)
+		}
+		
+		// 다이얼로그 생성
+		val dialog = builder.create()
+		
+		// 0-10점 버튼들을 생성
+		for (i in 0..10) {
+			val button = Button(this).apply {
+				text = "$i - ${rpeDescriptions[i]}"
+				textSize = 14f
+				setPadding(20, 15, 20, 15)
+				layoutParams = LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.MATCH_PARENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT
+				).apply {
+					topMargin = 8
+				}
+				setOnClickListener {
+					val updatedSensorData = sensorData.copy(rpeScale = i)
+					collectedSensorData.add(updatedSensorData)
+					isRPESelecting = false
+					Log.i(TAG, "RPE Scale $i 선택됨, 센서 데이터 저장 완료")
+					Toast.makeText(this@AfterHomeActivity, "RPE Scale $i 선택됨", Toast.LENGTH_SHORT).show()
+					dialog.dismiss()
+				}
+			}
+			layout.addView(button)
+		}
+		
+		dialog.setView(layout)
+		dialog.setCancelable(false) // 사용자가 반드시 선택하도록 함
+		dialog.show()
 	}
 
 	/**
