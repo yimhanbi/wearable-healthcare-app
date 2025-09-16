@@ -7,7 +7,7 @@ import android.util.Log
 import com.samsung.android.service.health.tracking.*
 import com.samsung.android.service.health.tracking.data.*
 
-class SamsungHealthManager(
+class SamsungHealthManager private constructor(
     private val context: Context,
     private val onHeartRateReceived: (Int) -> Unit,
     private val onAccelerometerReceived: (Int, Int, Int) -> Unit,
@@ -16,12 +16,54 @@ class SamsungHealthManager(
     private val onConnectionFailed: () -> Unit,
     private val onConnectionSuccess: () -> Unit
 ) {
+    companion object {
+        @Volatile
+        private var INSTANCE: SamsungHealthManager? = null
+        
+        fun getInstance(
+            context: Context,
+            onHeartRateReceived: (Int) -> Unit,
+            onAccelerometerReceived: (Int, Int, Int) -> Unit,
+            onTemperatureReceived: (Float, Float) -> Unit,
+            onPPGReceived: (List<Double>) -> Unit,
+            onConnectionFailed: () -> Unit,
+            onConnectionSuccess: () -> Unit
+        ): SamsungHealthManager {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: SamsungHealthManager(
+                    context,
+                    onHeartRateReceived,
+                    onAccelerometerReceived,
+                    onTemperatureReceived,
+                    onPPGReceived,
+                    onConnectionFailed,
+                    onConnectionSuccess
+                ).also { INSTANCE = it }
+            }
+        }
+        
+        fun destroyInstance() {
+            synchronized(this) {
+                INSTANCE?.disconnect()
+                INSTANCE = null
+            }
+        }
+    }
+
     private val TAG = "SamsungHealthManager"
     private lateinit var healthTrackingService: HealthTrackingService
     private val handler = Handler(Looper.getMainLooper())
     private var retryCount: Int = 0
     private val maxRetryCount: Int = 5
     private val baseRetryDelayMs: Long = 500
+
+    // Tracker 상태 관리
+    private var isConnected = false
+    private var isInitializing = false
+    private var isHeartRateTrackerInitialized = false
+    private var isAccelerometerTrackerInitialized = false
+    private var isTemperatureTrackerInitialized = false
+    private var isPpgTrackerInitialized = false
 
     private var heartRateTracker: HealthTracker? = null
     private var accelerometerTracker: HealthTracker? = null
@@ -32,6 +74,11 @@ class SamsungHealthManager(
 
     /** SDK 연결 */
     fun connect() {
+        if (isConnected || isInitializing) {
+            Log.d(TAG, "Already connected or initializing, skipping connect()")
+            return
+        }
+        
         try {
             Log.d(TAG, "connect() - creating HealthTrackingService")
             healthTrackingService = HealthTrackingService(connectionListener, context)
@@ -48,7 +95,9 @@ class SamsungHealthManager(
 
     /** SDK 연결 해제 */
     fun disconnect() {
+        Log.d(TAG, "disconnect() called")
         stopAllTrackers()
+        resetTrackerStates()
         handler.removeCallbacksAndMessages(null)
         synchronized(ppgDataBuffer) { ppgDataBuffer.clear() }
 
@@ -56,8 +105,20 @@ class SamsungHealthManager(
             try { healthTrackingService.disconnectService() } catch (_: Exception) {}
         }
     }
+    
+    /** Tracker 상태 초기화 */
+    private fun resetTrackerStates() {
+        isConnected = false
+        isInitializing = false
+        isHeartRateTrackerInitialized = false
+        isAccelerometerTrackerInitialized = false
+        isTemperatureTrackerInitialized = false
+        isPpgTrackerInitialized = false
+        Log.d(TAG, "Tracker states reset")
+    }
 
     private fun stopAllTrackers() {
+        Log.d(TAG, "Stopping all trackers")
         heartRateTracker?.unsetEventListener()
         accelerometerTracker?.unsetEventListener()
         temperatureTracker?.unsetEventListener()
@@ -66,11 +127,14 @@ class SamsungHealthManager(
         accelerometerTracker = null
         temperatureTracker = null
         ppgTracker = null
+        Log.d(TAG, "All trackers stopped")
     }
 
     private val connectionListener = object : ConnectionListener {
         override fun onConnectionSuccess() {
             Log.i(TAG, "onConnectionSuccess - HealthTrackingService connected")
+            isConnected = true
+            isInitializing = false
             Log.d(TAG, "Calling onConnectionSuccess callback")
             handler.post { 
                 Log.d(TAG, "Executing onConnectionSuccess callback")
@@ -83,8 +147,11 @@ class SamsungHealthManager(
 
         override fun onConnectionFailed(e: HealthTrackerException?) {
             Log.e(TAG, "onConnectionFailed: ${e?.message}")
+            isConnected = false
+            isInitializing = false
             // Detach any existing listeners before attempting reconnect
             stopAllTrackers()
+            resetTrackerStates()
             if (e != null) {
                 try {
                     Log.e(TAG, "onConnectionFailed stacktrace:\n${e.stackTraceToString()}")
@@ -97,8 +164,11 @@ class SamsungHealthManager(
 
         override fun onConnectionEnded() {
             Log.w(TAG, "onConnectionEnded")
+            isConnected = false
+            isInitializing = false
             // Ensure trackers are stopped so re-connect won't double-register
             stopAllTrackers()
+            resetTrackerStates()
         }
     }
 
@@ -116,18 +186,33 @@ class SamsungHealthManager(
                     try { healthTrackingService.disconnectService() } catch (_: Exception) {}
                 }
             } catch (_: Exception) {}
+            // 상태 초기화 후 재연결
+            resetTrackerStates()
             connect()
         }, delay)
     }
 
     /** 트래커 초기화 및 스트리밍 시작 */
     private fun requestAndInitialize() {
+        if (isInitializing) {
+            Log.d(TAG, "Already initializing, skipping requestAndInitialize")
+            return
+        }
+        
         Log.d(TAG, "requestAndInitialize called")
         if (!::healthTrackingService.isInitialized) {
             Log.w(TAG, "HealthTrackingService not initialized")
             return
         }
-        initializeTrackers()
+        
+        isInitializing = true
+        try {
+            initializeTrackers()
+        } catch (e: Exception) {
+            Log.e(TAG, "initializeTrackers error: ${e.message}")
+        } finally {
+            isInitializing = false
+        }
     }
 
     private fun initializeTrackers() {
@@ -163,6 +248,11 @@ class SamsungHealthManager(
 
     /** Continuous HeartRate */
     private fun setupHeartRateTracker() {
+        if (isHeartRateTrackerInitialized) {
+            Log.d(TAG, "HeartRate tracker already initialized, skipping")
+            return
+        }
+        
         try {
             heartRateTracker = healthTrackingService.getHealthTracker(HealthTrackerType.HEART_RATE_CONTINUOUS)
             Log.d(TAG, "HeartRate tracker 생성 성공: $heartRateTracker")
@@ -170,6 +260,7 @@ class SamsungHealthManager(
             Log.e(TAG, "getHealthTracker(HEART_RATE_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
+        
         heartRateTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
                 Log.d(TAG, "HeartRate onDataReceived 호출됨, 데이터 포인트 수: ${dataPoints.size}")
@@ -193,17 +284,25 @@ class SamsungHealthManager(
                 Log.e(TAG, "HeartRate tracker error: $error")
             }
         })
+        
+        isHeartRateTrackerInitialized = true
         Log.d(TAG, "HeartRate 이벤트 리스너 설정 완료")
     }
 
     /** Continuous Accelerometer */
     private fun setupAccelerometerTracker() {
+        if (isAccelerometerTrackerInitialized) {
+            Log.d(TAG, "Accelerometer tracker already initialized, skipping")
+            return
+        }
+        
         try {
             accelerometerTracker = healthTrackingService.getHealthTracker(HealthTrackerType.ACCELEROMETER_CONTINUOUS)
         } catch (e: Exception) {
             Log.e(TAG, "getHealthTracker(ACCELEROMETER_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
+        
         accelerometerTracker?.setListener(
             {
                 Triple(
@@ -214,16 +313,25 @@ class SamsungHealthManager(
             },
             { (x, y, z) -> onAccelerometerReceived(x, y, z) }
         )
+        
+        isAccelerometerTrackerInitialized = true
+        Log.d(TAG, "Accelerometer tracker initialized")
     }
 
     /** Continuous Temperature */
     private fun setupTemperatureTracker() {
+        if (isTemperatureTrackerInitialized) {
+            Log.d(TAG, "Temperature tracker already initialized, skipping")
+            return
+        }
+        
         try {
             temperatureTracker = healthTrackingService.getHealthTracker(HealthTrackerType.SKIN_TEMPERATURE_CONTINUOUS)
         } catch (e: Exception) {
             Log.e(TAG, "getHealthTracker(SKIN_TEMPERATURE_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
+        
         temperatureTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
                 dataPoints.firstOrNull()?.let { dp ->
@@ -238,10 +346,18 @@ class SamsungHealthManager(
                 Log.e(TAG, "Temperature tracker error: $error")
             }
         })
+        
+        isTemperatureTrackerInitialized = true
+        Log.d(TAG, "Temperature tracker initialized")
     }
 
     /** Continuous PPG */
     private fun setupPPGTracker() {
+        if (isPpgTrackerInitialized) {
+            Log.d(TAG, "PPG tracker already initialized, skipping")
+            return
+        }
+        
         Log.d(TAG, "Creating PPG tracker (GREEN)")
         try {
             ppgTracker = healthTrackingService.getHealthTracker(HealthTrackerType.PPG_CONTINUOUS, setOf(PpgType.GREEN))
@@ -249,6 +365,7 @@ class SamsungHealthManager(
             Log.e(TAG, "getHealthTracker(PPG_CONTINUOUS, GREEN) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
+        
         ppgTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
                 val values = dataPoints.mapNotNull { (it?.getValue(ValueKey.PpgSet.PPG_GREEN) as? Number)?.toDouble() }
@@ -266,6 +383,9 @@ class SamsungHealthManager(
                 Log.e(TAG, "PPG tracker error: $error")
             }
         })
+        
+        isPpgTrackerInitialized = true
+        Log.d(TAG, "PPG tracker initialized")
     }
 
     /** 범용 TrackerEventListener 설정 */
