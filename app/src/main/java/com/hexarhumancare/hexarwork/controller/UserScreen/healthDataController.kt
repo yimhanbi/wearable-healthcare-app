@@ -134,7 +134,8 @@ class HealthDataControllerImpl(
                 view.showError("서버 오류가 발생했습니다")
             }
             is ApiException.NetworkException -> {
-                view.showError("네트워크 오류가 발생했습니다")
+
+                view.showError("네트워크 오류가 발생했습니다(${exception.message})")
             }
             else -> {
                 view.showError("예상치 못한 오류: ${exception.message}")

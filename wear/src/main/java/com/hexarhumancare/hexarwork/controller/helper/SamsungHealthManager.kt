@@ -7,7 +7,7 @@ import android.util.Log
 import com.samsung.android.service.health.tracking.*
 import com.samsung.android.service.health.tracking.data.*
 
-class SamsungHealthManager private constructor(
+class   SamsungHealthManager private constructor(
     private val context: Context,
     private val onHeartRateReceived: (Int) -> Unit,
     private val onAccelerometerReceived: (Int, Int, Int) -> Unit,
