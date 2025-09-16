@@ -170,7 +170,7 @@ class AfterHomeController(private val context: Context) {
             override fun getCurrentHealthData(): HealthData? = null
         }
 
-        val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService())
+        val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService(), tokenManager)
         healthController = HealthDataControllerImpl(healthView, healthModel, tokenManager)
 
         watchHealthDataManager = WatchHealthDataManager(context, healthController)

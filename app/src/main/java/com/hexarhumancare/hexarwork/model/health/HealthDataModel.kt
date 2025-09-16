@@ -1,16 +1,20 @@
 package com.hexarhumancare.hexarwork.model.health
 
 import com.hexarhumancare.hexarwork.model.api.HexarWorkApiService
+import com.hexarhumancare.hexarwork.model.auth.AuthModelImpl
+import com.hexarhumancare.hexarwork.model.auth.RefreshTokenRequest
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.common.ValidationResult
 import com.hexarhumancare.hexarwork.model.user.ApiResponse
+import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
 import retrofit2.Response
 
 // 인터페이스
 interface HealthModel {
     suspend fun saveHealthData(
         accessToken: String,
-        healthData: HealthDataRequest
+        healthData: HealthDataRequest,
+
     ): Result<HealthDataResponse>
 
     fun validateHealthData(healthData: HealthDataRequest): ValidationResult
@@ -20,7 +24,8 @@ interface HealthModel {
 
 // 구현체
 class HealthModelImpl(
-    private val apiService: HexarWorkApiService
+    private val apiService: HexarWorkApiService,
+    private val tokenManager: SharedPreferencesTokenManager
 ) : HealthModel {
 
     override suspend fun saveHealthData(
@@ -49,7 +54,22 @@ class HealthModelImpl(
                     Result.failure(ApiException.BadRequestException("건강 데이터 형식을 확인해주세요"))
                 }
                 401 -> {
+                    if(tokenManager.getAccessToken() != null && tokenManager.getRefreshToken() != null){
+                        val _accessToken = tokenManager.getAccessToken().toString()
+                        val _refreshToken = tokenManager.getRefreshToken().toString()
+                        val response = apiService.refreshToken(RefreshTokenRequest(_accessToken, _refreshToken))
+
+                        when(response.code()){
+                            200 -> {
+                                tokenManager.saveAccessToken(response.body()!!.body.access_token)
+                                tokenManager.saveRefreshToken(response.body()!!.body.refresh_token)
+                            }
+                        }
+                    }
+
                     Result.failure(ApiException.BadRequestException("토큰이 만료되었습니다"))
+
+
                 }
                 500 -> {
                     Result.failure(ApiException.ServerException("서버 오류가 발생했습니다"))
@@ -80,6 +100,18 @@ class HealthModelImpl(
                     Result.failure(ApiException.NotFoundException("건강 데이터가 존재하지 않습니다"))
                 }
                 401 -> {
+                    if(tokenManager.getAccessToken() != null && tokenManager.getRefreshToken() != null){
+                        val _accessToken = tokenManager.getAccessToken().toString()
+                        val _refreshToken = tokenManager.getRefreshToken().toString()
+                        val response = apiService.refreshToken(RefreshTokenRequest(_accessToken, _refreshToken))
+
+                        when(response.code()){
+                            200 -> {
+                                tokenManager.saveAccessToken(response.body()!!.body.access_token)
+                                tokenManager.saveRefreshToken(response.body()!!.body.refresh_token)
+                            }
+                        }
+                    }
                     Result.failure(ApiException.BadRequestException("토큰이 만료되었습니다"))
                 }
                 500 -> {

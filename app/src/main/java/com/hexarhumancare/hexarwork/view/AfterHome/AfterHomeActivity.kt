@@ -248,7 +248,7 @@ class AfterHomeActivity : ComponentActivity(),
 		try {
 			val tokenManager = SharedPreferencesTokenManager(this)
 			val apiService = NetworkUtils.getHexarWorkApiService()
-			val healthModel = HealthModelImpl(apiService)
+			val healthModel = HealthModelImpl(apiService, tokenManager)
 
 			healthController = HealthDataControllerImpl(this, healthModel, tokenManager)
 			Log.d(TAG, "HealthDataController 초기화 완료")
@@ -871,6 +871,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 	override fun hideLoading() {
 		Log.d(TAG, "사용자 정보 로딩 완료")
+		userProfileController.loadUserProfile()
 	}
 
 	override fun showUserProfile(user: User) {
