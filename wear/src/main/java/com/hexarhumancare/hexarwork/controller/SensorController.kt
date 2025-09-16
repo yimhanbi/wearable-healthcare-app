@@ -81,7 +81,7 @@ class SensorController(private val context: Context) {
         Log.d("SensorController", "타이머 시작: isTimerRunning=$isTimerRunning")
         handler.post(uiUpdateRunnable)
         
-        healthManager = SamsungHealthManager(
+        healthManager = SamsungHealthManager.getInstance(
             context,
 
             //삼성에서 온거만 사용
@@ -232,6 +232,8 @@ class SensorController(private val context: Context) {
     /** 리소스 정리 */
     fun onDestroy() {
         stopTracking()
+        // Singleton 인스턴스는 destroyInstance()로 정리
+        SamsungHealthManager.destroyInstance()
         healthManager = null
     }
 

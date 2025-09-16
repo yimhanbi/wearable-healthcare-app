@@ -175,7 +175,7 @@ class SensorForegroundService : Service() {
     private fun cleanup() {
         try {
             if (::sensorController.isInitialized) {
-                sensorController.stopTracking()
+                sensorController.onDestroy() // SamsungHealthManager.destroyInstance() 호출
             }
             if (::dataSender.isInitialized) {
                 dataSender.shutdown()
