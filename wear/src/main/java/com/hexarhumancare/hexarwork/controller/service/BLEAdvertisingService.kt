@@ -277,9 +277,9 @@ class BLEAdvertisingService : Service() {
                     isAdvertising = true
 
                     val intervalText = when(mode) {
-                        AdvertisingStrategy.AdvertisingMode.FAST -> "100ms (빠름)"
-                        AdvertisingStrategy.AdvertisingMode.NORMAL -> "250ms (보통)"
-                        AdvertisingStrategy.AdvertisingMode.SLOW -> "1000ms+ (느림)"
+                        AdvertisingStrategy.AdvertisingMode.FAST -> "200ms (빠름)"
+                        AdvertisingStrategy.AdvertisingMode.NORMAL -> "500ms (보통)"
+                        AdvertisingStrategy.AdvertisingMode.SLOW -> "2000ms+ (느림)"
                     }
 
                     Log.i(TAG, "BLE 광고 시작 성공 - 모드: $mode, 주기: $intervalText")

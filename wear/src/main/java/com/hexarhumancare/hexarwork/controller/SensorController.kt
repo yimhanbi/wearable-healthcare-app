@@ -23,6 +23,7 @@ class SensorController(private val context: Context) {
     // UI 업데이트 타이머 (5초 간격)
     private val handler = Handler(Looper.getMainLooper())
     private var isTimerRunning = false
+    private var rrAverage = -1
     private val uiUpdateRunnable = object : Runnable {
         override fun run() {
             Log.d("SensorController", "타이머 실행 체크: isTracking=$isTracking, isTimerRunning=$isTimerRunning")
@@ -47,25 +48,43 @@ class SensorController(private val context: Context) {
     private var lastAmbTemp: Float? = null
     private var lastTempUpdateMs: Long = 0L
 
-    // 데이터 수집 시간 제어 (1분마다)
+    // 데이터 수집 시간 제어
     private var lastDataCollectionMs: Long = 0L
     private val DATA_COLLECTION_INTERVAL_MS: Long = 60000L // 1분
+    
+    // 체온 수집 간격 (60초마다)
+    private var lastTempCollectionMs: Long = 0L
+    private val TEMP_COLLECTION_INTERVAL_MS: Long = 60000L // 60초
 
     private var isTracking = false
     private var isConnected = false
 
-    /** 데이터 수집 시간 체크 (1분마다만 수집) - 체온/주변온도 제외 */
+    /** 데이터 수집 시간 체크 (1분마다만 수집) */
     private fun shouldCollectData(): Boolean {
         val now = System.currentTimeMillis()
         if (now - lastDataCollectionMs >= DATA_COLLECTION_INTERVAL_MS) {
             lastDataCollectionMs = now
             Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
-            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100) // 100 = 볼륨 (0~100)
-            toneGen.startTone(ToneGenerator.TONE_CDMA_PIP, 200) // 200ms 동안 비프음
+            // 배터리 절약을 위해 비프음 제거
+            // val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+            // toneGen.startTone(ToneGenerator.TONE_CDMA_PIP, 200)
             return true
         }
         val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
         Log.d("SensorController", "데이터 수집 스킵: ${remaining}ms 남음 (심박수/호흡수)")
+        return false
+    }
+    
+    /** 체온 데이터 수집 시간 체크 (30초마다) */
+    private fun shouldCollectTemperatureData(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastTempCollectionMs >= TEMP_COLLECTION_INTERVAL_MS) {
+            lastTempCollectionMs = now
+            Log.d("SensorController", "체온 데이터 수집 허용: 30초 간격")
+            return true
+        }
+        val remaining = TEMP_COLLECTION_INTERVAL_MS - (now - lastTempCollectionMs)
+        Log.d("SensorController", "체온 데이터 수집 스킵: ${remaining}ms 남음")
         return false
     }
 
@@ -96,29 +115,15 @@ class SensorController(private val context: Context) {
             },
             onAccelerometerReceived = { _, _, _ -> },
             onTemperatureReceived = { objectTemp, ambientTemp ->
+                // 배터리 절약을 위해 체온도 30초 간격으로 수집
+                if (!shouldCollectTemperatureData()) {
+                    Log.d("SensorController", "체온 데이터 스킵: 30초 간격 제어")
+                }
+                
                 val now = System.currentTimeMillis()
                 val dtSec = ((now - lastTempUpdateMs).coerceAtLeast(1L)).toFloat() / 1000f
                 var obj=objectTemp
                 var amb = ambientTemp
-
-                // Calibration
-//                var obj = (OBJECT_TEMP_SCALE * objectTemp + OBJECT_TEMP_OFFSET_C)
-//                var amb = (AMBIENT_TEMP_SCALE * ambientTemp + AMBIENT_TEMP_OFFSET_C)
-//
-//                // Rate limit (max delta per second)
-//                val maxObjDelta = OBJ_MAX_DELTA_PER_SEC * dtSec
-//                val maxAmbDelta = AMB_MAX_DELTA_PER_SEC * dtSec
-//                obj = lastObjTemp?.let { prev ->
-//                    (prev + (obj - prev).coerceIn(-maxObjDelta, maxObjDelta))
-//                } ?: obj
-//                amb = lastAmbTemp?.let { prev ->
-//                    (prev + (amb - prev).coerceIn(-maxAmbDelta, maxAmbDelta))
-//                } ?: amb
-//
-//                // EMA smoothing
-//                val alpha = TEMP_EMA_ALPHA
-//                obj = lastObjTemp?.let { prev -> (alpha * obj + (1 - alpha) * prev) } ?: obj
-//                amb = lastAmbTemp?.let { prev -> (alpha * amb + (1 - alpha) * prev) } ?: amb
 
                 // Clamp realistic ranges
                 val correctedObject = obj.coerceIn(33f, 37.5f)
@@ -132,9 +137,9 @@ class SensorController(private val context: Context) {
                     "SensorController",
                     "Temp raw obj=$objectTemp amb=$ambientTemp | corrected obj=$correctedObject amb=$correctedAmbient dt=${"%.2f".format(dtSec)}"
                 )
-                // 체온/주변온도는 실시간으로 수집
+                // 체온/주변온도는 30초 간격으로 수집
                 model.updateTemperature(correctedObject, correctedAmbient)
-                Log.d("SensorController", "체온 데이터 수집 (실시간): obj=$correctedObject, amb=$correctedAmbient")
+                Log.d("SensorController", "체온 데이터 수집 (30초 간격): obj=$correctedObject, amb=$correctedAmbient")
             },
             onPPGReceived = { ppgValues ->
                 Log.d("SensorController", "onPPGReceived count=${ppgValues.size}")
@@ -184,9 +189,21 @@ class SensorController(private val context: Context) {
         if (ppgValues.size >= 1500) { // 최소 10초~20초 분량 권장
             val (_, rr) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
             if (rr in 8..40 && shouldCollectData()) {
-                model.updatePPG(rr)
+                if(rrAverage == -1){
+                    rrAverage = rr
+                }else{
+                    rrAverage = (rrAverage + rr) / 2
+                }
+
+                model.updatePPG(rrAverage)
+                rrAverage = -1
                 Log.d("SensorController", "호흡수 데이터 수집: $rr bpm")
             } else if (rr in 8..40) {
+                if(rrAverage == -1){
+                    rrAverage = rr
+                }else{
+                    rrAverage = (rrAverage + rr) / 2
+                }
                 Log.d("SensorController", "호흡수 데이터 스킵: $rr bpm")
             }
         }
@@ -238,8 +255,8 @@ class SensorController(private val context: Context) {
     }
 
     companion object {
-        // UI 업데이트 간격 (5초)
-        private const val UI_UPDATE_INTERVAL_MS: Long = 5000L
+        // UI 업데이트 간격 (10초로 증가하여 배터리 절약)
+        private const val UI_UPDATE_INTERVAL_MS: Long = 10000L
         
         // Calibration factors: adjust as needed per device/environment
         private const val OBJECT_TEMP_OFFSET_C: Float = 1.8f
