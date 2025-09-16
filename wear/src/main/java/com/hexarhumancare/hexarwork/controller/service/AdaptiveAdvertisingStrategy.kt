@@ -109,156 +109,131 @@ class AdaptiveAdvertisingStrategy : AdvertisingStrategy {
      * 심박수 데이터 기반 광고 모드 결정
      */
     private fun determineHeartRateMode(heartRate: Int): AdvertisingStrategy.AdvertisingMode {
-        // 테스트를 위해 모든 심박수 데이터를 FAST 모드로 설정
-        Log.i(TAG, "테스트 모드: 심박수 $heartRate bpm → FAST 모드 (100ms)")
-        return AdvertisingStrategy.AdvertisingMode.FAST
-
-        // 원래 품질 기반 로직 (주석 처리)
-        /*
-        val quality = analyzeHeartRateQuality()
-
+        // 배터리 최적화: 응급 상황에서만 FAST 모드 사용
         return when {
-            // 응급 상황 감지 (서맥/빈맥)
+            // 응급 상황 감지 (서맥/빈맥) - 즉시 전송
             isEmergencyHeartRate(heartRate) -> {
-                Log.w(TAG, "응급 심박수 감지: $heartRate bpm")
+                Log.w(TAG, "응급 심박수 감지: $heartRate bpm → FAST 모드")
                 AdvertisingStrategy.AdvertisingMode.FAST
             }
 
-            // 급격한 변화 감지
+            // 급격한 변화 감지 - 빠른 전송
             isRapidHeartRateChange() -> {
-                Log.i(TAG, "급격한 심박수 변화 감지")
-                AdvertisingStrategy.AdvertisingMode.FAST
-            }
-
-            // 고품질 안정적 데이터
-            quality == AdvertisingStrategy.DataQuality.HIGH -> {
-                Log.d(TAG, "안정적 심박수 데이터")
+                Log.i(TAG, "급격한 심박수 변화 감지 → NORMAL 모드")
                 AdvertisingStrategy.AdvertisingMode.NORMAL
             }
 
-            // 저품질 불안정 데이터
-            quality == AdvertisingStrategy.DataQuality.LOW -> {
-                Log.d(TAG, "불안정한 심박수 데이터 - 필터링 효과 적용")
+            // 정상 범위 - 느린 전송으로 배터리 절약
+            heartRate in 60..100 -> {
+                Log.d(TAG, "정상 심박수: $heartRate bpm → SLOW 모드")
                 AdvertisingStrategy.AdvertisingMode.SLOW
             }
 
-            else -> AdvertisingStrategy.AdvertisingMode.NORMAL
+            // 기타 - 보통 전송
+            else -> {
+                Log.d(TAG, "일반 심박수: $heartRate bpm → NORMAL 모드")
+                AdvertisingStrategy.AdvertisingMode.NORMAL
+            }
         }
-        */
     }
 
     /**
      * 체온 데이터 기반 광고 모드 결정
      */
     private fun determineTemperatureMode(temperature: Float): AdvertisingStrategy.AdvertisingMode {
-        // 테스트를 위해 모든 체온 데이터를 FAST 모드로 설정
-        Log.i(TAG, "테스트 모드: 체온 ${temperature}°C → FAST 모드 (100ms)")
-        return AdvertisingStrategy.AdvertisingMode.FAST
-
-        // 원래 응급 상황 기반 로직 (주석 처리)
-        /*
+        // 배터리 최적화: 체온은 천천히 변하므로 대부분 SLOW 모드
         return when {
-            // 발열 감지
+            // 발열 감지 - 즉시 전송
             temperature >= 37.5f -> {
-                Log.w(TAG, "발열 감지: ${temperature}°C")
+                Log.w(TAG, "발열 감지: ${temperature}°C → FAST 모드")
                 AdvertisingStrategy.AdvertisingMode.FAST
             }
 
-            // 저체온 감지
+            // 저체온 감지 - 즉시 전송
             temperature <= 35.0f -> {
-                Log.w(TAG, "저체온 감지: ${temperature}°C")
+                Log.w(TAG, "저체온 감지: ${temperature}°C → FAST 모드")
                 AdvertisingStrategy.AdvertisingMode.FAST
             }
 
-            // 정상 체온 (체온은 천천히 변하므로 느린 전송)
+            // 정상 체온 - 매우 느린 전송 (체온은 천천히 변함)
             temperature in 36.0f..37.5f -> {
-                Log.d(TAG, "정상 체온: ${temperature}°C")
+                Log.d(TAG, "정상 체온: ${temperature}°C → SLOW 모드")
                 AdvertisingStrategy.AdvertisingMode.SLOW
             }
 
-            else -> AdvertisingStrategy.AdvertisingMode.NORMAL
+            // 기타 - 보통 전송
+            else -> {
+                Log.d(TAG, "일반 체온: ${temperature}°C → NORMAL 모드")
+                AdvertisingStrategy.AdvertisingMode.NORMAL
+            }
         }
-        */
     }
 
     /**
      * PPG 데이터 기반 광고 모드 결정
      */
     private fun determinePPGMode(respiratoryRate: Int): AdvertisingStrategy.AdvertisingMode {
-        // 테스트를 위해 모든 PPG 데이터를 FAST 모드로 설정
-        Log.i(TAG, "테스트 모드: 호흡수 $respiratoryRate brpm → FAST 모드 (100ms)")
-        return AdvertisingStrategy.AdvertisingMode.FAST
-
-        // 원래 품질 기반 로직 (주석 처리)
-        /*
-        val quality = analyzePPGQuality()
-
+        // 배터리 최적화: PPG는 30초 분석 결과이므로 대부분 NORMAL 모드
         return when {
-            // PPG 계산 실패
+            // PPG 계산 실패 - 느린 전송
             respiratoryRate == -1 -> {
-                Log.w(TAG, "PPG 호흡수 계산 실패")
+                Log.w(TAG, "PPG 호흡수 계산 실패 → SLOW 모드")
                 AdvertisingStrategy.AdvertisingMode.SLOW
             }
 
-            // 비정상 호흡수
+            // 비정상 호흡수 - 즉시 전송
             respiratoryRate < 8 || respiratoryRate > 30 -> {
-                Log.w(TAG, "비정상 호흡수: $respiratoryRate brpm")
-                AdvertisingStrategy.AdvertisingMode.FAST // 응급상황 가능성
-            }
-
-            // 고품질 PPG 데이터 (30초 분석 결과이므로 신뢰도 높음)
-            quality == AdvertisingStrategy.DataQuality.HIGH -> {
-                Log.i(TAG, "고품질 PPG 데이터 - 즉시 전송")
+                Log.w(TAG, "비정상 호흡수: $respiratoryRate brpm → FAST 모드")
                 AdvertisingStrategy.AdvertisingMode.FAST
             }
 
-            // 정상 범위 호흡수
+            // 정상 범위 호흡수 - 보통 전송
             respiratoryRate in 12..20 -> {
-                Log.d(TAG, "정상 호흡수: $respiratoryRate brpm")
+                Log.d(TAG, "정상 호흡수: $respiratoryRate brpm → NORMAL 모드")
                 AdvertisingStrategy.AdvertisingMode.NORMAL
             }
 
-            else -> AdvertisingStrategy.AdvertisingMode.NORMAL
+            // 기타 - 보통 전송
+            else -> {
+                Log.d(TAG, "일반 호흡수: $respiratoryRate brpm → NORMAL 모드")
+                AdvertisingStrategy.AdvertisingMode.NORMAL
+            }
         }
-        */
     }
 
     /**
      * 가속도계 데이터 기반 광고 모드 결정
      */
     private fun determineAccelerometerMode(x: Float, y: Float, z: Float): AdvertisingStrategy.AdvertisingMode {
-        // 테스트를 위해 모든 가속도계 데이터를 FAST 모드로 설정
-        val magnitude = sqrt(x * x + y * y + z * z)
-        Log.i(TAG, "테스트 모드: 가속도 ${magnitude}g → FAST 모드 (100ms)")
-        return AdvertisingStrategy.AdvertisingMode.FAST
-
-        // 원래 움직임 기반 로직 (주석 처리)
-        /*
+        // 배터리 최적화: 움직임 수준에 따라 차등 적용
         val magnitude = sqrt(x * x + y * y + z * z)
         val motionLevel = analyzeMotionLevel()
 
         return when {
-            // 급격한 움직임 (낙상 등)
+            // 급격한 움직임 (낙상 등) - 즉시 전송
             magnitude > 15.0f -> {
-                Log.w(TAG, "급격한 움직임 감지: ${magnitude}g")
+                Log.w(TAG, "급격한 움직임 감지: ${magnitude}g → FAST 모드")
                 AdvertisingStrategy.AdvertisingMode.FAST
             }
 
-            // 활발한 움직임 (운동 등)
+            // 활발한 움직임 (운동 등) - 보통 전송
             motionLevel > 2.0f -> {
-                Log.d(TAG, "활발한 움직임 감지")
+                Log.d(TAG, "활발한 움직임 감지 → NORMAL 모드")
                 AdvertisingStrategy.AdvertisingMode.NORMAL
             }
 
-            // 정적 상태
+            // 정적 상태 - 매우 느린 전송
             motionLevel < 0.5f -> {
-                Log.d(TAG, "정적 상태")
+                Log.d(TAG, "정적 상태 → SLOW 모드")
                 AdvertisingStrategy.AdvertisingMode.SLOW
             }
 
-            else -> AdvertisingStrategy.AdvertisingMode.NORMAL
+            // 기타 - 보통 전송
+            else -> {
+                Log.d(TAG, "일반 움직임 → NORMAL 모드")
+                AdvertisingStrategy.AdvertisingMode.NORMAL
+            }
         }
-        */
     }
 
     /**

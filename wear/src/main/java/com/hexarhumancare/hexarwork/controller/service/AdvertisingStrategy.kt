@@ -46,12 +46,12 @@ interface AdvertisingStrategy {
     fun getStatistics(): StrategyStatistics
 
     /**
-     * BLE 광고 모드 열거형
+     * BLE 광고 모드 열거형 (배터리 최적화)
      */
     enum class AdvertisingMode {
-        FAST,    // 100ms - 긴급하거나 고품질 데이터
-        NORMAL,  // 250ms - 일반적인 상황
-        SLOW     // 1000ms+ - 저품질이거나 배터리 절약
+        FAST,    // 200ms - 긴급하거나 고품질 데이터 (100ms → 200ms)
+        NORMAL,  // 500ms - 일반적인 상황 (250ms → 500ms)
+        SLOW     // 2000ms - 저품질이거나 배터리 절약 (1000ms → 2000ms)
     }
 
     /**
