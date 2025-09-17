@@ -12,6 +12,11 @@ import com.hexarhumancare.hexarwork.controller.helper.SamsungHealthManager
 import com.hexarhumancare.hexarwork.controller.helper.WearableDataSender
 import com.hexarhumancare.hexarwork.model.SensorData
 import com.hexarhumancare.hexarwork.model.SensorModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.cancel
 
 class SensorController(private val context: Context) {
 
@@ -19,6 +24,9 @@ class SensorController(private val context: Context) {
     private val ppgProcessor = PPGProcessor()
     private val wearableDataSender = WearableDataSender(context)
     private var healthManager: SamsungHealthManager? = null
+    
+    // Coroutine scope for asynchronous operations
+    private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
     // UI 업데이트 타이머 (5초 간격)
     private val handler = Handler(Looper.getMainLooper())
@@ -106,12 +114,13 @@ class SensorController(private val context: Context) {
             //삼성에서 온거만 사용
             onHeartRateReceived = { hr ->
                 Log.d("SensorController", "onHeartRateReceived=$hr")
-                if (shouldCollectData()) {
-                    model.updateHeartRate(hr)
+                model.updateHeartRate(hr)
+                /*if (shouldCollectData()) {
+                    //model.updateHeartRate(hr)
                     Log.d("SensorController", "심박수 데이터 수집: $hr bpm")
                 } else {
                     Log.d("SensorController", "심박수 데이터 스킵: $hr bpm")
-                }
+                }*/
             },
             onAccelerometerReceived = { _, _, _ -> },
             onTemperatureReceived = { objectTemp, ambientTemp ->
@@ -150,7 +159,7 @@ class SensorController(private val context: Context) {
                 isTracking = false
                 isConnected = false
             },
-            onConnectionSuccess = {
+            _onConnectionSuccess = {
                 Log.i("SensorController", "SamsungHealth connect success")
                 isTracking = true
                 isConnected = true
@@ -159,53 +168,55 @@ class SensorController(private val context: Context) {
         ).also { it.connect() }
     }
 
-    /** PPG 데이터 처리 */
+    /** PPG 데이터 처리 - 비동기 실행 */
     private fun handlePPGData(ppgValues: List<Double>) {
         if (ppgValues.isEmpty()) return
 
-//        val validValues = ppgValues.filter { it > 0 }
-//        if (validValues.size < ppgValues.size * 0.5) return
+        Log.d("SensorController", "PPG 데이터 비동기 처리 시작: ${ppgValues.size}")
+        if(shouldCollectData()){
+            // 비동기로 PPG 데이터 처리 실행
+            coroutineScope.launch {
+                try {
+                    processPPGDataAsync(ppgValues)
+                } catch (e: Exception) {
+                    Log.e("SensorController", "PPG 데이터 처리 중 오류 발생", e)
+                }
+            }
+        }
 
-        // 심박수 계산 (1분 간격 제어 적용)
-//        if (ppgValues.size >= 200) {
-//            val (ppgAvg, heartRate) = ppgProcessor.processAndCalculateHeartRate(ppgValues)
-//            if (heartRate in 40..200 && shouldCollectData()) {
-//                model.updateHeartRate(heartRate)
-//                Log.d("SensorController", "심박수 데이터 수집 (PPG): $heartRate bpm")
-//            } else if (heartRate in 40..200) {
-//                Log.d("SensorController", "심박수 데이터 스킵 (PPG): $heartRate bpm")
-//            }
-//            ppgAvg?.let {
-//                if (shouldCollectData()) {
-//                    model.updatePPGAvg(it)
-//                    Log.d("SensorController", "PPG 평균 데이터 수집: $it")
-//                } else {
-//                    Log.d("SensorController", "PPG 평균 데이터 스킵: $it")
-//                }
-//            }
-//        }
-        Log.d("SensorController", "PPG 데이터 수집: ${ppgValues.size}")
-        // 호흡수 계산 (1분 간격 제어 적용)
+    }
+    
+    /** PPG 데이터 비동기 처리 내부 함수 */
+    private suspend fun processPPGDataAsync(ppgValues: List<Double>) = withContext(Dispatchers.IO) {
+        // 호흡수 계산 (다중 방법론 기반 고급 알고리즘, 1분 간격 제어 적용)
         if (ppgValues.size >= 1500) { // 최소 10초~20초 분량 권장
             val (_, rr) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
-            if (rr in 8..40 && shouldCollectData()) {
-                if(rrAverage == -1){
-                    rrAverage = rr
-                }else{
-                    rrAverage = (rrAverage + rr) / 2
-                }
+            
+            // UI 스레드에서 모델 업데이트
+            withContext(Dispatchers.Main) {
+                if (rr in 8..40) {
+                    if(rrAverage == -1){
+                        rrAverage = rr
+                    }else{
+                        rrAverage = (rrAverage + rr) / 2
+                    }
 
-                model.updatePPG(rrAverage)
-                rrAverage = -1
-                Log.d("SensorController", "호흡수 데이터 수집: $rr bpm")
-            } else if (rr in 8..40) {
-                if(rrAverage == -1){
-                    rrAverage = rr
-                }else{
-                    rrAverage = (rrAverage + rr) / 2
+                    model.updatePPG(rrAverage)
+                    rrAverage = -1
+                    Log.d("SensorController", "호흡수 데이터 수집 (다중방법론): $rr bpm")
+                } else if (rr in 8..40) {
+                    if(rrAverage == -1){
+                        rrAverage = rr
+                    }else{
+                        rrAverage = (rrAverage + rr) / 2
+                    }
+                    Log.d("SensorController", "호흡수 데이터 스킵 (다중방법론): $rr bpm")
+                } else {
+                    Log.w("SensorController", "호흡수 추정 실패 또는 범위 초과: $rr bpm")
                 }
-                Log.d("SensorController", "호흡수 데이터 스킵: $rr bpm")
             }
+        } else {
+            Log.d("SensorController", "PPG 데이터 부족으로 처리 스킵: ${ppgValues.size} < 1500")
         }
     }
 
@@ -249,6 +260,8 @@ class SensorController(private val context: Context) {
     /** 리소스 정리 */
     fun onDestroy() {
         stopTracking()
+        // Coroutine scope 취소
+        coroutineScope.coroutineContext.cancel()
         // Singleton 인스턴스는 destroyInstance()로 정리
         SamsungHealthManager.destroyInstance()
         healthManager = null

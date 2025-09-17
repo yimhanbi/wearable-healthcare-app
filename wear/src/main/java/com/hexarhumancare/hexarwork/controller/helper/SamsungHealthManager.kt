@@ -14,7 +14,7 @@ class   SamsungHealthManager private constructor(
     private val onTemperatureReceived: (Float, Float) -> Unit,
     private val onPPGReceived: (List<Double>) -> Unit,
     private val onConnectionFailed: () -> Unit,
-    private val onConnectionSuccess: () -> Unit
+    private val _onConnectionSuccess: () -> Unit
 ) {
     companion object {
         @Volatile
@@ -27,7 +27,7 @@ class   SamsungHealthManager private constructor(
             onTemperatureReceived: (Float, Float) -> Unit,
             onPPGReceived: (List<Double>) -> Unit,
             onConnectionFailed: () -> Unit,
-            onConnectionSuccess: () -> Unit
+            _onConnectionSuccess: () -> Unit
         ): SamsungHealthManager {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: SamsungHealthManager(
@@ -37,7 +37,7 @@ class   SamsungHealthManager private constructor(
                     onTemperatureReceived,
                     onPPGReceived,
                     onConnectionFailed,
-                    onConnectionSuccess
+                    _onConnectionSuccess
                 ).also { INSTANCE = it }
             }
         }
@@ -138,7 +138,7 @@ class   SamsungHealthManager private constructor(
             Log.d(TAG, "Calling onConnectionSuccess callback")
             handler.post { 
                 Log.d(TAG, "Executing onConnectionSuccess callback")
-                onConnectionSuccess() 
+                _onConnectionSuccess()
             }
             try { requestAndInitialize() } catch (e: Exception) {
                 Log.e(TAG, "requestAndInitialize error: ${e.message}")
