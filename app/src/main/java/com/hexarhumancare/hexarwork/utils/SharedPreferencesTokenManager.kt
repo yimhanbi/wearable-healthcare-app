@@ -4,8 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 
-/**
- * SharedPreferences를 사용한 토큰 관리자 구현 */
+ // SharedPreferences를 사용한 토큰 관리자 구현 
 class SharedPreferencesTokenManager(context: Context) : TokenManager {
 
     companion object {
@@ -25,6 +24,7 @@ class SharedPreferencesTokenManager(context: Context) : TokenManager {
         return "$head... (len=${token.length})"
     }
 
+    // 
     override fun saveAccessToken(token: String) {
         sharedPreferences.edit().putString(KEY_ACCESS_TOKEN, token).apply()
         try {
