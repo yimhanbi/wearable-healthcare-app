@@ -9,6 +9,8 @@ import com.hexarhumancare.hexarwork.model.user.ApiResponse
 import com.hexarhumancare.hexarwork.model.user.CreateUserRequest
 import com.hexarhumancare.hexarwork.model.user.UserProfileResponse
 import com.hexarhumancare.hexarwork.model.health.HealthDataRequest
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionRequest
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import com.hexarhumancare.hexarwork.model.health.HealthDataBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -76,7 +78,14 @@ interface HexarWorkApiService {
         @Header("authorization") authorization: String
     ): Response<ApiResponse<HealthDataBody>>
 
-
-
+    /**
+     * RPE 예측 API
+     * @param request RPE 예측 요청 데이터
+     * @return RPE 예측 응답
+     */
+    @POST("predict")
+    suspend fun predictRPE(
+        @Body request: RPEPredictionRequest
+    ): Response<ApiResponse<RPEPredictionResponse>>
 
 }

@@ -20,12 +20,17 @@ interface HealthModel {
     fun validateHealthData(healthData: HealthDataRequest): ValidationResult
 
     suspend fun getLatestHealthData(accessToken: String): Result<HealthData>
+    
+    suspend fun predictRPE(
+        predictionRequest: RPEPredictionRequest
+    ): Result<RPEPredictionResponse>
 }
 
 // 구현체
 class HealthModelImpl(
     private val apiService: HexarWorkApiService,
-    private val tokenManager: SharedPreferencesTokenManager
+    private val tokenManager: SharedPreferencesTokenManager,
+    private val predictionApiService: HexarWorkApiService? = null
 ) : HealthModel {
 
     override suspend fun saveHealthData(
@@ -149,10 +154,43 @@ class HealthModelImpl(
             errors.add("요추각도는 0-180도 범위여야 합니다")
         }
 
+    // rpe는 선택적(Int?); 제공된 경우 1~3 범위만 허용
+        healthData.rpe?.let { rpeValue ->
+            if (rpeValue < 1 || rpeValue > 3) {
+                errors.add("RPE는 1-3 범위여야 합니다")
+            }
+        }
+
         return if (errors.isEmpty()) {
             ValidationResult.Valid
         } else {
             ValidationResult.Invalid(errors)
+        }
+    }
+
+    override suspend fun predictRPE(
+        predictionRequest: RPEPredictionRequest
+    ): Result<RPEPredictionResponse> {
+        return try {
+            val service = predictionApiService ?: apiService
+            val response = service.predictRPE(predictionRequest)
+            
+            if (response.isSuccessful) {
+                val apiResponse = response.body()
+                if (apiResponse?.code == 200 && apiResponse.body != null) {
+                    Result.success(apiResponse.body as RPEPredictionResponse)
+                } else {
+                    Result.failure(ApiException.ServerException(apiResponse?.message ?: "예측 실패"))
+                }
+            } else {
+                when (response.code()) {
+                    400 -> Result.failure(ApiException.BadRequestException("잘못된 요청"))
+                    500 -> Result.failure(ApiException.ServerException("서버 오류"))
+                    else -> Result.failure(ApiException.ServerException("예측 API 오류: ${response.code()}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(ApiException.NetworkException("네트워크 오류: ${e.message}"))
         }
     }
 }

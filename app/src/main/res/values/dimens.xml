@@ -68,7 +68,7 @@
     <!-- ======================================== -->
     <dimen name="connection_card_width">350dp</dimen>
     <dimen name="connection_card_height">400dp</dimen>
-    <dimen name="connection_card_elevation">8dp</dimen>
+    <dimen name="connection_card_elevation">0dp</dimen>
     <dimen name="connection_card_margin_top">10dp</dimen>
     <dimen name="connection_card_corner_radius">10dp</dimen>
     <dimen name="connection_animation_container_size">230dp</dimen>
@@ -113,7 +113,7 @@
     <dimen name="hexar_text_size">24sp</dimen>
     <dimen name="header_margin_top">32dp</dimen>
     <dimen name="card_corner_radius">16dp</dimen>
-    <dimen name="card_elevation">8dp</dimen>
+    <dimen name="card_elevation">0dp</dimen>
     <dimen name="user_name_top_margin">8dp</dimen>
     <dimen name="name_margin_top">4dp</dimen>
     <dimen name="connect_device_margin_bottom">8dp</dimen>

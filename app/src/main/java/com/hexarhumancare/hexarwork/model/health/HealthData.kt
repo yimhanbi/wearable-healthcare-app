@@ -5,7 +5,8 @@ data class HealthDataRequest(
     val respiratory_rate: Int,
     val body_temperature: Double,
     val ambient_temperature: Double,
-    val lumbar_angle: Double
+    val lumbar_angle: Double,
+    val rpe: Int? = null
 )
 
 data class HealthDataResponse(
@@ -34,4 +35,20 @@ data class HealthDataGetResponse(
 
 data class HealthDataBody(
     val health: HealthData
+)
+
+// RPE 예측 요청 데이터
+data class RPEPredictionRequest(
+    val heart_rate: Int,
+    val respiratory_rate: Int,
+    val body_temperature: Double,
+    val ambient_temperature: Double,
+    val lumbar_angle: Double
+)
+
+// RPE 예측 응답 데이터 (1-3 범위)
+data class RPEPredictionResponse(
+    val predicted_rpe: Int,  // 1-3 범위
+    val confidence: Double,
+    val timestamp: String
 )

@@ -3,6 +3,8 @@ package com.hexarhumancare.hexarwork.controller.UserScreen
 import com.hexarhumancare.hexarwork.model.health.HealthModel
 import com.hexarhumancare.hexarwork.model.health.HealthDataRequest
 import com.hexarhumancare.hexarwork.model.health.HealthData
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionRequest
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import com.hexarhumancare.hexarwork.model.common.ValidationResult
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
@@ -16,9 +18,17 @@ interface HealthDataController {
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        lumbarAngle: Double
+        lumbarAngle: Double,
+        rpe: Int? = null
     )
     fun loadLatestHealthData()
+    fun predictRPE(
+        heartRate: Int,
+        respiratoryRate: Int,
+        bodyTemperature: Double,
+        ambientTemperature: Double,
+        lumbarAngle: Double
+    )
     fun onDestroy()
 }
 
@@ -49,14 +59,16 @@ class HealthDataControllerImpl(
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        lumbarAngle: Double
+        lumbarAngle: Double,
+        rpe: Int?
     ) {
         val healthData = HealthDataRequest(
             heart_rate = heartRate,
             respiratory_rate = respiratoryRate,
             body_temperature = bodyTemperature,
             ambient_temperature = ambientTemperature,
-            lumbar_angle = lumbarAngle
+            lumbar_angle = lumbarAngle,
+            rpe = rpe
         )
         saveHealthData(healthData)
     }
@@ -163,6 +175,59 @@ class HealthDataControllerImpl(
             }
             else -> {
                 view.showError("알 수 없는 오류: ${exception.message}")
+            }
+        }
+    }
+
+    override fun predictRPE(
+        heartRate: Int,
+        respiratoryRate: Int,
+        bodyTemperature: Double,
+        ambientTemperature: Double,
+        lumbarAngle: Double
+    ) {
+        val predictionRequest = RPEPredictionRequest(
+            heart_rate = heartRate,
+            respiratory_rate = respiratoryRate,
+            body_temperature = bodyTemperature,
+            ambient_temperature = ambientTemperature,
+            lumbar_angle = lumbarAngle
+        )
+
+        job?.cancel()
+        job = scope.launch {
+            view.showLoading()
+
+            try {
+                model.predictRPE(predictionRequest)
+                    .onSuccess { predictionResponse ->
+                        view.hideLoading()
+                        view.showRPEPrediction(predictionResponse)
+                    }
+                    .onFailure { exception ->
+                        view.hideLoading()
+                        handlePredictionFailure(exception)
+                    }
+            } catch (e: Exception) {
+                view.hideLoading()
+                view.showError("예측 중 예상치 못한 오류: ${e.message}")
+            }
+        }
+    }
+
+    private fun handlePredictionFailure(exception: Throwable) {
+        when (exception) {
+            is ApiException.BadRequestException -> {
+                view.showError("예측 요청 형식을 확인해주세요")
+            }
+            is ApiException.ServerException -> {
+                view.showError("예측 서버 오류가 발생했습니다")
+            }
+            is ApiException.NetworkException -> {
+                view.showError("예측 네트워크 오류가 발생했습니다")
+            }
+            else -> {
+                view.showError("예측 중 오류: ${exception.message}")
             }
         }
     }
