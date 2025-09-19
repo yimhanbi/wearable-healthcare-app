@@ -12,9 +12,10 @@ import java.util.concurrent.TimeUnit
  * Retrofit 인스턴스 생성 및 API 서비스 설정을 담당합니다.
  */
 object NetworkUtils {
-    
-    private const val BASE_URL = "http://211.188.57.171:5000/"
-    private const val PREDICTION_BASE_URL = "http://211.188.57.171:6000/"
+
+    // Base URLs
+    private const val BASE_URL = "http://211.188.57.171:5000/" // health/create 등
+    private const val PREDICTION_BASE_URL = "http://211.188.57.171:6000/" // POST /predict 전용
     
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply {
