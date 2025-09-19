@@ -483,22 +483,13 @@ class AfterHomeActivity : ComponentActivity(),
 		// 서버 저장은 주요 바이탈 3종+주변온도가 모두 유효할 때만 수행
 		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
 		if (readyForSave) {
-			// RPE 예측 수행
-			predictRPE(
+			// RPE 예측 후 건강 데이터 저장
+			predictAndSaveHealthData(
 				heartRate = if (hasValidHr) heartRate else -1,
 				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
 				objectTemp = if (hasValidTemp) objectTemp else -1f,
 				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
 				lumbarAngle = lumbarAngle
-			)
-			
-			saveToServer(
-				heartRate = if (hasValidHr) heartRate else -1,
-				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
-				objectTemp = if (hasValidTemp) objectTemp else -1f,
-				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
-				lumbarAngle = lumbarAngle,
-				rpe = lastRPEPrediction?.predicted_rpe
 			)
 		} else {
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
@@ -681,7 +672,38 @@ class AfterHomeActivity : ComponentActivity(),
 	}
 
 	/**
-	 * RPE 예측 수행
+	 * RPE 예측 후 건강 데이터 저장
+	 */
+	private fun predictAndSaveHealthData(
+		heartRate: Int,
+		respiratoryRate: Int,
+		objectTemp: Float,
+		ambientTemp: Float,
+		lumbarAngle: Float
+	) {
+		try {
+			if (::healthController.isInitialized) {
+				// 1단계: RPE 예측 수행
+				healthController.predictRPE(
+					heartRate = heartRate,
+					respiratoryRate = respiratoryRate,
+					bodyTemperature = objectTemp.toDouble(),
+					ambientTemperature = ambientTemp.toDouble(),
+					lumbarAngle = lumbarAngle.toDouble()
+				)
+				Log.i(TAG, "RPE 예측 요청 전송: HR=$heartRate, RR=$respiratoryRate, Temp=$objectTemp")
+				
+				// 2단계: 예측된 RPE로 건강 데이터 저장 (showRPEPrediction에서 자동 실행됨)
+			} else {
+				Log.w(TAG, "HealthController가 초기화되지 않음 - RPE 예측 스킵")
+			}
+		} catch (e: Exception) {
+			Log.e(TAG, "RPE 예측 중 오류: ${e.message}", e)
+		}
+	}
+
+	/**
+	 * RPE 예측 수행 (기존 함수 - 호환성 유지)
 	 */
 	private fun predictRPE(
 		heartRate: Int,
@@ -1129,8 +1151,36 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 				Toast.LENGTH_SHORT
 			).show()
 			
+			// 2단계: 예측된 RPE로 건강 데이터 저장
+			saveHealthDataWithRPE(predictedRPE)
+			
 		} catch (e: Exception) {
 			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
+		}
+	}
+
+	/**
+	 * 예측된 RPE로 건강 데이터 저장
+	 */
+	private fun saveHealthDataWithRPE(predictedRPE: Int) {
+		try {
+			val currentData = getCurrentHealthData()
+			if (currentData != null) {
+				// 현재 센서 데이터로 건강 데이터 저장 (예측된 RPE 포함)
+				saveToServer(
+					heartRate = currentData.heart_rate,
+					respiratoryRate = currentData.respiratory_rate,
+					objectTemp = currentData.body_temperature.toFloat(),
+					ambientTemp = currentData.ambient_temperature.toFloat(),
+					lumbarAngle = currentData.lumbar_angle.toFloat(),
+					rpe = predictedRPE
+				)
+				Log.i(TAG, "예측된 RPE $predictedRPE로 건강 데이터 저장 완료")
+			} else {
+				Log.w(TAG, "현재 건강 데이터가 없어서 RPE 저장 스킵")
+			}
+		} catch (e: Exception) {
+			Log.e(TAG, "RPE 포함 건강 데이터 저장 중 오류: ${e.message}", e)
 		}
 	}
 
