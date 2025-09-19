@@ -38,6 +38,7 @@
         android:textColor="@color/white"
         android:textSize="@dimen/qr_scan_guide_text_size"
         android:textStyle="bold"
+
         android:shadowColor="@color/black"
         android:shadowDx="1"
         android:shadowDy="1"
@@ -97,7 +98,8 @@
                 android:shadowColor="@color/black"
                 android:shadowDx="1"
                 android:shadowDy="1"
-                android:shadowRadius="2" />
+                android:shadowRadius="2"/>
+
 
         </LinearLayout>
 
@@ -143,7 +145,8 @@
                 android:shadowColor="@color/black"
                 android:shadowDx="1"
                 android:shadowDy="1"
-                android:shadowRadius="2" />
+                android:shadowRadius="2"/>
+
 
         </LinearLayout>
 

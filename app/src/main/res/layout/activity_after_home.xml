@@ -39,7 +39,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/iv_logo" />
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_user_info"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -48,6 +48,10 @@
         android:layout_marginEnd="0dp"
         app:cardCornerRadius="@dimen/card_corner_radius"
         app:cardElevation="@dimen/card_elevation"
+        app:cardUseCompatPadding="false"
+        app:cardBackgroundColor="@color/white"
+        app:strokeColor="@color/text_light_gray"
+        app:strokeWidth="1dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/banner_container">
@@ -55,8 +59,8 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="-10dp"
-            android:layout_marginBottom="-10dp"
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="0dp"
             android:padding="@dimen/card_padding"
             tools:layout_marginLeft="2dp">
 
@@ -138,7 +142,7 @@
                 android:layout_marginStart="@dimen/divider_margin_start"
                 android:layout_marginTop="@dimen/medium_padding"
                 android:layout_marginEnd="@dimen/divider_margin_end"
-                android:background="@color/text_light_gray"
+                android:background="@color/text_light2_gray"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/ll_user_info" />
@@ -161,7 +165,7 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- 배너는 코드에서 동적 추가 (view_warning_banner.xml) -->
 
@@ -175,7 +179,7 @@
         android:layout_marginEnd="0dp"
         app:cardBackgroundColor="@color/hexar_blue"
         app:cardCornerRadius="15dp"
-        app:cardElevation="8dp"
+        app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/card_user_info">
@@ -312,7 +316,7 @@
         android:layout_marginEnd="0dp"
         app:cardBackgroundColor="@color/button_yellow"
         app:cardCornerRadius="15dp"
-        app:cardElevation="8dp"
+        app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/card_heartrate">
@@ -449,7 +453,7 @@
         android:layout_marginEnd="8dp"
         app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="15dp"
-        app:cardElevation="8dp"
+        app:cardElevation="0dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/card_lumbar"
         app:layout_constraintTop_toBottomOf="@id/card_respiratory">
@@ -527,7 +531,7 @@
 
     </androidx.cardview.widget.CardView>
 
-    <!-- 허리각 카드 (흰색) -->
+    <!-- 활동 강도 카드 (흰색) -->
     <androidx.cardview.widget.CardView
         android:id="@+id/card_lumbar"
         android:layout_width="0dp"
@@ -537,7 +541,7 @@
         android:layout_marginEnd="0dp"
         app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="15dp"
-        app:cardElevation="8dp"
+        app:cardElevation="0dp"
         app:layout_constraintStart_toEndOf="@id/card_temperature"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/card_respiratory">
@@ -553,7 +557,7 @@
                 android:id="@+id/tv_lumbar_label_kr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/label_lumbar_kr"
+                android:text="@string/ActivityStrength_kr"
                 android:textColor="@color/text_black"
                 android:textSize="@dimen/text_xxlarge"
                 android:textStyle="bold"
@@ -565,23 +569,43 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="@string/label_lumbar_en"
+                android:text="@string/ActivityStrength_en"
                 android:textColor="@color/text_black"
                 android:textSize="@dimen/text_medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_kr" />
 
-            <TextView
-                android:id="@+id/tv_lumbar_value"
+            <!-- 활동 강도 값/설명 묶음 -->
+            <LinearLayout
+                android:id="@+id/ll_activity_values"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:gravity="end|bottom"
+                android:orientation="horizontal"
                 android:layout_marginTop="2dp"
-                android:text="-°"
-                android:textColor="@color/text_black"
-                android:textSize="@dimen/text_xxlarge"
-                android:textStyle="bold"
+                android:layout_marginEnd="16dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_en" />
+                app:layout_constraintTop_toBottomOf="@id/tv_lumbar_label_en">
+
+                <TextView
+                    android:id="@+id/tv_lumbar_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="-"
+                    android:textColor="@color/text_black"
+                    android:textSize="@dimen/text_xxlarge"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_activity_strength_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="/-"
+                    android:textColor="@color/text_dark_gray"
+                    android:textSize="@dimen/text_medium" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

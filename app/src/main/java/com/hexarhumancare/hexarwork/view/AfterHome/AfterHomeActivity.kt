@@ -102,6 +102,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private lateinit var tvLumbarLabelKr: TextView
 	private lateinit var cardLumbar: CardView
 	private lateinit var containerLumbar: View
+	private lateinit var tvActivityStrengthText: TextView
 	private lateinit var containerTemperature: View
 	private lateinit var containerHeartrate: View
 	private lateinit var containerRespiratory: View
@@ -118,11 +119,13 @@ class AfterHomeActivity : ComponentActivity(),
 	private var isRPESelecting: Boolean = false
 	private val collectedSensorData = mutableListOf<SensorData>()
 	private lateinit var csvExporter: CsvExporter
-	
+
 	// RPE Scale 선택을 위한 대기 중인 센서 데이터
 	private var pendingSensorData: SensorData? = null
 	// HealthDataView: 최근 건강 데이터 보관
 	private var currentHealthData: com.hexarhumancare.hexarwork.model.health.HealthData? = null
+	// RPE 예측 결과 저장
+	private var lastRPEPrediction: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse? = null
 
 	// Data Layer 수신 백업용 런타임 리스너 (서비스가 바인딩 안 될 때 대비)
 	private val wearableMessageListener = MessageClient.OnMessageReceivedListener { event: MessageEvent ->
@@ -189,10 +192,11 @@ class AfterHomeActivity : ComponentActivity(),
 		containerRespiratory = findViewById(R.id.container_respiratory)
 
 		// 허리각 UI (레이아웃의 실제 ID 사용)
-		tvLumbarAngle = findViewById(R.id.tv_lumbar_value)
+	tvLumbarAngle = findViewById(R.id.tv_lumbar_value)
 		tvLumbarLabelKr = findViewById(R.id.tv_lumbar_label_kr)
 		cardLumbar = findViewById(R.id.card_lumbar)
 		containerLumbar = findViewById(R.id.container_lumbar)
+	tvActivityStrengthText = findViewById(R.id.tv_activity_strength_text)
 
 		// 루트 컨테이너 (동적 배너 추가용)
 		rootContainer = findViewById(R.id.root_container)
@@ -215,11 +219,11 @@ class AfterHomeActivity : ComponentActivity(),
 		arduinoController = AfterHomeController(this)
 
 		// Arduino Controller 콜백 설정
-		arduinoController.onHealthDataUpdated = { healthData ->
-			runOnUiThread {
-				updateLumbarData(healthData.lumbarAngle, healthData.isFreeFallDetected)
-			}
-		}
+        arduinoController.onHealthDataUpdated = { healthData ->
+            runOnUiThread {
+                // updateLumbarData(healthData.lumbarAngle, healthData.isFreeFallDetected) // disabled
+            }
+        }
 
 		arduinoController.onFreeFallDetected = {
 			runOnUiThread {
@@ -254,7 +258,8 @@ class AfterHomeActivity : ComponentActivity(),
 		try {
 			val tokenManager = SharedPreferencesTokenManager(this)
 			val apiService = NetworkUtils.getHexarWorkApiService()
-			val healthModel = HealthModelImpl(apiService, tokenManager)
+			val predictionApiService = NetworkUtils.getPredictionApiService()
+			val healthModel = HealthModelImpl(apiService, tokenManager, predictionApiService)
 
 			healthController = HealthDataControllerImpl(this, healthModel, tokenManager)
 			Log.d(TAG, "HealthDataController 초기화 완료")
@@ -387,14 +392,13 @@ class AfterHomeActivity : ComponentActivity(),
 					updateWearHealthData(hr, rr, obj, amb, -1f, false)
 				}
 				// 아두이노 허리각 데이터 전용 액션
-				else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
-					val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
-					val freeFall = intent.getBooleanExtra("freeFallDetected", false)
-					if (lumbar >= 0f) {
-						// 허리각 전용: 바이탈 로그/갱신 없이 허리각 UI만 갱신
-						updateLumbarDataRaw(lumbar, freeFall)
-					}
-				}
+                else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
+                    val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
+                    val freeFall = intent.getBooleanExtra("freeFallDetected", false)
+                    if (lumbar >= 0f) {
+                        // updateLumbarDataRaw(lumbar, freeFall) // disabled
+                    }
+                }
 				else {
 					Log.w(TAG, "알 수 없는 액션: ${intent.action}")
 				}
@@ -467,9 +471,9 @@ class AfterHomeActivity : ComponentActivity(),
 		}
 
 		// 허리각 데이터가 있으면 업데이트
-		if (lumbarAngle >= 0f) {
-			updateLumbarDataRaw(lumbarAngle, freeFallDetected)
-		}
+        if (lumbarAngle >= 0f) {
+            // updateLumbarDataRaw(lumbarAngle, freeFallDetected) // disabled
+        }
 
 		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
 		val hasValidHr = heartRate in 30..220
@@ -479,12 +483,22 @@ class AfterHomeActivity : ComponentActivity(),
 		// 서버 저장은 주요 바이탈 3종+주변온도가 모두 유효할 때만 수행
 		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
 		if (readyForSave) {
-			saveToServer(
+			// RPE 예측 수행
+			predictRPE(
 				heartRate = if (hasValidHr) heartRate else -1,
 				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
 				objectTemp = if (hasValidTemp) objectTemp else -1f,
 				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
 				lumbarAngle = lumbarAngle
+			)
+			
+			saveToServer(
+				heartRate = if (hasValidHr) heartRate else -1,
+				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
+				objectTemp = if (hasValidTemp) objectTemp else -1f,
+				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
+				lumbarAngle = lumbarAngle,
+				rpe = lastRPEPrediction?.predicted_rpe
 			)
 		} else {
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
@@ -512,7 +526,8 @@ class AfterHomeActivity : ComponentActivity(),
 		respiratoryRate: Int,
 		objectTemp: Float,
 		ambientTemp: Float,
-		lumbarAngle: Float
+		lumbarAngle: Float,
+		rpe: Int? = null
 	) {
 		try {
 			// 유효한 데이터가 하나라도 있는지 확인
@@ -537,9 +552,10 @@ class AfterHomeActivity : ComponentActivity(),
 					respiratoryRate = validRespiratory,
 					bodyTemperature = validObjectTemp,
 					ambientTemperature = validAmbientTemp,
-					lumbarAngle = validLumbarAngle
+					lumbarAngle = validLumbarAngle,
+					rpe = rpe
 				)
-				Log.i(TAG, "워치 건강 데이터 서버 저장 완료")
+				Log.i(TAG, "워치 건강 데이터 서버 저장 완료 (RPE: $rpe)")
 			} else {
 				Log.w(TAG, "HealthController가 초기화되지 않음 - 서버 저장 스킵")
 			}
@@ -578,14 +594,14 @@ class AfterHomeActivity : ComponentActivity(),
 			Log.e(TAG, "CSV 저장 오류", e)
 		}
 	}
-	
+
 	/**
 	 * RPE Scale 선택 다이얼로그 표시
 	 */
 	private fun showRpeScaleDialog(sensorData: SensorData) {
 		val rpeDescriptions = arrayOf(
 			"전혀 힘들지 않음",
-			"매우 가벼움", 
+			"매우 가벼움",
 			"가벼움",
 			"약간 가벼움",
 			"약간 힘듦",
@@ -596,20 +612,20 @@ class AfterHomeActivity : ComponentActivity(),
 			"극도로 힘듦",
 			"최대 힘듦"
 		)
-		
+
 		val builder = AlertDialog.Builder(this)
 		builder.setTitle("RPE Scale 선택")
 		builder.setMessage("현재 운동 강도를 0-10점으로 평가해주세요")
-		
+
 		// 커스텀 레이아웃 생성
 		val layout = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
 			setPadding(50, 20, 50, 20)
 		}
-		
+
 		// 다이얼로그 생성
 		val dialog = builder.create()
-		
+
 		// 0-10점 버튼들을 생성
 		for (i in 0..10) {
 			val button = Button(this).apply {
@@ -628,15 +644,68 @@ class AfterHomeActivity : ComponentActivity(),
 					isRPESelecting = false
 					Log.i(TAG, "RPE Scale $i 선택됨, 센서 데이터 저장 완료")
 					Toast.makeText(this@AfterHomeActivity, "RPE Scale $i 선택됨", Toast.LENGTH_SHORT).show()
+					
+					// 0-10 RPE를 1-3 범위로 변환
+					val convertedRPE = when (i) {
+						in 0..3 -> 1  // 가벼움
+						in 4..6 -> 2  // 보통
+						in 7..10 -> 3 // 강함
+						else -> 1
+					}
+					
+					// 선택한 RPE 값을 서버에 저장 (1-3 범위로 변환된 값)
+					if (::healthController.isInitialized) {
+						val currentData = getCurrentHealthData()
+						if (currentData != null) {
+							healthController.saveWatchHealthData(
+								heartRate = currentData.heart_rate,
+								respiratoryRate = currentData.respiratory_rate,
+								bodyTemperature = currentData.body_temperature,
+								ambientTemperature = currentData.ambient_temperature,
+								lumbarAngle = currentData.lumbar_angle,
+								rpe = convertedRPE
+							)
+							Log.i(TAG, "사용자 선택 RPE $i (변환: $convertedRPE) 서버 저장 완료")
+						}
+					}
+					
 					dialog.dismiss()
 				}
 			}
 			layout.addView(button)
 		}
-		
+
 		dialog.setView(layout)
 		dialog.setCancelable(false) // 사용자가 반드시 선택하도록 함
 		dialog.show()
+	}
+
+	/**
+	 * RPE 예측 수행
+	 */
+	private fun predictRPE(
+		heartRate: Int,
+		respiratoryRate: Int,
+		objectTemp: Float,
+		ambientTemp: Float,
+		lumbarAngle: Float
+	) {
+		try {
+			if (::healthController.isInitialized) {
+				healthController.predictRPE(
+					heartRate = heartRate,
+					respiratoryRate = respiratoryRate,
+					bodyTemperature = objectTemp.toDouble(),
+					ambientTemperature = ambientTemp.toDouble(),
+					lumbarAngle = lumbarAngle.toDouble()
+				)
+				Log.i(TAG, "RPE 예측 요청 전송: HR=$heartRate, RR=$respiratoryRate, Temp=$objectTemp")
+			} else {
+				Log.w(TAG, "HealthController가 초기화되지 않음 - RPE 예측 스킵")
+			}
+		} catch (e: Exception) {
+			Log.e(TAG, "RPE 예측 중 오류: ${e.message}", e)
+		}
 	}
 
 	/**
@@ -678,14 +747,14 @@ class AfterHomeActivity : ComponentActivity(),
 	 */
 	private fun updateRespiratory(value: Int) {
 		if (value < 0) return
-		
+
 		// UI 업데이트 스로틀링 (5초)
 		val now = System.currentTimeMillis()
 		if (now - rrLastUiMs < uiUpdateIntervalMs) {
 			return
 		}
 		rrLastUiMs = now
-		
+
 		tvRespiratoryNumber.text = value.toString()
 		val severity = HealthThresholds.classifyRespiratoryRate(value)
 		Log.d(TAG, "RR severity: $severity")
@@ -727,31 +796,53 @@ class AfterHomeActivity : ComponentActivity(),
 			return
 		}
 		tempLastUiMs = now
-		
+
 		if (obj >= 0f) {
 			tvTemperatureValue.text = String.format("%.1f°C", obj)
-			val severity = HealthThresholds.classifyTemperature(obj.toDouble())
+            val severity = HealthThresholds.classifyTemperatureRelaxed(obj.toDouble())
 			Log.d(TAG, "Temp severity: $severity")
 
-			// 주변온도도 위험이면 허리각과 동일 Warning 스타일 적용
+
 			val warnByAmbient = if (amb >= 0f) (amb >= 60f) else false
 			containerTemperature.foreground = null
-			when {
-				severity == Severity.WARNING || warnByAmbient -> {
+            when {
+                severity == Severity.WARNING || warnByAmbient -> {
 					containerTemperature.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+                    try {
+
+                        findViewById<TextView>(R.id.tv_temperature_label_kr)
+                            .setCompoundDrawables(null, null, null, null)
+                        val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
+                        val sizePx = (6 * resources.displayMetrics.density).toInt()
+                        dot?.setBounds(0, 0, sizePx, sizePx)
+                        findViewById<TextView>(R.id.tv_temperature_ambient).apply {
+                            setCompoundDrawables(null, null, dot, null)
+                            compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.text_margin_top_medium)
+                        }
+                    } catch (_: Exception) {}
 				}
 				severity == Severity.CAUTION -> {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
 					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+                    // 점 제거 (라벨/주변온도 둘 다)
+                    try {
+                        findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
+                        findViewById<TextView>(R.id.tv_temperature_label_kr).setCompoundDrawables(null, null, null, null)
+                    } catch (_: Exception) {}
 				}
 				else -> {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
-					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    // 점 제거 (라벨/주변온도 둘 다)
+                    try {
+                        findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
+                        findViewById<TextView>(R.id.tv_temperature_label_kr).setCompoundDrawables(null, null, null, null)
+                    } catch (_: Exception) {}
 				}
 			}
 			lastBodyTemp = obj.toDouble()
@@ -765,66 +856,53 @@ class AfterHomeActivity : ComponentActivity(),
 	/**
 	 * 허리각 데이터 업데이트 (아두이노에서 수신)
 	 */
-	private fun updateLumbarData(angle: Int, freeFallDetected: Boolean) {
-		tvLumbarAngle.text = "${angle}°"
 
-		if (freeFallDetected || arduinoController.isDangerousLumbarAngle(angle)) {
-			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
-			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
-			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
-			val sizePx = (6 * resources.displayMetrics.density).toInt()
-			dot?.setBounds(0, 0, sizePx, sizePx)
-			tvLumbarLabelKr.setCompoundDrawables(null, null, dot, null)
-			tvLumbarLabelKr.compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.text_margin_top_medium)
-			Log.w(TAG, if (freeFallDetected) "낙상 감지: ${angle}°" else "위험한 허리각도 감지: ${angle}°")
-			showFallBanner(R.string.fall_banner_title, R.string.fall_banner_subtitle)
-		} else {
-			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
-			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, android.R.color.black))
-			tvLumbarLabelKr.setCompoundDrawables(null, null, null, null)
-		}
-
-		lastLumbarAngle = angle
-		Log.d(TAG, "허리각 업데이트: ${angle}°, 낙상: $freeFallDetected")
-	}
-
-	private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
-		Log.d(TAG, "updateLumbarDataRaw 호출됨: angle=$angle, freeFall=$freeFallDetected")
-		
-		// UI 업데이트 스로틀링 (1초) - 위험 상태는 즉시 표시(스로틀 무시)
-		val now = System.currentTimeMillis()
-		val isDanger = freeFallDetected || kotlin.math.abs(angle) > 100f
-		if (now - lumbarLastUiMs < uiUpdateIntervalMs && !isDanger) {
-			Log.d(TAG, "UI 업데이트 스로틀링으로 인해 건너뜀: ${now - lumbarLastUiMs}ms < ${uiUpdateIntervalMs}ms")
-			return
-		}
-		lumbarLastUiMs = now
-		
-		Log.d(TAG, "UI 업데이트 실행: tvLumbarAngle에 ${angle.toInt()}° 설정")
-		tvLumbarAngle.text = "${angle.toInt()}°"
-		if (isDanger) {
-			containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
-			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
-			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
-			val dot = ContextCompat.getDrawable(this, R.drawable.red_dot_small)
-			val sizePx = (6 * resources.displayMetrics.density).toInt()
-			dot?.setBounds(0, 0, sizePx, sizePx)
-			tvLumbarLabelKr.setCompoundDrawables(null, null, dot, null)
-			tvLumbarLabelKr.compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.text_margin_top_medium)
-			showFallBanner(R.string.fall_banner_title, R.string.fall_banner_subtitle)
-		} else {
-			containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
-			tvLumbarAngle.setTextColor(ContextCompat.getColor(this, android.R.color.black))
-			tvLumbarLabelKr.setCompoundDrawables(null, null, null, null)
-		}
-		lastLumbarAngle = angle.toInt()
-		Log.d(TAG, "허리각 업데이트(raw): ${angle}°, 낙상: $freeFallDetected")
-	}
+private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
+    // 활동 강도 카드로 대체됨
+}
 
 	private fun showMetricBanner(titleRes: Int, subRes: Int) {
 		showFallBanner(titleRes, subRes)
 	}
+
+	// 활동 강도 텍스트 표시: 1-3 RPE Scale
+    private fun setActivityStrengthText(rpe: Int?) {
+        val label = when (rpe) {
+            1 -> "가벼움"
+            2 -> "보통"
+            3 -> "강함"
+            else -> "-"
+        }
+        try {
+            val tvValue = findViewById<TextView>(R.id.tv_lumbar_value)
+            tvValue.text = (rpe ?: -1).let { if (it in 1..3) it.toString() else "-" }
+            tvActivityStrengthText.text = "/$label"
+
+            when (rpe) {
+                3 -> {
+                    containerLumbar.setBackgroundColor(ContextCompat.getColor(this, R.color.warn_bg_light))
+                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_warning_border)
+                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+                }
+                2 -> {
+                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
+                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+                }
+                1 -> {
+                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                }
+                else -> {
+                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                }
+            }
+        } catch (_: Exception) {}
+    }
 
 	/**
 	 * 경고 배너 표시/숨김/로그
@@ -1031,6 +1109,29 @@ class AfterHomeActivity : ComponentActivity(),
 
 	override fun getCurrentHealthData(): HealthData? {
 		return currentHealthData
+	}
+
+	override fun showRPEPrediction(predictionResponse: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse) {
+		try {
+			lastRPEPrediction = predictionResponse
+			val predictedRPE = predictionResponse.predicted_rpe
+			val confidence = predictionResponse.confidence
+			
+			Log.i(TAG, "RPE 예측 결과: $predictedRPE (신뢰도: $confidence)")
+			
+			// UI에 RPE 예측 결과 표시
+			setActivityStrengthText(predictedRPE)
+			
+			// 토스트로 예측 결과 알림
+			Toast.makeText(
+				this, 
+				"RPE 예측: $predictedRPE (신뢰도: ${(confidence * 100).toInt()}%)", 
+				Toast.LENGTH_SHORT
+			).show()
+			
+		} catch (e: Exception) {
+			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
+		}
 	}
 
 	override fun onDestroy() {
