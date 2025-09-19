@@ -538,6 +538,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 			// HealthDataController를 통해 서버 저장
 			if (::healthController.isInitialized) {
+				// RPE 예측 수행
 				healthController.saveWatchHealthData(
 					heartRate = validHeartRate,
 					respiratoryRate = validRespiratory,
@@ -1164,9 +1165,16 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 	 */
 	private fun saveHealthDataWithRPE(predictedRPE: Int) {
 		try {
+			// 추가 안전장치: 예측된 RPE 범위 확인 (1~3 이외는 저장 스킵)
+			if (predictedRPE !in 1..3) {
+				Log.w(TAG, "[RPE_FLOW] 예측된 RPE 범위 밖: $predictedRPE - 저장 스킵")
+				return
+			}
+
 			val currentData = getCurrentHealthData()
 			if (currentData != null) {
 				// 현재 센서 데이터로 건강 데이터 저장 (예측된 RPE 포함)
+				Log.d(TAG, "[RPE_FLOW] 예측된 RPE($predictedRPE)로 저장 진행: HR=${currentData.heart_rate}, RR=${currentData.respiratory_rate}")
 				saveToServer(
 					heartRate = currentData.heart_rate,
 					respiratoryRate = currentData.respiratory_rate,
@@ -1175,12 +1183,12 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 					lumbarAngle = currentData.lumbar_angle.toFloat(),
 					rpe = predictedRPE
 				)
-				Log.i(TAG, "예측된 RPE $predictedRPE로 건강 데이터 저장 완료")
+				Log.i(TAG, "[RPE_FLOW] 예측된 RPE $predictedRPE로 건강 데이터 저장 완료")
 			} else {
-				Log.w(TAG, "현재 건강 데이터가 없어서 RPE 저장 스킵")
+				Log.w(TAG, "[RPE_FLOW] 현재 건강 데이터가 없어서 RPE 저장 스킵")
 			}
 		} catch (e: Exception) {
-			Log.e(TAG, "RPE 포함 건강 데이터 저장 중 오류: ${e.message}", e)
+			Log.e(TAG, "[RPE_FLOW] RPE 포함 건강 데이터 저장 중 오류: ${e.message}", e)
 		}
 	}
 
