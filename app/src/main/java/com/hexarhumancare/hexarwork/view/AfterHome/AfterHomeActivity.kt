@@ -48,6 +48,7 @@ import java.util.Date
 import java.util.Locale
 import com.hexarhumancare.hexarwork.utils.CsvExporter
 import com.hexarhumancare.hexarwork.model.health.SensorData
+import com.hexarhumancare.hexarwork.model.health.LumbarAngleData
 import com.hexarhumancare.hexarwork.view.UserScreen.HealthDataView
 import kotlin.math.roundToInt
 
@@ -86,7 +87,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private val hrUiIntervalMs: Long = 5000L
 	private val hrAlphaUp: Float = 0.28f
 	private val hrAlphaDown: Float = 0.12f
-	
+
 	// 다른 데이터들도 5초로 통일
 	private var rrLastUiMs: Long = 0L
 	private var tempLastUiMs: Long = 0L
@@ -108,6 +109,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private lateinit var containerRespiratory: View
 	private lateinit var rootContainer: ConstraintLayout
 	private lateinit var tvHexarHumancare: TextView
+	private lateinit var ivProfile : ImageView
 
 	// 경고 배너 관련
 	private var bannerView: View? = null
@@ -117,8 +119,13 @@ class AfterHomeActivity : ComponentActivity(),
 	// CSV 수집/저장
 	private var isDataCollecting: Boolean = false
 	private var isRPESelecting: Boolean = false
+	private var isAngleCollecting = false
 	private val collectedSensorData = mutableListOf<SensorData>()
+	private val collectedAngles = mutableListOf<String>()
+	private val collectedAngleData = mutableListOf<LumbarAngleData>()
 	private lateinit var csvExporter: CsvExporter
+
+
 
 	// RPE Scale 선택을 위한 대기 중인 센서 데이터
 	private var pendingSensorData: SensorData? = null
@@ -171,10 +178,12 @@ class AfterHomeActivity : ComponentActivity(),
 		registerHealthReceiver()
 
 		// CSV Exporter
-		csvExporter = CsvExporter(this, "Samsung Sensor Data")
+		csvExporter = CsvExporter(this)
 
 		// Bluetooth 권한 요청
 		requestBluetoothPermissions()
+
+
 	}
 
 	private fun initializeViews() {
@@ -201,10 +210,26 @@ class AfterHomeActivity : ComponentActivity(),
 		// 루트 컨테이너 (동적 배너 추가용)
 		rootContainer = findViewById(R.id.root_container)
 
-		// 하단 Hexar Humancare - 데이터 수집 토글
+		//뷰 초기화
+		ivProfile = findViewById(R.id.iv_profile)
 		tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
+
+		//프로필 사진 클릭 - 허리각 데이터 수집 토글
+		ivProfile.setOnClickListener {
+			if (isAngleCollecting) {
+				stopAngleCollection()
+			} else {
+				startAngleCollection()
+			}
+		}
+
+		// 하단 Hexar Humancare - 데이터 수집 토글
 		tvHexarHumancare.setOnClickListener {
-			if (isDataCollecting) stopDataCollection() else startDataCollection()
+			if (isDataCollecting) {
+				stopDataCollection()
+			} else{
+				startDataCollection()
+			}
 		}
 	}
 
@@ -396,7 +421,14 @@ class AfterHomeActivity : ComponentActivity(),
                     val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
                     val freeFall = intent.getBooleanExtra("freeFallDetected", false)
                     if (lumbar >= 0f) {
-                        // updateLumbarDataRaw(lumbar, freeFall) // disabled
+                        updateLumbarDataRaw(lumbar, freeFall)
+                    }
+                }
+                // 아두이노에서 직접 전송하는 구조화된 데이터
+                else if (intent.action == "com.hexarhumancare.hexarwork.ACTION_ARDUINO_DATA") {
+                    val dataString = intent.getStringExtra("data")
+                    if (!dataString.isNullOrEmpty()) {
+                        parseArduinoData(dataString)
                     }
                 }
 				else {
@@ -472,7 +504,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 		// 허리각 데이터가 있으면 업데이트
         if (lumbarAngle >= 0f) {
-            // updateLumbarDataRaw(lumbarAngle, freeFallDetected) // disabled
+            updateLumbarDataRaw(lumbarAngle, freeFallDetected)
         }
 
 		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
@@ -556,36 +588,79 @@ class AfterHomeActivity : ComponentActivity(),
 			Log.e(TAG, "서버 저장 중 오류: ${e.message}", e)
 		}
 	}
-
+	// -------------------- 생체 신호 --------------------
 	private fun startDataCollection() {
 		isDataCollecting = true
 		collectedSensorData.clear()
-		Toast.makeText(this, "센서 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
+		Toast.makeText(this, "생체 신호 센서 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
 		Log.i(TAG, "센서 데이터 수집 시작")
 	}
 
 	private fun stopDataCollection() {
 		isDataCollecting = false
 		Toast.makeText(this, "센서 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
-		Log.i(TAG, "센서 데이터 수집 중단, CSV 저장 시도")
+		Log.i(TAG, "생체 신호 센서 데이터 수집 중단, CSV 저장 시도")
 		if (collectedSensorData.isEmpty()) {
 			Toast.makeText(this, "수집된 센서 데이터가 없습니다", Toast.LENGTH_SHORT).show()
-			return
-		}
-		try {
-			val filePath = csvExporter.exportToCsv(collectedSensorData)
-			if (filePath != null) {
-				Toast.makeText(this, "CSV 파일 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
-				Log.i(TAG, "CSV 저장 성공: $filePath")
-			} else {
-				Toast.makeText(this, "CSV 파일 저장 실패", Toast.LENGTH_SHORT).show()
-				Log.e(TAG, "CSV 저장 실패")
-			}
-		} catch (e: Exception) {
-			Toast.makeText(this, "CSV 저장 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_SHORT).show()
-			Log.e(TAG, "CSV 저장 오류", e)
+		} else {
+			saveCsv(collectedSensorData, "sensor_data.csv")
 		}
 	}
+
+	// -------------------- 허리 각도 --------------------
+	private fun startAngleCollection() {
+		isAngleCollecting = true
+		collectedAngleData.clear()
+		Toast.makeText(this, "모션 센서 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "각도 데이터 수집 시작")
+	}
+
+	private fun stopAngleCollection() {
+		isAngleCollecting = false
+		Toast.makeText(this, "허리 각도 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "각도 데이터 수집 중단, CSV 저장 시도")
+		if (collectedAngleData.isEmpty()) {
+			Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
+		} else {
+			saveAngleDataCsv(collectedAngleData, "angle_data.csv")
+		}
+	}
+
+// -------------------- CSV 저장 공통 --------------------
+private fun saveCsv(data: List<SensorData>, fileName: String) {
+	if (data.isEmpty()) {
+		Toast.makeText(this, "수집된 데이터가 없습니다", Toast.LENGTH_SHORT).show()
+		return
+	}
+	try {
+		val filePath = csvExporter.exportToCsv(data)
+		if (filePath != null) {
+			Toast.makeText(this, "CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
+		} else {
+			Toast.makeText(this, "CSV 저장 실패", Toast.LENGTH_SHORT).show()
+		}
+	} catch (e: Exception) {
+		Toast.makeText(this, "CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
+	}
+}
+
+private fun saveAngleDataCsv(data: List<LumbarAngleData>, fileName: String) {
+	if (data.isEmpty()) {
+		Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
+		return
+	}
+	try {
+		// 허리각도 데이터 전용 CSV 저장 메서드 사용
+		val filePath = csvExporter.exportLumbarAngleDataToCsv(data, fileName)
+		if (filePath != null) {
+			Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
+		} else {
+			Toast.makeText(this, "허리각도 데이터 CSV 저장 실패", Toast.LENGTH_SHORT).show()
+		}
+	} catch (e: Exception) {
+		Toast.makeText(this, "허리각도 데이터 CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
+	}
+}
 
 	/**
 	 * RPE Scale 선택 다이얼로그 표시
@@ -636,7 +711,7 @@ class AfterHomeActivity : ComponentActivity(),
 					isRPESelecting = false
 					Log.i(TAG, "RPE Scale $i 선택됨, 센서 데이터 저장 완료")
 					Toast.makeText(this@AfterHomeActivity, "RPE Scale $i 선택됨", Toast.LENGTH_SHORT).show()
-					
+
 					// 0-10 RPE를 1-3 범위로 변환
 					val convertedRPE = when (i) {
 						in 0..3 -> 1  // 가벼움
@@ -644,7 +719,7 @@ class AfterHomeActivity : ComponentActivity(),
 						in 7..10 -> 3 // 강함
 						else -> 1
 					}
-					
+
 					// 선택한 RPE 값을 서버에 저장 (1-3 범위로 변환된 값)
 					if (::healthController.isInitialized) {
 						val currentData = getCurrentHealthData()
@@ -660,7 +735,7 @@ class AfterHomeActivity : ComponentActivity(),
 							Log.i(TAG, "사용자 선택 RPE $i (변환: $convertedRPE) 서버 저장 완료")
 						}
 					}
-					
+
 					dialog.dismiss()
 				}
 			}
@@ -684,16 +759,21 @@ class AfterHomeActivity : ComponentActivity(),
 	) {
 		try {
 			if (::healthController.isInitialized) {
-				// 1단계: RPE 예측 수행
+				// diffs 계산 (음수 방지)
+				val prevHr = lastHeartRate ?: heartRate
+				val prevRr = lastRespiratory ?: respiratoryRate
+				val hrDiff = (heartRate - prevHr).coerceAtLeast(0)
+				val rrDiff = (respiratoryRate - prevRr).coerceAtLeast(0)
+
+				// 1단계: RPE 예측 수행 (hr, rr, hr_diff, rr_diff)
 				healthController.predictRPE(
 					heartRate = heartRate,
 					respiratoryRate = respiratoryRate,
-					bodyTemperature = objectTemp.toDouble(),
-					ambientTemperature = ambientTemp.toDouble(),
-					lumbarAngle = lumbarAngle.toDouble()
+					heartRateDiff = hrDiff,
+					respiratoryRateDiff = rrDiff
 				)
 				Log.i(TAG, "RPE 예측 요청 전송: HR=$heartRate, RR=$respiratoryRate, Temp=$objectTemp")
-				
+
 				// 2단계: 예측된 RPE로 건강 데이터 저장 (showRPEPrediction에서 자동 실행됨)
 			} else {
 				Log.w(TAG, "HealthController가 초기화되지 않음 - RPE 예측 스킵")
@@ -703,33 +783,6 @@ class AfterHomeActivity : ComponentActivity(),
 		}
 	}
 
-	/**
-	 * RPE 예측 수행 (기존 함수 - 호환성 유지)
-	 */
-	private fun predictRPE(
-		heartRate: Int,
-		respiratoryRate: Int,
-		objectTemp: Float,
-		ambientTemp: Float,
-		lumbarAngle: Float
-	) {
-		try {
-			if (::healthController.isInitialized) {
-				healthController.predictRPE(
-					heartRate = heartRate,
-					respiratoryRate = respiratoryRate,
-					bodyTemperature = objectTemp.toDouble(),
-					ambientTemperature = ambientTemp.toDouble(),
-					lumbarAngle = lumbarAngle.toDouble()
-				)
-				Log.i(TAG, "RPE 예측 요청 전송: HR=$heartRate, RR=$respiratoryRate, Temp=$objectTemp")
-			} else {
-				Log.w(TAG, "HealthController가 초기화되지 않음 - RPE 예측 스킵")
-			}
-		} catch (e: Exception) {
-			Log.e(TAG, "RPE 예측 중 오류: ${e.message}", e)
-		}
-	}
 
 	/**
 	 * 심박수 업데이트
@@ -881,7 +934,51 @@ class AfterHomeActivity : ComponentActivity(),
 	 */
 
 private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
-    // 활동 강도 카드로 대체됨
+    // 허리각 데이터 수집 중이면 데이터 추가
+    if (isAngleCollecting && angle >= 0f) {
+        val lumbarData = LumbarAngleData(
+            timestamp = System.currentTimeMillis(),
+            feAngle = angle,
+            lbAngle = 0f, // 현재는 단일 각도만 받고 있음
+            rotAngle = 0f, // 현재는 단일 각도만 받고 있음
+            freeFallFlag = if (freeFallDetected) 1 else 0
+        )
+        collectedAngleData.add(lumbarData)
+        Log.d(TAG, "허리각 데이터 수집: FE=$angle, Fall=$freeFallDetected (총 ${collectedAngleData.size}개)")
+    }
+}
+
+/**
+ * 아두이노에서 전송된 구조화된 데이터 파싱
+ * @param dataString 파싱할 데이터 문자열 (예: "|elapsed:123|feAngle:86.68|lbAngle:-75.90|rotAngle:231.28|fall:0")
+ */
+private fun parseArduinoData(dataString: String) {
+    try {
+        Log.d(TAG, "아두이노 데이터 파싱: $dataString")
+        
+        val lumbarData = LumbarAngleData.parseFromString(dataString)
+        if (lumbarData != null) {
+            Log.d(TAG, "파싱된 허리각 데이터: FE=${lumbarData.feAngle}, LB=${lumbarData.lbAngle}, Rot=${lumbarData.rotAngle}, Fall=${lumbarData.freeFallFlag}")
+            
+            // 허리각 데이터 수집 중이면 데이터 추가
+            if (isAngleCollecting) {
+                collectedAngleData.add(lumbarData)
+                Log.d(TAG, "허리각 데이터 수집 완료 (총 ${collectedAngleData.size}개)")
+            }
+            
+            // 낙상 감지 시 배너 표시
+            if (lumbarData.freeFallFlag == 1) {
+                showFallBanner(
+                    titleRes = R.string.fall_banner_title,
+                    subRes = R.string.fall_banner_subtitle
+                )
+            }
+        } else {
+            Log.w(TAG, "아두이노 데이터 파싱 실패: $dataString")
+        }
+    } catch (e: Exception) {
+        Log.e(TAG, "아두이노 데이터 파싱 중 오류: ${e.message}", e)
+    }
 }
 
 	private fun showMetricBanner(titleRes: Int, subRes: Int) {
@@ -1091,6 +1188,8 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 			)
 			// 허리각 정보도 가능 시 반영
 			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(), false)
+			// 서버 조회된 RPE가 있으면 활동 강도 카드 즉시 반영
+			healthData.rpe?.let { setActivityStrengthText(it) }
 		} catch (e: Exception) {
 			Log.e(TAG, "showHealthData 처리 중 오류", e)
 		}
@@ -1134,27 +1233,37 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 		return currentHealthData
 	}
 
-	override fun showRPEPrediction(predictionResponse: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse) {
+		override fun showRPEPrediction(predictionResponse: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse) {
 		try {
 			lastRPEPrediction = predictionResponse
-			val predictedRPE = predictionResponse.predicted_rpe
+			var predictedRPE = predictionResponse.predicted_rpe
 			val confidence = predictionResponse.confidence
-			
+
+			// 만약 서버가 0~10 스케일로 응답한다면 1~3으로 매핑
+			if (predictedRPE !in 1..3) {
+				predictedRPE = when (predictedRPE) {
+					in 0..2 -> 1
+					in 3..4 -> 2
+					in 5..10 -> 3
+					else -> 1
+				}
+			}
+
 			Log.i(TAG, "RPE 예측 결과: $predictedRPE (신뢰도: $confidence)")
-			
+
 			// UI에 RPE 예측 결과 표시
 			setActivityStrengthText(predictedRPE)
-			
+
 			// 토스트로 예측 결과 알림
 			Toast.makeText(
-				this, 
-				"RPE 예측: $predictedRPE (신뢰도: ${(confidence * 100).toInt()}%)", 
+				this,
+				"RPE 예측: $predictedRPE (신뢰도: ${(confidence * 100).toInt()}%)",
 				Toast.LENGTH_SHORT
 			).show()
-			
+
 			// 2단계: 예측된 RPE로 건강 데이터 저장
 			saveHealthDataWithRPE(predictedRPE)
-			
+
 		} catch (e: Exception) {
 			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
 		}
@@ -1183,7 +1292,7 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
 					lumbarAngle = currentData.lumbar_angle.toFloat(),
 					rpe = predictedRPE
 				)
-				Log.i(TAG, "[RPE_FLOW] 예측된 RPE $predictedRPE로 건강 데이터 저장 완료")
+				Log.i(TAG, "[RPE_FLOW] 예측된 RPE $predictedRPE 건강 데이터 저장 완료")
 			} else {
 				Log.w(TAG, "[RPE_FLOW] 현재 건강 데이터가 없어서 RPE 저장 스킵")
 			}

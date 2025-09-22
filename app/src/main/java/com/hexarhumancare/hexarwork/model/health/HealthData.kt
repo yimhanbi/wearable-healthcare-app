@@ -23,6 +23,7 @@ data class HealthData(
     val body_temperature: Double,
     val ambient_temperature: Double,
     val lumbar_angle: Double,
+    val rpe: Int? = null,
     val createdAt: String
 )
 
@@ -37,13 +38,12 @@ data class HealthDataBody(
     val health: HealthData
 )
 
-// RPE 예측 요청 데이터
+// RPE 예측 요청 데이터 (워치 기반): hr, rr, hr_diff, rr_diff
 data class RPEPredictionRequest(
-    val heart_rate: Int,
-    val respiratory_rate: Int,
-    val body_temperature: Double,
-    val ambient_temperature: Double,
-    val lumbar_angle: Double
+    val hr: Int,
+    val rr: Int,
+    val hr_diff: Int,
+    val rr_diff: Int
 )
 
 // RPE 예측 응답 데이터 (1-3 범위)

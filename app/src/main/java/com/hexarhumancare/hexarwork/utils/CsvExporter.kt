@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Environment
 import android.util.Log
 import com.hexarhumancare.hexarwork.model.health.SensorData
+import com.hexarhumancare.hexarwork.model.health.LumbarAngleData
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
@@ -113,6 +114,197 @@ class CsvExporter(
             Log.e(TAG, "💾 [CSV 내보내기] 예상치 못한 오류 발생", e)
             Log.e(TAG, "💾 [CSV 내보내기] 오류 타입: ${e.javaClass.simpleName}")
             Log.e(TAG, "💾 [CSV 내보내기] 오류 메시지: ${e.message}")
+            return null
+        }
+    }
+    
+    /**
+     * 각도 데이터를 CSV 파일로 저장
+     * @param angleDataList 저장할 각도 데이터 리스트
+     * @param fileName 파일명 (확장자 포함)
+     * @return 저장된 파일 경로 또는 null (실패 시)
+     */
+    fun exportAngleDataToCsv(angleDataList: List<String>, fileName: String): String? {
+        if (angleDataList.isEmpty()) {
+            Log.w(TAG, "💾 [각도 CSV 내보내기] 저장할 각도 데이터가 없습니다.")
+            return null
+        }
+        
+        Log.i(TAG, "💾 [각도 CSV 내보내기] === 각도 CSV 파일 저장 시작 ===")
+        Log.i(TAG, "💾 [각도 CSV 내보내기] 저장할 데이터 수: ${angleDataList.size}개")
+        Log.i(TAG, "💾 [각도 CSV 내보내기] 저장 폴더: $folderName")
+        
+        // 권한 및 환경 상태 확인
+        checkEnvironmentStatus()
+        
+        try {
+            // 외부 저장소 디렉토리 생성
+            val folder = createDataFolder()
+            if (folder == null) {
+                Log.e(TAG, "💾 [각도 CSV 내보내기] 데이터 폴더를 생성할 수 없습니다.")
+                return null
+            }
+            
+            // 파일명 생성 (현재 시간 기준)
+            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val finalFileName = if (fileName.endsWith(".csv")) fileName else "${fileName}_${timestamp}.csv"
+            val file = File(folder, finalFileName)
+            
+            Log.i(TAG, "💾 [각도 CSV 내보내기] 파일명: $finalFileName")
+            Log.i(TAG, "💾 [각도 CSV 내보내기] 전체 경로: ${file.absolutePath}")
+            
+            // 파일 쓰기 권한 확인
+            if (!checkFileWritePermission(folder)) {
+                Log.e(TAG, "💾 [각도 CSV 내보내기] 파일 쓰기 권한이 없습니다.")
+                return null
+            }
+            
+            // CSV 파일 작성
+            FileWriter(file).use { writer ->
+                // 헤더 작성
+                val header = "timestamp,angle_value"
+                writer.append(header)
+                writer.append("\n")
+                Log.i(TAG, "💾 [각도 CSV 내보내기] 헤더 작성 완료: $header")
+                
+                // 데이터 행 작성
+                var rowCount = 0
+                angleDataList.forEachIndexed { index, angleValue ->
+                    val timestamp = System.currentTimeMillis() + index * 1000L
+                    val csvRow = "$timestamp,$angleValue"
+                    writer.append(csvRow)
+                    writer.append("\n")
+                    rowCount++
+                    
+                    // 100개마다 진행 상황 로그
+                    if (rowCount % 100 == 0) {
+                        Log.d(TAG, "💾 [각도 CSV 내보내기] 데이터 행 작성 진행: $rowCount/${angleDataList.size}")
+                    }
+                }
+                
+                writer.flush()
+                Log.i(TAG, "💾 [각도 CSV 내보내기] 총 ${rowCount}개 데이터 행 작성 완료")
+            }
+            
+            // 파일 생성 확인
+            if (!file.exists()) {
+                Log.e(TAG, "💾 [각도 CSV 내보내기] 파일이 생성되지 않았습니다.")
+                return null
+            }
+            
+            // 파일 크기 확인
+            val fileSize = getFileSize(file.absolutePath)
+            Log.i(TAG, "💾 [각도 CSV 내보내기] 파일 크기: $fileSize")
+            
+            Log.i(TAG, "💾 [각도 CSV 내보내기] CSV 파일 저장 완료: ${file.absolutePath}")
+            Log.i(TAG, "💾 [각도 CSV 내보내기] 저장된 데이터 수: ${angleDataList.size}")
+            Log.i(TAG, "💾 [각도 CSV 내보내기] =================================")
+            
+            return file.absolutePath
+            
+        } catch (e: IOException) {
+            Log.e(TAG, "💾 [각도 CSV 내보내기] CSV 파일 저장 중 IOException 발생", e)
+            Log.e(TAG, "💾 [각도 CSV 내보내기] 오류 메시지: ${e.message}")
+            return null
+        } catch (e: Exception) {
+            Log.e(TAG, "💾 [각도 CSV 내보내기] 예상치 못한 오류 발생", e)
+            Log.e(TAG, "💾 [각도 CSV 내보내기] 오류 타입: ${e.javaClass.simpleName}")
+            Log.e(TAG, "💾 [각도 CSV 내보내기] 오류 메시지: ${e.message}")
+            return null
+        }
+    }
+    
+    /**
+     * 허리각도 데이터를 CSV 파일로 저장
+     * @param lumbarAngleDataList 저장할 허리각도 데이터 리스트
+     * @param fileName 파일명 (확장자 포함)
+     * @return 저장된 파일 경로 또는 null (실패 시)
+     */
+    fun exportLumbarAngleDataToCsv(lumbarAngleDataList: List<LumbarAngleData>, fileName: String): String? {
+        if (lumbarAngleDataList.isEmpty()) {
+            Log.w(TAG, "💾 [허리각 CSV 내보내기] 저장할 허리각도 데이터가 없습니다.")
+            return null
+        }
+        
+        Log.i(TAG, "💾 [허리각 CSV 내보내기] === 허리각도 CSV 파일 저장 시작 ===")
+        Log.i(TAG, "💾 [허리각 CSV 내보내기] 저장할 데이터 수: ${lumbarAngleDataList.size}개")
+        Log.i(TAG, "💾 [허리각 CSV 내보내기] 저장 폴더: $folderName")
+        
+        // 권한 및 환경 상태 확인
+        checkEnvironmentStatus()
+        
+        try {
+            // 외부 저장소 디렉토리 생성
+            val folder = createDataFolder()
+            if (folder == null) {
+                Log.e(TAG, "💾 [허리각 CSV 내보내기] 데이터 폴더를 생성할 수 없습니다.")
+                return null
+            }
+            
+            // 파일명 생성 (현재 시간 기준)
+            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val finalFileName = if (fileName.endsWith(".csv")) fileName else "${fileName}_${timestamp}.csv"
+            val file = File(folder, finalFileName)
+            
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] 파일명: $finalFileName")
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] 전체 경로: ${file.absolutePath}")
+            
+            // 파일 쓰기 권한 확인
+            if (!checkFileWritePermission(folder)) {
+                Log.e(TAG, "💾 [허리각 CSV 내보내기] 파일 쓰기 권한이 없습니다.")
+                return null
+            }
+            
+            // CSV 파일 작성
+            FileWriter(file).use { writer ->
+                // 헤더 작성
+                val header = LumbarAngleData.getCsvHeader()
+                writer.append(header)
+                writer.append("\n")
+                Log.i(TAG, "💾 [허리각 CSV 내보내기] 헤더 작성 완료: $header")
+                
+                // 데이터 행 작성
+                var rowCount = 0
+                lumbarAngleDataList.forEach { lumbarData ->
+                    val csvRow = lumbarData.toCsvRow()
+                    writer.append(csvRow)
+                    writer.append("\n")
+                    rowCount++
+                    
+                    // 100개마다 진행 상황 로그
+                    if (rowCount % 100 == 0) {
+                        Log.d(TAG, "💾 [허리각 CSV 내보내기] 데이터 행 작성 진행: $rowCount/${lumbarAngleDataList.size}")
+                    }
+                }
+                
+                writer.flush()
+                Log.i(TAG, "💾 [허리각 CSV 내보내기] 총 ${rowCount}개 데이터 행 작성 완료")
+            }
+            
+            // 파일 생성 확인
+            if (!file.exists()) {
+                Log.e(TAG, "💾 [허리각 CSV 내보내기] 파일이 생성되지 않았습니다.")
+                return null
+            }
+            
+            // 파일 크기 확인
+            val fileSize = getFileSize(file.absolutePath)
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] 파일 크기: $fileSize")
+            
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] CSV 파일 저장 완료: ${file.absolutePath}")
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] 저장된 데이터 수: ${lumbarAngleDataList.size}")
+            Log.i(TAG, "💾 [허리각 CSV 내보내기] =================================")
+            
+            return file.absolutePath
+            
+        } catch (e: IOException) {
+            Log.e(TAG, "💾 [허리각 CSV 내보내기] CSV 파일 저장 중 IOException 발생", e)
+            Log.e(TAG, "💾 [허리각 CSV 내보내기] 오류 메시지: ${e.message}")
+            return null
+        } catch (e: Exception) {
+            Log.e(TAG, "💾 [허리각 CSV 내보내기] 예상치 못한 오류 발생", e)
+            Log.e(TAG, "💾 [허리각 CSV 내보내기] 오류 타입: ${e.javaClass.simpleName}")
+            Log.e(TAG, "💾 [허리각 CSV 내보내기] 오류 메시지: ${e.message}")
             return null
         }
     }

@@ -21,6 +21,7 @@ import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataControllerIm
 import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
 import com.hexarhumancare.hexarwork.view.UserScreen.HealthDataView
 import com.hexarhumancare.hexarwork.model.health.HealthData
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import java.util.UUID
 import android.Manifest
 import android.content.pm.PackageManager
@@ -47,7 +48,7 @@ class AfterHomeController(private val context: Context) {
         private const val UART_RX_CHAR_UUID = "6E400004-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val UART_TX_CHAR_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
         private const val DEVICE_NAME = "Nano33_UART"
-        private const val FIXED_MAC_ADDRESS = "79:93:fb:66:b7:f7"  // 실제 기기 MAC으로 변경
+        private const val FIXED_MAC_ADDRESS = "3c:70:a2:7f:55:98"  // 실제 기기 MAC으로 변경
     }
 
     // BLE 관련
@@ -168,6 +169,9 @@ class AfterHomeController(private val context: Context) {
             override fun refreshData() {}
             override fun isDataVisible(): Boolean = true
             override fun getCurrentHealthData(): HealthData? = null
+            override fun showRPEPrediction(predictionResponse: RPEPredictionResponse) {
+                Log.d(TAG, "showRPEPrediction (controller stub): rpe=${predictionResponse.predicted_rpe}, conf=${predictionResponse.confidence}")
+            }
         }
 
         val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService(), tokenManager)

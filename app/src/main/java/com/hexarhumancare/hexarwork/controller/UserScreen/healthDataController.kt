@@ -25,9 +25,8 @@ interface HealthDataController {
     fun predictRPE(
         heartRate: Int,
         respiratoryRate: Int,
-        bodyTemperature: Double,
-        ambientTemperature: Double,
-        lumbarAngle: Double
+        heartRateDiff: Int,
+        respiratoryRateDiff: Int
     )
     fun onDestroy()
 }
@@ -182,16 +181,14 @@ class HealthDataControllerImpl(
     override fun predictRPE(
         heartRate: Int,
         respiratoryRate: Int,
-        bodyTemperature: Double,
-        ambientTemperature: Double,
-        lumbarAngle: Double
+        heartRateDiff: Int,
+        respiratoryRateDiff: Int
     ) {
         val predictionRequest = RPEPredictionRequest(
-            heart_rate = heartRate,
-            respiratory_rate = respiratoryRate,
-            body_temperature = bodyTemperature,
-            ambient_temperature = ambientTemperature,
-            lumbar_angle = lumbarAngle
+            hr = heartRate,
+            rr = respiratoryRate,
+            hr_diff = heartRateDiff,
+            rr_diff = respiratoryRateDiff
         )
 
         job?.cancel()
