@@ -215,12 +215,12 @@ class CsvExporter(
     }
     
     /**
-     * 허리각도 데이터를 CSV 파일로 저장
+     * 허리각도(모션 센서) 데이터를 CSV 파일로 저장
+     * 파일명 규칙: motion_sensor_data_YYYYMMDD_HHmmss.csv
      * @param lumbarAngleDataList 저장할 허리각도 데이터 리스트
-     * @param fileName 파일명 (확장자 포함)
      * @return 저장된 파일 경로 또는 null (실패 시)
      */
-    fun exportLumbarAngleDataToCsv(lumbarAngleDataList: List<LumbarAngleData>, fileName: String): String? {
+    fun exportLumbarAngleDataToCsv(lumbarAngleDataList: List<LumbarAngleData>): String? {
         if (lumbarAngleDataList.isEmpty()) {
             Log.w(TAG, "💾 [허리각 CSV 내보내기] 저장할 허리각도 데이터가 없습니다.")
             return null
@@ -243,7 +243,7 @@ class CsvExporter(
             
             // 파일명 생성 (현재 시간 기준)
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val finalFileName = if (fileName.endsWith(".csv")) fileName else "${fileName}_${timestamp}.csv"
+            val finalFileName = "motion_sensor_data_${timestamp}.csv"
             val file = File(folder, finalFileName)
             
             Log.i(TAG, "💾 [허리각 CSV 내보내기] 파일명: $finalFileName")

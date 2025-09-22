@@ -622,7 +622,7 @@ class AfterHomeActivity : ComponentActivity(),
 		if (collectedAngleData.isEmpty()) {
 			Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
 		} else {
-			saveAngleDataCsv(collectedAngleData, "angle_data.csv")
+			saveAngleDataCsv(collectedAngleData)
 		}
 	}
 
@@ -644,14 +644,14 @@ private fun saveCsv(data: List<SensorData>, fileName: String) {
 	}
 }
 
-private fun saveAngleDataCsv(data: List<LumbarAngleData>, fileName: String) {
+private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 	if (data.isEmpty()) {
 		Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
 		return
 	}
 	try {
-		// 허리각도 데이터 전용 CSV 저장 메서드 사용
-		val filePath = csvExporter.exportLumbarAngleDataToCsv(data, fileName)
+		// 허리각도 데이터 전용 CSV 저장 메서드 사용 (고정 파일명 규칙 적용)
+		val filePath = csvExporter.exportLumbarAngleDataToCsv(data)
 		if (filePath != null) {
 			Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
 		} else {
