@@ -114,34 +114,8 @@
             </LinearLayout>
 
             <!-- 구분선 -->
-            <View
-                android:id="@+id/divider"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/divider_height"
-                android:layout_marginStart="@dimen/divider_margin_start"
-                android:layout_marginTop="@dimen/medium_padding"
-                android:layout_marginEnd="@dimen/divider_margin_end"
-                android:background="@color/text_light2_gray"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/ll_user_info" />
 
             <!-- 다른 기기 연결하기 -->
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/medium_padding"
-                android:layout_marginBottom="@dimen/connect_device_margin_bottom"
-                android:layout_marginStart="@dimen/medium_padding"
-                android:layout_marginEnd="@dimen/medium_padding"
-                android:gravity="center"
-                android:text="@string/connect_other_device"
-                android:textColor="@color/hexar_blue"
-                android:textSize="@dimen/text_large"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/divider" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
