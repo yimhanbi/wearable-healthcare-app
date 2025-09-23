@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.view.BeforeHome
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -154,10 +155,13 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     }
 
     override fun showError(message: String) {
-        tvUserName.text = "사용자 정보 로딩 실패"
-        tvUserNameEn.text = "Error"
-        Toast.makeText(this, "사용자 정보 로딩 실패", Toast.LENGTH_SHORT).show()
-        Log.e(TAG, "사용자 정보 로딩 실패: $message")
+        AlertDialog.Builder(this)
+            .setTitle("안내")
+            .setMessage(message)
+            .setPositiveButton("확인") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
     }
 
     override fun redirectToLogin() {

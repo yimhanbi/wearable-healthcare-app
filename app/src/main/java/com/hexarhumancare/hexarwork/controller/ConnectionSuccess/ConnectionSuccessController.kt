@@ -18,15 +18,11 @@ class ConnectionSuccessController(private val context: Context) {
     
     /**
      * 성공 화면 표시 시작
-     * 3초 후 자동으로 홈화면으로 이동
+     * 다이얼로그에서 확인 버튼을 눌러야 홈화면으로 이동
      */
     fun startSuccessDisplay(onComplete: () -> Unit) {
-        Log.d(TAG, "성공 화면 표시 시작 - 3초 후 홈화면으로 이동")
-        
-        handler.postDelayed({
-            Log.d(TAG, "3초 경과 - 홈화면으로 이동")
-            onComplete()
-        }, SUCCESS_DISPLAY_DURATION)
+        Log.d(TAG, "성공 화면 표시 시작 - 다이얼로그에서 확인 버튼 대기")
+        // 자동 이동 제거 - 다이얼로그에서 확인 버튼을 눌러야 이동
     }
     
     /**

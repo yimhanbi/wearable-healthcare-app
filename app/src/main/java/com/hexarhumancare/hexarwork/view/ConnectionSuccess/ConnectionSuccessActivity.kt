@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.view.ConnectionSuccess
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
@@ -39,11 +40,8 @@ class ConnectionSuccessActivity : ComponentActivity() {
         // 기기 정보 설정
         setupDeviceInfo()
 
-        // 3초 후 홈화면으로 이동
-        connectionSuccessController.startSuccessDisplay {
-            Log.d(TAG, "성공 화면 표시 완료 - 홈화면으로 이동")
-            navigateToHome()
-        }
+        // 성공 다이얼로그 표시
+        showSuccessDialog()
     }
 
     private fun setupDeviceInfo() {
@@ -54,6 +52,19 @@ class ConnectionSuccessActivity : ComponentActivity() {
         tvDeviceLabel.text = getString(R.string.connection_success_device_label, deviceName)
         
         Log.d(TAG, "연결 완료 화면 표시: device=$deviceName")
+    }
+
+    private fun showSuccessDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("연동 완료")
+            .setMessage("성공적으로 연동되었습니다")
+            .setPositiveButton("확인") { dialog, _ ->
+                dialog.dismiss()
+                Log.d(TAG, "성공 다이얼로그 확인 클릭 - 홈화면으로 이동")
+                navigateToHome()
+            }
+            .setCancelable(false) // 뒤로가기로 닫기 방지
+            .show()
     }
 
     private fun navigateToHome() {

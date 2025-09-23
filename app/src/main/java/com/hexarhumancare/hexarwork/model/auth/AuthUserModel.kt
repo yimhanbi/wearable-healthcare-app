@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.model.auth
 
+import android.app.AlertDialog
 import com.hexarhumancare.hexarwork.model.user.ApiError
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.user.ApiResponse
@@ -70,14 +71,14 @@ class AuthModelImpl(private val apiService: HexarWorkApiService) : AuthModel {
                 }
 
                 404 -> {
-                    Result.failure(ApiException.NotFoundException("계정을 찾을 수 없습니다"))
+                    Result.failure(ApiException.NotFoundException("사용자가 존재하지 않습니다"))
                 }
 
                 500 -> {
                     val errorBody = parseErrorBody(response)
                     Result.failure(
                         ApiException.ServerException(
-                            errorBody?.detail ?: "서버 내부 오류가 발생했습니다"
+                            errorBody?.detail ?: "서버와 통신 중 에러가 발생했습니다"
                         )
                     )
                 }

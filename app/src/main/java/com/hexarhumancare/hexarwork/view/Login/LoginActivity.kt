@@ -6,6 +6,7 @@ import android.util.Log
 import android.widget.Button
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AlertDialog
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.Login.LoginController
 import com.hexarhumancare.hexarwork.view.TermsAgree.TermsAgreementActivity
@@ -68,10 +69,15 @@ class LoginActivity : ComponentActivity() {
 
         btnSignup.setOnClickListener {
             Log.d(TAG, "계정만들기 버튼 클릭됨 - 기능 구현 중 안내 표시")
-            Toast.makeText(this, "기능 구현중입니다.", Toast.LENGTH_SHORT).show()
-        }
 
-        Log.d(TAG, "클릭 리스너 설정 완료")
+            AlertDialog.Builder(this)
+                .setTitle("안내")
+                .setMessage("기능 구현중입니다.")
+                .setPositiveButton("확인") { dialog, _ ->
+                    dialog.dismiss() //확인 버튼 누르면 다이얼로그 닫힘
+                }
+                .show()
+        }
     }
 
     override fun onDestroy() {
