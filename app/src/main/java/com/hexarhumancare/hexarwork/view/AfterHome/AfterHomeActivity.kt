@@ -420,16 +420,28 @@ class AfterHomeActivity : ComponentActivity(),
                 else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
                     val lumbarAngle = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, 0f)
                     val freeFallDetected = intent.getBooleanExtra("freeFallDetected", false)
-                    Log.d(TAG, "아두이노 데이터 수신: angle=$lumbarAngle, fall=$freeFallDetected")
+                    val originalData = intent.getStringExtra("originalData")
+                    val isOriginalData = intent.getBooleanExtra("isOriginalData", false)
                     
-                    if (lumbarAngle != 0f) {
-                        // 구조화된 데이터 문자열 생성 (파이프 형식)
-                        val dataString = "|elapsed:0|feAngle:$lumbarAngle|lbAngle:0|rotAngle:0|fall:${if (freeFallDetected) 1 else 0}"
+                    Log.d(TAG, "아두이노 데이터 수신: angle=$lumbarAngle, fall=$freeFallDetected, original=$originalData, isOriginal=$isOriginalData")
+                    
+                    // 원본 데이터가 있으면 그대로 파싱 (모든 필드 포함)
+                    if (!originalData.isNullOrBlank()) {
+                        Log.d(TAG, "원본 아두이노 데이터 파싱: $originalData")
+                        parseArduinoData(originalData)
+                        
+                        // UI 업데이트를 위해 파싱된 데이터에서 각도 추출
+                        val parsedData = LumbarAngleData.parseFromString(originalData)
+                        if (parsedData != null) {
+                            updateLumbarDataRaw(parsedData.feAngle, parsedData.freeFallFlag == 1)
+                        }
+                    } else if (lumbarAngle != 0f) {
+                        // 백업: 단일 각도 값만 있는 경우
+                        Log.w(TAG, "원본 데이터 없음 - 단일 각도 값 사용: $lumbarAngle")
+                        val dataString = "sampleTime:0 LumbarFEAng:$lumbarAngle LumbarLBAng:0 LumbarRotAng:0 freeFallFlag:${if (freeFallDetected) 1 else 0}"
                         parseArduinoData(dataString)
-                    }
-                    
-                    // 기존 로직도 유지 (UI 업데이트용)
-                    if (lumbarAngle >= 0f) {
+                        
+                        // 기존 로직도 유지 (UI 업데이트용)
                         updateLumbarDataRaw(lumbarAngle, freeFallDetected)
                     }
                 }

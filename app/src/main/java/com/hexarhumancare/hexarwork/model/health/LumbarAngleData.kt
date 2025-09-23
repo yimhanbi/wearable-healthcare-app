@@ -36,33 +36,56 @@ data class LumbarAngleData(
             return try {
                 Log.d("LumbarAngleData", "파싱 시도: $dataString")
                 
-                // 공백으로 구분된 키:값 쌍들을 파싱
-                val parts = dataString.trim().split(" ")
                 var sampleTime: Long = 0
                 var feAngle: Float = 0f
                 var lbAngle: Float = 0f
                 var rotAngle: Float = 0f
                 var freeFallFlag: Int = 0
 
-                for (part in parts) {
-                    if (part.contains(":")) {
-                        val keyValue = part.split(":")
-                        if (keyValue.size == 2) {
-                            val key = keyValue[0]
-                            val value = keyValue[1]
-                            
-                            when (key) {
-                                "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
-                                "LumbarFEAng" -> feAngle = value.toFloatOrNull() ?: 0f
-                                "LumbarLBAng" -> lbAngle = value.toFloatOrNull() ?: 0f
-                                "LumbarRotAng" -> rotAngle = value.toFloatOrNull() ?: 0f
-                                "freeFallFlag" -> freeFallFlag = value.toIntOrNull() ?: 0
+                // 파이프 형식 파싱 (|elapsed:0|angle:74.00|fall:0)
+                if (dataString.contains('|') && dataString.contains(':')) {
+                    val parts = dataString.split('|').filter { it.isNotBlank() }
+                    for (part in parts) {
+                        if (part.contains(':')) {
+                            val keyValue = part.split(':', limit = 2)
+                            if (keyValue.size == 2) {
+                                val key = keyValue[0].trim()
+                                val value = keyValue[1].trim()
+                                
+                                when (key) {
+                                    "elapsed" -> sampleTime = value.toLongOrNull() ?: 0L
+                                    "angle" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "fall" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                }
                             }
                         }
                     }
+                    Log.d("LumbarAngleData", "파이프 형식 파싱: elapsed=$sampleTime, angle=$feAngle, fall=$freeFallFlag")
+                }
+                // 공백 형식 파싱 (sampleTime:0 LumbarFEAng:74.18 LumbarLBAng:-58.84 LumbarRotAng:129.86 freeFallFlag:0)
+                else {
+                    val parts = dataString.trim().split(" ")
+                    for (part in parts) {
+                        if (part.contains(":")) {
+                            val keyValue = part.split(":", limit = 2)
+                            if (keyValue.size == 2) {
+                                val key = keyValue[0]
+                                val value = keyValue[1]
+                                
+                                when (key) {
+                                    "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
+                                    "LumbarFEAng" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "LumbarLBAng" -> lbAngle = value.toFloatOrNull() ?: 0f
+                                    "LumbarRotAng" -> rotAngle = value.toFloatOrNull() ?: 0f
+                                    "freeFallFlag" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                }
+                            }
+                        }
+                    }
+                    Log.d("LumbarAngleData", "공백 형식 파싱: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
                 }
 
-                Log.d("LumbarAngleData", "파싱 결과: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
+                Log.d("LumbarAngleData", "최종 파싱 결과: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
 
                 LumbarAngleData(
                     timestamp = System.currentTimeMillis() + sampleTime,

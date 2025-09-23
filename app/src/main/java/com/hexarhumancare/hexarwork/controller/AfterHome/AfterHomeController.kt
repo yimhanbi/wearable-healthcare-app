@@ -683,6 +683,9 @@ class AfterHomeController(private val context: Context) {
             var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
             Log.d(TAG, "Lumbar Raw Data = $data")
+            
+            // 원본 데이터를 그대로 브로드캐스트 (모든 필드 포함)
+            broadcastOriginalArduinoData(data)
 
             // 0) 파이프 구분 포맷 우선 파싱
             run {
@@ -794,11 +797,13 @@ class AfterHomeController(private val context: Context) {
                 try {
                     lumbarAngleFloat?.let { angleF ->
                         onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
-                        // 허리각 브로드캐스트는 전용 액션으로 분리
+                        // 허리각 브로드캐스트는 전용 액션으로 분리 (원본 데이터 포함)
                         val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
                             setPackage(context.packageName)
                             putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
                             putExtra("freeFallDetected", freeFallFlag)
+                            putExtra("originalData", data) // 원본 아두이노 데이터 전달
+                            Log.d(TAG, "브로드캐스트 전송: originalData=$data")
                         }
                         context.sendBroadcast(intent)
                     }
@@ -813,6 +818,23 @@ class AfterHomeController(private val context: Context) {
         }
     }
 
+    /**
+     * 아두이노 원본 데이터를 그대로 브로드캐스트
+     */
+    private fun broadcastOriginalArduinoData(originalData: String) {
+        try {
+            Log.d(TAG, "원본 아두이노 데이터 브로드캐스트: $originalData")
+            
+            val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
+                setPackage(context.packageName)
+                putExtra("originalData", originalData)
+                putExtra("isOriginalData", true)
+            }
+            context.sendBroadcast(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "원본 데이터 브로드캐스트 실패: ${e.message}")
+        }
+    }
 
     /**
      * Wear OS 생체신호 데이터 처리
