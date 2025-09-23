@@ -222,9 +222,44 @@ class AfterHomeController(private val context: Context) {
             Log.d(TAG, "connectToArduino 호출됨: btEnabled=${bluetoothAdapter.isEnabled}")
         } catch (_: Exception) {}
 
-        // 고정 MAC은 기기/재부팅마다 바뀔 수 있어 신뢰하기 어렵습니다. 항상 스캔으로 찾습니다.
+        // 고정 MAC 우선 직결 시도 → 실패 시 스캔으로 폴백
         servicesDiscovered = false
         discoverRetryCount = 0
+        try {
+            val mac = FIXED_MAC_ADDRESS
+            if (!mac.isNullOrBlank()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                        Log.w(TAG, "BLUETOOTH_CONNECT 권한 없음 - 직결 생략, 스캔으로 폴백")
+                    } else {
+                        val remote = bluetoothAdapter.getRemoteDevice(mac)
+                        Log.d(TAG, "MAC 직결 시도: $mac")
+                        isConnecting = true
+                        bluetoothGatt = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                            remote.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+                        } else {
+                            remote.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback)
+                        }
+                        return
+                    }
+                } else {
+                    val remote = bluetoothAdapter.getRemoteDevice(mac)
+                    Log.d(TAG, "MAC 직결 시도: $mac")
+                    isConnecting = true
+                    bluetoothGatt = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                        remote.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+                    } else {
+                        remote.connectGatt(context, /* autoConnect = */ false, bluetoothGattCallback)
+                    }
+                    return
+                }
+            }
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "잘못된 MAC 주소 형식: ${e.message} - 스캔으로 폴백")
+        } catch (e: Exception) {
+            Log.w(TAG, "MAC 직결 실패: ${e.message} - 스캔으로 폴백")
+        }
+
         startBleScan()
     }
 
@@ -281,8 +316,11 @@ class AfterHomeController(private val context: Context) {
 
             Log.d(TAG, "스캔 결과: name=${name ?: "(null)"}, addr=${device.address}, uuids=${record?.serviceUuids}")
 
-            // 대상 판별: 이름 일치 OR 서비스 UUID 매칭 (고정 MAC 미사용)
-            val isTarget = (name?.equals(DEVICE_NAME, ignoreCase = true) == true) || hasUartService
+            // 대상 판별: 이름 일치 OR 서비스 UUID 매칭 OR 고정 MAC 일치
+            val isTarget =
+                (name?.equals(DEVICE_NAME, ignoreCase = true) == true) ||
+                hasUartService ||
+                device.address.equals(FIXED_MAC_ADDRESS, ignoreCase = true)
 
             if (isTarget) {
                 Log.d(TAG, "스캔 발견(대상): name=${name ?: "(null)"}, addr=${device.address}, hasUart=$hasUartService")
@@ -645,6 +683,9 @@ class AfterHomeController(private val context: Context) {
             var lumbarAngleFloat: Float? = null
             var freeFallFlag = false
             Log.d(TAG, "Lumbar Raw Data = $data")
+            
+            // 원본 데이터를 그대로 브로드캐스트 (모든 필드 포함)
+            broadcastOriginalArduinoData(data)
 
             // 0) 파이프 구분 포맷 우선 파싱
             run {
@@ -756,11 +797,13 @@ class AfterHomeController(private val context: Context) {
                 try {
                     lumbarAngleFloat?.let { angleF ->
                         onLumbarRawUpdated?.invoke(angleF, freeFallFlag)
-                        // 허리각 브로드캐스트는 전용 액션으로 분리
+                        // 허리각 브로드캐스트는 전용 액션으로 분리 (원본 데이터 포함)
                         val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
                             setPackage(context.packageName)
                             putExtra(WearableListenerService.EXTRA_LUMBAR, angleF)
                             putExtra("freeFallDetected", freeFallFlag)
+                            putExtra("originalData", data) // 원본 아두이노 데이터 전달
+                            Log.d(TAG, "브로드캐스트 전송: originalData=$data")
                         }
                         context.sendBroadcast(intent)
                     }
@@ -775,6 +818,23 @@ class AfterHomeController(private val context: Context) {
         }
     }
 
+    /**
+     * 아두이노 원본 데이터를 그대로 브로드캐스트
+     */
+    private fun broadcastOriginalArduinoData(originalData: String) {
+        try {
+            Log.d(TAG, "원본 아두이노 데이터 브로드캐스트: $originalData")
+            
+            val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
+                setPackage(context.packageName)
+                putExtra("originalData", originalData)
+                putExtra("isOriginalData", true)
+            }
+            context.sendBroadcast(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "원본 데이터 브로드캐스트 실패: ${e.message}")
+        }
+    }
 
     /**
      * Wear OS 생체신호 데이터 처리

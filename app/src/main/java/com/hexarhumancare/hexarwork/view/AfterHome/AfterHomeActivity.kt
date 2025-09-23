@@ -418,17 +418,31 @@ class AfterHomeActivity : ComponentActivity(),
 				}
 				// 아두이노 허리각 데이터 전용 액션
                 else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
-                    val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
-                    val freeFall = intent.getBooleanExtra("freeFallDetected", false)
-                    if (lumbar >= 0f) {
-                        updateLumbarDataRaw(lumbar, freeFall)
-                    }
-                }
-                // 아두이노에서 직접 전송하는 구조화된 데이터
-                else if (intent.action == "com.hexarhumancare.hexarwork.ACTION_ARDUINO_DATA") {
-                    val dataString = intent.getStringExtra("data")
-                    if (!dataString.isNullOrEmpty()) {
+                    val lumbarAngle = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, 0f)
+                    val freeFallDetected = intent.getBooleanExtra("freeFallDetected", false)
+                    val originalData = intent.getStringExtra("originalData")
+                    val isOriginalData = intent.getBooleanExtra("isOriginalData", false)
+                    
+                    Log.d(TAG, "아두이노 데이터 수신: angle=$lumbarAngle, fall=$freeFallDetected, original=$originalData, isOriginal=$isOriginalData")
+                    
+                    // 원본 데이터가 있으면 그대로 파싱 (모든 필드 포함)
+                    if (!originalData.isNullOrBlank()) {
+                        Log.d(TAG, "원본 아두이노 데이터 파싱: $originalData")
+                        parseArduinoData(originalData)
+                        
+                        // UI 업데이트를 위해 파싱된 데이터에서 각도 추출
+                        val parsedData = LumbarAngleData.parseFromString(originalData)
+                        if (parsedData != null) {
+                            updateLumbarDataRaw(parsedData.feAngle, parsedData.freeFallFlag == 1)
+                        }
+                    } else if (lumbarAngle != 0f) {
+                        // 백업: 단일 각도 값만 있는 경우
+                        Log.w(TAG, "원본 데이터 없음 - 단일 각도 값 사용: $lumbarAngle")
+                        val dataString = "sampleTime:0 LumbarFEAng:$lumbarAngle LumbarLBAng:0 LumbarRotAng:0 freeFallFlag:${if (freeFallDetected) 1 else 0}"
                         parseArduinoData(dataString)
+                        
+                        // 기존 로직도 유지 (UI 업데이트용)
+                        updateLumbarDataRaw(lumbarAngle, freeFallDetected)
                     }
                 }
 				else {
@@ -622,7 +636,7 @@ class AfterHomeActivity : ComponentActivity(),
 		if (collectedAngleData.isEmpty()) {
 			Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
 		} else {
-			saveAngleDataCsv(collectedAngleData, "angle_data.csv")
+			saveAngleDataCsv(collectedAngleData)
 		}
 	}
 
@@ -644,14 +658,15 @@ private fun saveCsv(data: List<SensorData>, fileName: String) {
 	}
 }
 
-private fun saveAngleDataCsv(data: List<LumbarAngleData>, fileName: String) {
+private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 	if (data.isEmpty()) {
 		Toast.makeText(this, "수집된 각도 데이터가 없습니다", Toast.LENGTH_SHORT).show()
 		return
 	}
 	try {
-		// 허리각도 데이터 전용 CSV 저장 메서드 사용
-		val filePath = csvExporter.exportLumbarAngleDataToCsv(data, fileName)
+		// 허리각도 데이터 전용 CSV 저장 메서드 사용 (고정 파일명 규칙 적용)
+		val filePath = csvExporter.exportLumbarAngleDataToCsv(data)
+		Log.d(TAG, filePath.toString());
 		if (filePath != null) {
 			Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
 		} else {
@@ -943,7 +958,9 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
             rotAngle = 0f, // 현재는 단일 각도만 받고 있음
             freeFallFlag = if (freeFallDetected) 1 else 0
         )
-        collectedAngleData.add(lumbarData)
+
+
+        //collectedAngleData.add(lumbarData)
         Log.d(TAG, "허리각 데이터 수집: FE=$angle, Fall=$freeFallDetected (총 ${collectedAngleData.size}개)")
     }
 }
@@ -1186,8 +1203,10 @@ private fun parseArduinoData(dataString: String) {
 				healthData.body_temperature.toFloat(),
 				healthData.ambient_temperature.toFloat()
 			)
+
+
 			// 허리각 정보도 가능 시 반영
-			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(), false)
+			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(),false)
 			// 서버 조회된 RPE가 있으면 활동 강도 카드 즉시 반영
 			healthData.rpe?.let { setActivityStrengthText(it) }
 		} catch (e: Exception) {

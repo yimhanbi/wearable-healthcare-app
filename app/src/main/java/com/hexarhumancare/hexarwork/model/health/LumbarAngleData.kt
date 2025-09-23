@@ -1,5 +1,7 @@
 package com.hexarhumancare.hexarwork.model.health
 
+import android.util.Log
+
 /**
  * 허리각도 데이터 모델
  * 아두이노에서 전송되는 허리각도 관련 데이터를 저장
@@ -28,40 +30,75 @@ data class LumbarAngleData(
 
         /**
          * 파싱된 문자열 데이터로부터 LumbarAngleData 생성
-         * @param dataString 파싱할 데이터 문자열 (예: "|elapsed:123|feAngle:86.68|lbAngle:-75.90|rotAngle:231.28|fall:0")
          * @return LumbarAngleData 객체 또는 null (파싱 실패 시)
          */
         fun parseFromString(dataString: String): LumbarAngleData? {
             return try {
-                val parts = dataString.trim().split('|')
-                var elapsed: Long = 0
+                Log.d("LumbarAngleData", "파싱 시도: $dataString")
+                
+                var sampleTime: Long = 0
                 var feAngle: Float = 0f
                 var lbAngle: Float = 0f
                 var rotAngle: Float = 0f
                 var freeFallFlag: Int = 0
 
-                for (part in parts) {
-                    if (part.startsWith("elapsed:")) {
-                        elapsed = part.substringAfter("elapsed:").toLongOrNull() ?: 0L
-                    } else if (part.startsWith("feAngle:")) {
-                        feAngle = part.substringAfter("feAngle:").toFloatOrNull() ?: 0f
-                    } else if (part.startsWith("lbAngle:")) {
-                        lbAngle = part.substringAfter("lbAngle:").toFloatOrNull() ?: 0f
-                    } else if (part.startsWith("rotAngle:")) {
-                        rotAngle = part.substringAfter("rotAngle:").toFloatOrNull() ?: 0f
-                    } else if (part.startsWith("fall:")) {
-                        freeFallFlag = part.substringAfter("fall:").toIntOrNull() ?: 0
+                // 파이프 형식 파싱 (|elapsed:0|angle:74.00|fall:0)
+                if (dataString.contains('|') && dataString.contains(':')) {
+                    val parts = dataString.split('|').filter { it.isNotBlank() }
+                    for (part in parts) {
+                        if (part.contains(':')) {
+                            val keyValue = part.split(':', limit = 2)
+
+                            if (keyValue.size == 2) {
+                                val key = keyValue[0].trim()
+                                val value = keyValue[1].trim()
+                                Log.d("LumbarAngleData", "Key :" + keyValue[0] + ", Value : " + keyValue[1])
+                                when (key) {
+                                    "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
+                                    "feAngle" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "lbAngle" -> lbAngle = value.toFloatOrNull() ?: 0f
+                                    "rotAngle" -> rotAngle = value.toFloatOrNull() ?: 0f
+                                    "fall" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                }
+                            }
+                        }
                     }
+                    Log.d("LumbarAngleData", "파이프 형식 파싱: elapsed=$sampleTime, angle=$feAngle, fall=$freeFallFlag")
+                }
+                // 공백 형식 파싱 (sampleTime:0 LumbarFEAng:74.18 LumbarLBAng:-58.84 LumbarRotAng:129.86 freeFallFlag:0)
+                else {
+                    val parts = dataString.trim().split(" ")
+                    for (part in parts) {
+                        if (part.contains(":")) {
+                            val keyValue = part.split(":", limit = 2)
+                            if (keyValue.size == 2) {
+                                val key = keyValue[0]
+                                val value = keyValue[1]
+                                
+                                when (key) {
+                                    "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
+                                    "LumbarFEAng" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "LumbarLBAng" -> lbAngle = value.toFloatOrNull() ?: 0f
+                                    "LumbarRotAng" -> rotAngle = value.toFloatOrNull() ?: 0f
+                                    "freeFallFlag" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                }
+                            }
+                        }
+                    }
+                    Log.d("LumbarAngleData", "공백 형식 파싱: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
                 }
 
+                Log.d("LumbarAngleData", "최종 파싱 결과: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
+
                 LumbarAngleData(
-                    timestamp = System.currentTimeMillis() + elapsed,
+                    timestamp = System.currentTimeMillis() + sampleTime,
                     feAngle = feAngle,
                     lbAngle = lbAngle,
                     rotAngle = rotAngle,
                     freeFallFlag = freeFallFlag
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("LumbarAngleData", "파싱 실패: ${e.message}")
                 null
             }
         }

@@ -77,8 +77,7 @@ class LoadingActivity : ComponentActivity() {
             Log.d(TAG, "로딩 시작")
             loadingController.startLoading(
                 onLoadingComplete = {
-                    Log.d(TAG, "로딩 완료 - 로그인 화면으로 이동")
-                    loadingController.navigateToLogin()
+                    Log.d(TAG, "로딩 완료 - 자동 로그인 체크 완료")
                     finish()
                 }
             )

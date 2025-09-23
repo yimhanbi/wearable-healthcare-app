@@ -246,7 +246,7 @@ class   SamsungHealthManager private constructor(
         } else Log.w(TAG, "SKIN_TEMPERATURE_CONTINUOUS not supported")
     }
 
-    /** Continuous HeartRate */
+    /** On-Demand HeartRate */
     private fun setupHeartRateTracker() {
         if (isHeartRateTrackerInitialized) {
             Log.d(TAG, "HeartRate tracker already initialized, skipping")
@@ -254,10 +254,10 @@ class   SamsungHealthManager private constructor(
         }
         
         try {
-            heartRateTracker = healthTrackingService.getHealthTracker(HealthTrackerType.HEART_RATE_CONTINUOUS)
-            Log.d(TAG, "HeartRate tracker 생성 성공: $heartRateTracker")
+            heartRateTracker = healthTrackingService.getHealthTracker(HealthTrackerType.HEART_RATE)
+            Log.d(TAG, "HeartRate tracker 생성 성공 (On-Demand): $heartRateTracker")
         } catch (e: Exception) {
-            Log.e(TAG, "getHealthTracker(HEART_RATE_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.e(TAG, "getHealthTracker(HEART_RATE) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
         
