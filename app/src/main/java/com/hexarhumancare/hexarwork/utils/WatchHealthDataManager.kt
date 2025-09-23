@@ -19,6 +19,7 @@ class WatchHealthDataManager(
     private val TAG = "WatchHealthDataManager"
     private var isStarted = false
 
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             if (intent == null) return
@@ -57,7 +58,8 @@ class WatchHealthDataManager(
                     respiratoryRate = validRespiratory,
                     bodyTemperature = validObjectTemp,
                     ambientTemperature = validAmbientTemp,
-                    lumbarAngle = validLumbarAngle
+                    lumbarAngle = validLumbarAngle,
+                    rpe = 1
                 )
 
                 Log.i(TAG, "건강 데이터 서버 저장 완료")

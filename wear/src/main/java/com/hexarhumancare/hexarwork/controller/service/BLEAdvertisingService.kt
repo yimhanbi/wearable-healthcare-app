@@ -432,7 +432,7 @@ class BLEAdvertisingService : Service() {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     "BLE 광고 서비스",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "센서 데이터 BLE 광고를 위한 백그라운드 서비스"
                 }

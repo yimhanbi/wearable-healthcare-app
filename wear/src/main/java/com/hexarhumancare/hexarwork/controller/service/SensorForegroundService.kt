@@ -124,7 +124,7 @@ class SensorForegroundService : Service() {
             .setContentTitle("Sensor Service")
             .setContentText("센서 데이터를 수집 중")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
@@ -136,7 +136,7 @@ class SensorForegroundService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "Background Sensor Service",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "센서 데이터 수집을 위한 백그라운드 서비스"
             }

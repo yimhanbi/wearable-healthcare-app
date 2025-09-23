@@ -944,7 +944,8 @@ class AfterHomeController(private val context: Context) {
                 respiratoryRate = respiratoryRate ?: currentHealthData.respiratoryRate,
                 bodyTemperature = (bodyTemp ?: currentHealthData.bodyTemp).toDouble(),
                 ambientTemperature = (ambientTemp ?: currentHealthData.ambientTemp).toDouble(),
-                lumbarAngle = (lumbarAngle ?: currentHealthData.lumbarAngle).toDouble()
+                lumbarAngle = (lumbarAngle ?: currentHealthData.lumbarAngle).toDouble(),
+                rpe=1
             )
         } catch (e: Exception) {
             Log.e(TAG, "Health 저장 위임 실패", e)
