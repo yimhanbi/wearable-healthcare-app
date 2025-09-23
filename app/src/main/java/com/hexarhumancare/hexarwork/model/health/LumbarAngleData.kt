@@ -48,13 +48,16 @@ data class LumbarAngleData(
                     for (part in parts) {
                         if (part.contains(':')) {
                             val keyValue = part.split(':', limit = 2)
+
                             if (keyValue.size == 2) {
                                 val key = keyValue[0].trim()
                                 val value = keyValue[1].trim()
-                                
+                                Log.d("LumbarAngleData", "Key :" + keyValue[0] + ", Value : " + keyValue[1])
                                 when (key) {
-                                    "elapsed" -> sampleTime = value.toLongOrNull() ?: 0L
-                                    "angle" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
+                                    "feAngle" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "lbAngle" -> lbAngle = value.toFloatOrNull() ?: 0f
+                                    "rotAngle" -> rotAngle = value.toFloatOrNull() ?: 0f
                                     "fall" -> freeFallFlag = value.toIntOrNull() ?: 0
                                 }
                             }

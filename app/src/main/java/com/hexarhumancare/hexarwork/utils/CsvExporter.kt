@@ -359,17 +359,7 @@ class CsvExporter(
      */
     private fun createDataFolder(): File? {
         try {
-            // 1. 앱 전용 외부 저장소 우선 시도 (Android 11+ 권장)
-            val appExternalDir = context.getExternalFilesDir(null)
-            if (appExternalDir != null) {
-                val hexarWorkFolder = File(appExternalDir, folderName)
-                if (createFolderIfNotExists(hexarWorkFolder)) {
-                    Log.d(TAG, "💾 [폴더 생성] 앱 전용 외부 저장소에 폴더 생성: ${hexarWorkFolder.absolutePath}")
-                    return hexarWorkFolder
-                }
-            }
-            
-            // 2. 공용 Documents 폴더 시도 (기존 방식)
+            // 1. 공용 Documents 폴더 우선 시도 (USB 연결 시 접근 가능)
             val externalDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
             val hexarWorkFolder = File(externalDir, folderName)
             if (createFolderIfNotExists(hexarWorkFolder)) {
@@ -377,7 +367,33 @@ class CsvExporter(
                 return hexarWorkFolder
             }
             
-            // 3. 앱 내부 저장소 시도 (최후 수단)
+            // 2. 공용 Downloads 폴더 시도 (USB 연결 시 접근 가능)
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val hexarWorkDownloadsFolder = File(downloadsDir, folderName)
+            if (createFolderIfNotExists(hexarWorkDownloadsFolder)) {
+                Log.d(TAG, "💾 [폴더 생성] 공용 Downloads 폴더에 폴더 생성: ${hexarWorkDownloadsFolder.absolutePath}")
+                return hexarWorkDownloadsFolder
+            }
+            
+            // 3. 외부 저장소 루트에 직접 생성 시도
+            val externalStorageDir = Environment.getExternalStorageDirectory()
+            val hexarWorkRootFolder = File(externalStorageDir, folderName)
+            if (createFolderIfNotExists(hexarWorkRootFolder)) {
+                Log.d(TAG, "💾 [폴더 생성] 외부 저장소 루트에 폴더 생성: ${hexarWorkRootFolder.absolutePath}")
+                return hexarWorkRootFolder
+            }
+            
+            // 4. 앱 전용 외부 저장소 시도 (Android 11+ 권장, USB 접근 제한적)
+            val appExternalDir = context.getExternalFilesDir(null)
+            if (appExternalDir != null) {
+                val hexarWorkAppFolder = File(appExternalDir, folderName)
+                if (createFolderIfNotExists(hexarWorkAppFolder)) {
+                    Log.d(TAG, "💾 [폴더 생성] 앱 전용 외부 저장소에 폴더 생성: ${hexarWorkAppFolder.absolutePath}")
+                    return hexarWorkAppFolder
+                }
+            }
+            
+            // 5. 앱 내부 저장소 시도 (최후 수단, USB 접근 불가)
             val internalDir = File(context.filesDir, folderName)
             if (createFolderIfNotExists(internalDir)) {
                 Log.d(TAG, "💾 [폴더 생성] 앱 내부 저장소에 폴더 생성: ${internalDir.absolutePath}")

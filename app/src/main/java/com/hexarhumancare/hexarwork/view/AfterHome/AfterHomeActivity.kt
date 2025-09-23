@@ -666,6 +666,7 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 	try {
 		// 허리각도 데이터 전용 CSV 저장 메서드 사용 (고정 파일명 규칙 적용)
 		val filePath = csvExporter.exportLumbarAngleDataToCsv(data)
+		Log.d(TAG, filePath.toString());
 		if (filePath != null) {
 			Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
 		} else {
@@ -957,7 +958,9 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
             rotAngle = 0f, // 현재는 단일 각도만 받고 있음
             freeFallFlag = if (freeFallDetected) 1 else 0
         )
-        collectedAngleData.add(lumbarData)
+
+
+        //collectedAngleData.add(lumbarData)
         Log.d(TAG, "허리각 데이터 수집: FE=$angle, Fall=$freeFallDetected (총 ${collectedAngleData.size}개)")
     }
 }
@@ -1200,8 +1203,10 @@ private fun parseArduinoData(dataString: String) {
 				healthData.body_temperature.toFloat(),
 				healthData.ambient_temperature.toFloat()
 			)
+
+
 			// 허리각 정보도 가능 시 반영
-			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(), false)
+			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(),false)
 			// 서버 조회된 RPE가 있으면 활동 강도 카드 즉시 반영
 			healthData.rpe?.let { setActivityStrengthText(it) }
 		} catch (e: Exception) {
