@@ -418,17 +418,19 @@ class AfterHomeActivity : ComponentActivity(),
 				}
 				// 아두이노 허리각 데이터 전용 액션
                 else if (intent.action == WearableListenerService.ACTION_ARDUINO_LUMBAR) {
-                    val lumbar = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
-                    val freeFall = intent.getBooleanExtra("freeFallDetected", false)
-                    if (lumbar >= 0f) {
-                        updateLumbarDataRaw(lumbar, freeFall)
-                    }
-                }
-                // 아두이노에서 직접 전송하는 구조화된 데이터
-                else if (intent.action == "com.hexarhumancare.hexarwork.ACTION_ARDUINO_DATA") {
-                    val dataString = intent.getStringExtra("data")
-                    if (!dataString.isNullOrEmpty()) {
+                    val lumbarAngle = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, 0f)
+                    val freeFallDetected = intent.getBooleanExtra("freeFallDetected", false)
+                    Log.d(TAG, "아두이노 데이터 수신: angle=$lumbarAngle, fall=$freeFallDetected")
+                    
+                    if (lumbarAngle != 0f) {
+                        // 구조화된 데이터 문자열 생성 (파이프 형식)
+                        val dataString = "|elapsed:0|feAngle:$lumbarAngle|lbAngle:0|rotAngle:0|fall:${if (freeFallDetected) 1 else 0}"
                         parseArduinoData(dataString)
+                    }
+                    
+                    // 기존 로직도 유지 (UI 업데이트용)
+                    if (lumbarAngle >= 0f) {
+                        updateLumbarDataRaw(lumbarAngle, freeFallDetected)
                     }
                 }
 				else {
