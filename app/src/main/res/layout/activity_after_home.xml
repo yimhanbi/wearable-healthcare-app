@@ -123,6 +123,7 @@
                     android:textSize="@dimen/text_medium" />
 
                 <TextView
+                    android:id="@+id/device_id"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/text_margin_top_medium"

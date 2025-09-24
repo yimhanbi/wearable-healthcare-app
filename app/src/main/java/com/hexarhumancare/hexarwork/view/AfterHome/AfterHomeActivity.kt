@@ -563,12 +563,11 @@ class AfterHomeActivity : ComponentActivity(),
 		respiratoryRate: Int,
 		objectTemp: Float,
 		ambientTemp: Float,
-		lumbarAngle: Float,
 		rpe: Int? = null
 	) {
 		try {
 			// 유효한 데이터가 하나라도 있는지 확인
-			if (heartRate < 0 && respiratoryRate < 0 && objectTemp < 0f && ambientTemp < 0f && lumbarAngle < 0f) {
+			if (heartRate < 0 && respiratoryRate < 0 && objectTemp < 0f && ambientTemp < 0f) {
 				Log.v(TAG, "서버 저장 스킵: 유효한 데이터 없음")
 				return
 			}
@@ -578,7 +577,7 @@ class AfterHomeActivity : ComponentActivity(),
 			val validRespiratory = if (respiratoryRate > 0) respiratoryRate else 0  // Int
 			val validObjectTemp = if (objectTemp >= 0f) objectTemp.toDouble() else 0.0  // Double
 			val validAmbientTemp = if (ambientTemp >= 0f) ambientTemp.toDouble() else 0.0  // Double
-			val validLumbarAngle = if (lumbarAngle >= 0f) lumbarAngle.toDouble() else 0.0  // Double
+			//val validLumbarAngle = if (lumbarAngle >= 0f) lumbarAngle.toDouble() else 0.0  // Double
 
 			Log.d(TAG, "서버 저장 시도: HR=$validHeartRate, RR=$validRespiratory, OT=$validObjectTemp")
 
@@ -590,7 +589,6 @@ class AfterHomeActivity : ComponentActivity(),
 					respiratoryRate = validRespiratory,
 					bodyTemperature = validObjectTemp,
 					ambientTemperature = validAmbientTemp,
-					lumbarAngle = validLumbarAngle,
 					rpe = rpe
 				)
 				Log.i(TAG, "워치 건강 데이터 서버 저장 완료 (RPE: $rpe)")
@@ -744,7 +742,6 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 								respiratoryRate = currentData.respiratory_rate,
 								bodyTemperature = currentData.body_temperature,
 								ambientTemperature = currentData.ambient_temperature,
-								lumbarAngle = currentData.lumbar_angle,
 								rpe = convertedRPE
 							)
 							Log.i(TAG, "사용자 선택 RPE $i (변환: $convertedRPE) 서버 저장 완료")
@@ -1206,7 +1203,7 @@ private fun parseArduinoData(dataString: String) {
 
 
 			// 허리각 정보도 가능 시 반영
-			updateLumbarDataRaw(healthData.lumbar_angle.toFloat(),false)
+			//updateLumbarDataRaw(healthData.lumbar_angle.toFloat(),false)
 			// 서버 조회된 RPE가 있으면 활동 강도 카드 즉시 반영
 			healthData.rpe?.let { setActivityStrengthText(it) }
 		} catch (e: Exception) {
@@ -1308,7 +1305,7 @@ private fun parseArduinoData(dataString: String) {
 					respiratoryRate = currentData.respiratory_rate,
 					objectTemp = currentData.body_temperature.toFloat(),
 					ambientTemp = currentData.ambient_temperature.toFloat(),
-					lumbarAngle = currentData.lumbar_angle.toFloat(),
+
 					rpe = predictedRPE
 				)
 				Log.i(TAG, "[RPE_FLOW] 예측된 RPE $predictedRPE 건강 데이터 저장 완료")
@@ -1342,6 +1339,14 @@ private fun parseArduinoData(dataString: String) {
 	private fun updateArduinoConnectionStatus(isConnected: Boolean) {
 		val statusText = if (isConnected) "연결됨" else "연결 안됨"
 		Log.d(TAG, "아두이노 연결 상태: $statusText")
+
+		if(isConnected){
+			val deviceIDTV = findViewById<TextView>(R.id.device_id)
+			deviceIDTV.setTextColor(getColor(R.color.hexar_blue))
+		}else{
+			val deviceIDTV = findViewById<TextView>(R.id.device_id)
+			deviceIDTV.setTextColor(getColor(R.color.warn_red_text))
+		}
 		// 연결 끊김 토스트는 노이즈가 커서 표시하지 않음 (로그만 남김)
 	}
 

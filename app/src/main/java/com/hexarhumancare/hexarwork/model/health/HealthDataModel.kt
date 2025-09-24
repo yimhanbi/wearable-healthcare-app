@@ -150,9 +150,9 @@ class HealthModelImpl(
             errors.add("주변온도는 -20~60도 범위여야 합니다")
         }
 
-        if (healthData.lumbar_angle < 0.0 || healthData.lumbar_angle > 180.0) {
+        /*if (healthData.lumbar_angle < 0.0 || healthData.lumbar_angle > 180.0) {
             errors.add("요추각도는 0-180도 범위여야 합니다")
-        }
+        }*/
 
     // rpe는 선택적(Int?); 제공된 경우 1~3 범위만 허용
         healthData.rpe?.let { rpeValue ->

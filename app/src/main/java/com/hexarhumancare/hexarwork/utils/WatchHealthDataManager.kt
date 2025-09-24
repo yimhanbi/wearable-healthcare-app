@@ -34,8 +34,9 @@ class WatchHealthDataManager(
                 val objectTemp = intent.getFloatExtra(WearableListenerService.EXTRA_OBJ_TEMP, -1f)
                 val ambientTemp = intent.getFloatExtra(WearableListenerService.EXTRA_AMB_TEMP, -1f)
                 val lumbarAngle = intent.getFloatExtra(WearableListenerService.EXTRA_LUMBAR, -1f)
+                val fallDetect = intent.getBooleanExtra("freeFallDetected", false)
 
-                Log.d(TAG, "브로드캐스트 수신: HR=$heartRate, RR=$respiratory, OT=$objectTemp, AT=$ambientTemp, LA=$lumbarAngle")
+                Log.d(TAG, "브로드캐스트 수신: HR=$heartRate, RR=$respiratory, OT=$objectTemp, AT=$ambientTemp, LA=$lumbarAngle, FA=$fallDetect")
 
                 // 모든 값이 유효하지 않은 경우에만 스킵
                 if (heartRate < 0 && respiratory < 0 && objectTemp < 0f && ambientTemp < 0f && lumbarAngle < 0f) {
@@ -58,7 +59,6 @@ class WatchHealthDataManager(
                     respiratoryRate = validRespiratory,
                     bodyTemperature = validObjectTemp,
                     ambientTemperature = validAmbientTemp,
-                    lumbarAngle = validLumbarAngle,
                     rpe = 1
                 )
 

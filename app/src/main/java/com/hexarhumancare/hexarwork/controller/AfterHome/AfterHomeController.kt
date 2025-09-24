@@ -145,7 +145,6 @@ class AfterHomeController(private val context: Context) {
                     respiratoryRate = healthData.respiratory_rate,
                     bodyTemp = healthData.body_temperature.toFloat(),
                     ambientTemp = healthData.ambient_temperature.toFloat(),
-                    lumbarAngle = healthData.lumbar_angle.toInt(),
                     freeFallDetected = false
                 )
             }
@@ -157,7 +156,6 @@ class AfterHomeController(private val context: Context) {
                     respiratoryRate = healthData.respiratory_rate,
                     bodyTemp = healthData.body_temperature.toFloat(),
                     ambientTemp = healthData.ambient_temperature.toFloat(),
-                    lumbarAngle = healthData.lumbar_angle.toInt(),
                     freeFallDetected = false
                 )
             }
@@ -944,7 +942,6 @@ class AfterHomeController(private val context: Context) {
                 respiratoryRate = respiratoryRate ?: currentHealthData.respiratoryRate,
                 bodyTemperature = (bodyTemp ?: currentHealthData.bodyTemp).toDouble(),
                 ambientTemperature = (ambientTemp ?: currentHealthData.ambientTemp).toDouble(),
-                lumbarAngle = (lumbarAngle ?: currentHealthData.lumbarAngle).toDouble(),
                 rpe=1
             )
         } catch (e: Exception) {

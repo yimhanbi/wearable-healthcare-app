@@ -5,7 +5,6 @@ data class HealthDataRequest(
     val respiratory_rate: Int,
     val body_temperature: Double,
     val ambient_temperature: Double,
-    val lumbar_angle: Double,
     val rpe: Int? = null
 )
 
@@ -22,7 +21,6 @@ data class HealthData(
     val respiratory_rate: Int,
     val body_temperature: Double,
     val ambient_temperature: Double,
-    val lumbar_angle: Double,
     val rpe: Int? = null,
     val createdAt: String
 )

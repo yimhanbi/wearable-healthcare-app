@@ -18,7 +18,6 @@ interface HealthDataController {
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        lumbarAngle: Double,
         rpe: Int? = null
     )
     fun loadLatestHealthData()
@@ -58,7 +57,6 @@ class HealthDataControllerImpl(
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        lumbarAngle: Double,
         rpe: Int?
     ) {
         val healthData = HealthDataRequest(
@@ -66,7 +64,6 @@ class HealthDataControllerImpl(
             respiratory_rate = respiratoryRate,
             body_temperature = bodyTemperature,
             ambient_temperature = ambientTemperature,
-            lumbar_angle = lumbarAngle,
             rpe = rpe
         )
         saveHealthData(healthData)
