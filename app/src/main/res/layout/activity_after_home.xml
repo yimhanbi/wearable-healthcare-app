@@ -50,7 +50,7 @@
         app:cardElevation="@dimen/card_elevation"
         app:cardUseCompatPadding="false"
         app:cardBackgroundColor="@color/white"
-        app:strokeColor="@color/text_light_gray"
+        app:strokeColor="@color/text_light2_gray"
         app:strokeWidth="1dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -612,20 +612,53 @@
 
     </androidx.cardview.widget.CardView>
 
-    
 
-    <!-- 하단 회사명 -->
+
+    <!-- 하단 회사명과 RPE 모드 토글 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/company_name_margin_top_large"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/card_lumbar">
+
+        <!-- 회사명 -->
         <TextView
             android:id="@+id/tv_hexar_humancare"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/company_name_margin_top_large"
             android:text="@string/company_name"
             android:textColor="@color/text_mid_gray"
-            android:textSize="@dimen/text_small"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/card_lumbar" />
+            android:textSize="@dimen/text_small" />
+
+<!--        <TextView-->
+<!--            android:id="@+id/tv_rpe_mode_label"-->
+<!--            android:layout_width="wrap_content"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:layout_marginStart="16dp"-->
+<!--            android:text="RPE 모드"-->
+<!--            android:textColor="@color/text_black"-->
+<!--            android:textSize="@dimen/text_small" />-->
+
+<!--        <androidx.appcompat.widget.SwitchCompat-->
+<!--            android:id="@+id/switch_rpe_mode"-->
+<!--            android:layout_width="120dp"-->
+<!--            android:layout_height="48dp"-->
+<!--            android:layout_marginStart="12dp"-->
+<!--            android:switchPadding="16dp"-->
+<!--            android:switchMinWidth="110dp"-->
+<!--            android:textOn="자동 예측"-->
+<!--            android:textOff="수동 선택"-->
+<!--            android:checked="true"-->
+<!--            app:showText="true"-->
+<!--            android:thumb="@drawable/switch_thumb"-->
+<!--            android:track="@drawable/selector_switch_track" />-->
+
+    </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

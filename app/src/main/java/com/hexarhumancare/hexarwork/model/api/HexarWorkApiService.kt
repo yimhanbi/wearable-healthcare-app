@@ -81,11 +81,11 @@ interface HexarWorkApiService {
     /**
      * RPE 예측 API
      * @param request RPE 예측 요청 데이터
-     * @return RPE 예측 응답
+     * @return RPE 예측 응답 (서버가 직접 RPEPredictionResponse 반환)
      */
     @POST("predict")
     suspend fun predictRPE(
         @Body request: RPEPredictionRequest
-    ): Response<ApiResponse<RPEPredictionResponse>>
+    ): Response<RPEPredictionResponse>
 
 }

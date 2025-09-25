@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import com.samsung.android.service.health.tracking.*
 import com.samsung.android.service.health.tracking.data.*
+import kotlin.concurrent.timer
 
 class   SamsungHealthManager private constructor(
     private val context: Context,
@@ -260,6 +261,14 @@ class   SamsungHealthManager private constructor(
             Log.e(TAG, "getHealthTracker(HEART_RATE) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
+
+        timer(period=60000){
+            if(isConnected){
+                heartRateTracker!!.flush()
+            }else{
+                this.cancel()
+            }
+        }
         
         heartRateTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
@@ -326,12 +335,18 @@ class   SamsungHealthManager private constructor(
         }
         
         try {
-            temperatureTracker = healthTrackingService.getHealthTracker(HealthTrackerType.SKIN_TEMPERATURE_CONTINUOUS)
+            temperatureTracker = healthTrackingService.getHealthTracker(HealthTrackerType.SKIN_TEMPERATURE_ON_DEMAND)
         } catch (e: Exception) {
             Log.e(TAG, "getHealthTracker(SKIN_TEMPERATURE_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
-        
+        timer(period=60000){
+            if(isConnected){
+                temperatureTracker!!.flush()
+            }else{
+                this.cancel()
+            }
+        }
         temperatureTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
                 dataPoints.firstOrNull()?.let { dp ->
