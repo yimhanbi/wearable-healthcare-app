@@ -14,43 +14,52 @@ import java.util.concurrent.TimeUnit
 object NetworkUtils {
 
     // Base URLs
-    private const val BASE_URL = "http://211.188.57.171:5000/" // health/create 등
-    private const val PREDICTION_BASE_URL = "http://211.188.57.171:6000/" // POST /predict 전용
+    private const val BASE_URL = "http://211.188.57.171:5000/"
+    private const val PREDICTION_BASE_URL = "http://211.188.57.171:6000/"
     
-    private val okHttpClient = OkHttpClient.Builder()
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        })
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
+    // AuthInterceptor를 사용하는 OkHttpClient 생성
+    fun createOkHttpClient(tokenManager: TokenManager? = null): OkHttpClient {
+        val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+        val builder = OkHttpClient.Builder()
+            // 인증 인터셉터는 토큰이 있을 때만 추가
+            .apply {
+            }
+            // 로깅 인터셉터는 한 번만 추가
+            .addInterceptor(logging)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+        
+        return builder.build()
+    }
     
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(BASE_URL)
-        .client(okHttpClient)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-    
-    private val predictionRetrofit = Retrofit.Builder()
-        .baseUrl(PREDICTION_BASE_URL)
-        .client(okHttpClient)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-    
-    /**
-     * HexarWork API 서비스 인스턴스를 반환합니다.
-     * @return HexarWorkApiService 인스턴스
-     */
-    fun getHexarWorkApiService(): HexarWorkApiService {
+    // 토큰 매니저를 받는 API 서비스 생성
+    fun getHexarWorkApiService(tokenManager: TokenManager? = null): HexarWorkApiService {
+        val client = createOkHttpClient(tokenManager)
+        val retrofit = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
         return retrofit.create(HexarWorkApiService::class.java)
     }
     
-    /**
-     * RPE 예측 API 서비스 인스턴스를 반환합니다.
-     * @return HexarWorkApiService 인스턴스 (예측 서버용)
-     */
+    fun getPredictionApiService(tokenManager: TokenManager? = null): HexarWorkApiService {
+        val client = createOkHttpClient(tokenManager)
+        val retrofit = Retrofit.Builder()
+            .baseUrl(PREDICTION_BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        return retrofit.create(HexarWorkApiService::class.java)
+    }
+    
+    // 기존 메서드들 (하위 호환성 유지)
+    fun getHexarWorkApiService(): HexarWorkApiService {
+        return getHexarWorkApiService(null)
+    }
+    
     fun getPredictionApiService(): HexarWorkApiService {
-        return predictionRetrofit.create(HexarWorkApiService::class.java)
+        return getPredictionApiService(null)
     }
 }

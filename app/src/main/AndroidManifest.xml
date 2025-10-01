@@ -140,6 +140,15 @@
             </intent-filter>
         </service>
 
+        <!-- Firebase Cloud Messaging 서비스 -->
+        <service
+            android:name="com.hexarhumancare.hexarwork.utils.MyFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- ACTION_HEALTH_DATA 수신 로거 (액티비티 상태와 무관하게 로깅) -->
         <receiver
             android:name="com.hexarhumancare.hexarwork.utils.HealthDataBroadcastLogger"

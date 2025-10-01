@@ -1,11 +1,10 @@
 package com.hexarhumancare.hexarwork.model.health
 
 import com.hexarhumancare.hexarwork.model.api.HexarWorkApiService
-import com.hexarhumancare.hexarwork.model.auth.AuthModelImpl
-import com.hexarhumancare.hexarwork.model.auth.RefreshTokenRequest
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.common.ValidationResult
 import com.hexarhumancare.hexarwork.model.user.ApiResponse
+import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
 import retrofit2.Response
 
@@ -13,26 +12,23 @@ import retrofit2.Response
 interface HealthModel {
     suspend fun saveHealthData(
         accessToken: String,
-        healthData: HealthDataRequest,
-
+        healthData: HealthDataRequest
     ): Result<HealthDataResponse>
 
     fun validateHealthData(healthData: HealthDataRequest): ValidationResult
 
     suspend fun getLatestHealthData(accessToken: String): Result<HealthData>
     
-    suspend fun predictRPE(
-        predictionRequest: RPEPredictionRequest
-    ): Result<RPEPredictionResponse>
+    suspend fun predictRPE(predictionRequest: RPEPredictionRequest): Result<RPEPredictionResponse>
 }
 
 // 구현체
 class HealthModelImpl(
     private val apiService: HexarWorkApiService,
-    private val tokenManager: SharedPreferencesTokenManager,
-    private val predictionApiService: HexarWorkApiService? = null
+    private val tokenManager: SharedPreferencesTokenManager
 ) : HealthModel {
 
+    // 건강 데이터 저장
     override suspend fun saveHealthData(
         accessToken: String,
         healthData: HealthDataRequest
@@ -58,24 +54,7 @@ class HealthModelImpl(
                 400 -> {
                     Result.failure(ApiException.BadRequestException("건강 데이터 형식을 확인해주세요"))
                 }
-                401 -> {
-                    if(tokenManager.getAccessToken() != null && tokenManager.getRefreshToken() != null){
-                        val _accessToken = tokenManager.getAccessToken().toString()
-                        val _refreshToken = tokenManager.getRefreshToken().toString()
-                        val response = apiService.refreshToken(RefreshTokenRequest(_accessToken, _refreshToken))
-
-                        when(response.code()){
-                            200 -> {
-                                tokenManager.saveAccessToken(response.body()!!.body.access_token)
-                                tokenManager.saveRefreshToken(response.body()!!.body.refresh_token)
-                            }
-                        }
-                    }
-
-                    Result.failure(ApiException.BadRequestException("토큰이 만료되었습니다"))
-
-
-                }
+                // 401 처리 제거 - AuthInterceptor에서 자동 처리
                 500 -> {
                     Result.failure(ApiException.ServerException("서버 오류가 발생했습니다"))
                 }
@@ -88,6 +67,7 @@ class HealthModelImpl(
         }
     }
 
+    //최근 건강 데이터 조회
     override suspend fun getLatestHealthData(accessToken: String): Result<HealthData> {
         return try {
             val response = apiService.getLatestHealthData("Bearer $accessToken")
@@ -104,21 +84,7 @@ class HealthModelImpl(
                 404 -> {
                     Result.failure(ApiException.NotFoundException("건강 데이터가 존재하지 않습니다"))
                 }
-                401 -> {
-                    if(tokenManager.getAccessToken() != null && tokenManager.getRefreshToken() != null){
-                        val _accessToken = tokenManager.getAccessToken().toString()
-                        val _refreshToken = tokenManager.getRefreshToken().toString()
-                        val response = apiService.refreshToken(RefreshTokenRequest(_accessToken, _refreshToken))
-
-                        when(response.code()){
-                            200 -> {
-                                tokenManager.saveAccessToken(response.body()!!.body.access_token)
-                                tokenManager.saveRefreshToken(response.body()!!.body.refresh_token)
-                            }
-                        }
-                    }
-                    Result.failure(ApiException.BadRequestException("토큰이 만료되었습니다"))
-                }
+                // 401 처리 제거 - AuthInterceptor에서 자동 처리
                 500 -> {
                     Result.failure(ApiException.ServerException("서버 오류가 발생했습니다"))
                 }
@@ -168,19 +134,16 @@ class HealthModelImpl(
         }
     }
 
-    override suspend fun predictRPE(
-        predictionRequest: RPEPredictionRequest
-    ): Result<RPEPredictionResponse> {
+    override suspend fun predictRPE(predictionRequest: RPEPredictionRequest): Result<RPEPredictionResponse> {
         return try {
-            val service = predictionApiService ?: apiService
-            val response = service.predictRPE(predictionRequest)
+            val response = apiService.predictRPE(predictionRequest)
             
             if (response.isSuccessful) {
-                val apiResponse = response.body()
-                if (apiResponse?.code == 200 && apiResponse.body != null) {
-                    Result.success(apiResponse.body as RPEPredictionResponse)
+                val predictionResponse = response.body()
+                if (predictionResponse != null) {
+                    Result.success(predictionResponse)
                 } else {
-                    Result.failure(ApiException.ServerException(apiResponse?.message ?: "예측 실패"))
+                    Result.failure(ApiException.ServerException("예측 응답 데이터가 없습니다"))
                 }
             } else {
                 when (response.code()) {
@@ -191,6 +154,55 @@ class HealthModelImpl(
             }
         } catch (e: Exception) {
             Result.failure(ApiException.NetworkException("네트워크 오류: ${e.message}"))
+        }
+    }
+
+
+
+
+    // 허리 움직임 데이터 추가 API 호출
+    suspend fun createLumbarData(
+        feAngle: Double,
+        rbAngle: Double,
+        rotAngle: Double
+    ): Result<Unit> {
+        return try {
+            val accessToken = tokenManager.getAccessToken()
+            if (accessToken.isNullOrEmpty()) {
+                return Result.failure(IllegalStateException("AccessToken not found"))
+            }
+
+            val request = LumbarCreateRequest(
+                fe = feAngle,
+                lb = rbAngle,
+                rot = rotAngle,
+                rpe = 0  // 기본값 또는 계산된 RPE 값
+            )
+
+            val response = apiService.createLumbarData("Bearer $accessToken", request)
+
+            when (response.code()) {
+                200 -> Result.success(Unit)
+                401 -> {
+                    //토큰 갱신 후 재시도
+                    val refreshResult = tokenManager.refreshAccessToken()
+                    if (refreshResult.isSuccess) {
+                        val newAccessToken = refreshResult.getOrNull()!!
+                        val retryResponse = apiService.createLumbarData("Bearer $newAccessToken", request)
+                        if (retryResponse.code() == 200) {
+                            Result.success(Unit)
+                        } else {
+                            Result.failure(ApiException.NetworkException("알 수 없는 오류: ${retryResponse.code()}"))
+                        }
+                    } else {
+                        Result.failure(ApiException.NetworkException("토큰 갱신 실패"))
+                    }
+                }
+                500 -> Result.failure(ApiException.NetworkException("알 수 없는 오류: ${response.code()}"))
+                else -> Result.failure(ApiException.NetworkException("허리 각도 데이터 추가 실패: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

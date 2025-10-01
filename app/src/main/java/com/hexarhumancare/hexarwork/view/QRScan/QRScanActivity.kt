@@ -11,7 +11,9 @@ import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.QRScan.QRScanController
+import com.hexarhumancare.hexarwork.utils.QRDataUtils
 import com.hexarhumancare.hexarwork.utils.QRScanUtils
+import com.hexarhumancare.hexarwork.view.Connection.ConnectionActivity
 
 class QRScanActivity : ComponentActivity() {
 
@@ -103,24 +105,30 @@ class QRScanActivity : ComponentActivity() {
     }
 
     private fun handleQRCodeResult(qrCode: String) {
-        // Prevent multiple navigation calls
-        if (isNavigating) {
-            Log.d(TAG, "이미 네비게이션 중이므로 무시: $qrCode")
-            return
+        val parsed = QRDataUtils.parseHexarHC(qrCode)
+        if (parsed == null) {
+            showError("유효하지 않은 QR 코드");return
         }
-        
-        isNavigating = true
-        Log.d(TAG, "QR 코드 스캔됨: $qrCode")
-        
-        // 포맷 검증은 컨트롤러에서 수행됨. 연결 플로우로 먼저 이동
-        navigateToConnection(qrCode)
+
+        val intent = Intent(this, ConnectionActivity::class.java).apply {
+            putExtra("QR_CODE",qrCode)
+            putExtra("BLE_ADDRESS",parsed.macAddress)
+            putExtra("DEVICE_INFO","QR 스캔으로 연결 시도")
+        }
+        startActivity(intent)
+        finish()
+
     }
-    
-    private fun navigateToConnection(qrCode: String) {
-        Log.d(TAG, "Connection 화면으로 이동: $qrCode")
+
+    private fun navigateToConnection(qrCode: String,bleAddress: String) {
+        Log.d(TAG, "Connection 화면으로 이동: $qrCode, ble = $bleAddress")
         try {
-            val intent = Intent(this, com.hexarhumancare.hexarwork.view.Connection.ConnectionActivity::class.java).apply {
+            val intent = Intent(
+                this,
+                com.hexarhumancare.hexarwork.view.Connection.ConnectionActivity::class.java
+            ).apply {
                 putExtra("QR_CODE", qrCode)
+                putExtra("BLE_ADDRESS", bleAddress)
                 putExtra("DEVICE_INFO", "QR 스캔으로 연결 시도")
             }
             startActivity(intent)
@@ -128,6 +136,7 @@ class QRScanActivity : ComponentActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "ConnectionActivity 시작 실패", e)
             Toast.makeText(this, "Connection 화면을 시작할 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+            isNavigating = false
         }
     }
     

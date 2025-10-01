@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import com.google.firebase.messaging.FirebaseMessaging
 import com.hexarhumancare.hexarwork.view.Loading.LoadingActivity
 
 class MainActivity : ComponentActivity() {
@@ -48,6 +49,9 @@ class MainActivity : ComponentActivity() {
 
         // 브로드캐스트 리시버 등록 (워치 데이터 수신용)
         registerHealthDataReceiver()
+
+        // FCM 토큰 가져오기
+        getFCMToken()
 
         // WearableListenerService는 시스템이 자동으로 관리하므로 수동 시작 불필요
         Log.d(TAG, "WearableListenerService는 시스템이 자동으로 관리합니다")
@@ -108,6 +112,39 @@ class MainActivity : ComponentActivity() {
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
+    }
+
+    private fun getFCMToken() {
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (!task.isSuccessful) {
+                Log.w(TAG, "FCM 토큰 가져오기 실패", task.exception)
+                return@addOnCompleteListener
+            }
+            
+            val token = task.result
+            Log.d(TAG, "FCM 토큰: $token")
+            
+            // 서버에 토큰 전송 (필요시 구현)
+            sendTokenToServer(token)
+        }
+    }
+    
+    private fun sendTokenToServer(token: String) {
+        // TODO: 서버에 FCM 토큰 전송 로직 구현
+        Log.d(TAG, "서버에 FCM 토큰 전송: $token")
+        
+        // SharedPreferences에 토큰 저장 (임시)
+        try {
+            val sharedPrefs = getSharedPreferences("fcm_token", Context.MODE_PRIVATE)
+            with(sharedPrefs.edit()) {
+                putString("fcm_token", token)
+                putLong("token_update_time", System.currentTimeMillis())
+                apply()
+            }
+            Log.d(TAG, "FCM 토큰을 SharedPreferences에 저장 완료")
+        } catch (e: Exception) {
+            Log.e(TAG, "FCM 토큰 저장 실패: ${e.message}")
+        }
     }
 
     override fun onDestroy() {

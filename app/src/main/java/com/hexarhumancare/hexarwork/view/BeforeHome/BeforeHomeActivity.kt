@@ -37,6 +37,12 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     // 데이터 수집 상태 관리
     private var isDataCollecting = false
 
+
+    private var profileRefreshHandler: android.os.Handler? = null
+    private var profileRefreshRunnable: Runnable? = null
+    private val PROFILE_REFRESH_INTERVAL: Long = 60_000L // 1분
+    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -77,6 +83,45 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             beforeHomeController.handleHexarHumancareClick()
         }
     }
+
+
+    private fun startProfileRefresh() {
+        if (profileRefreshHandler == null) {
+            profileRefreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        }
+        profileRefreshRunnable = object : Runnable {
+            override fun run() {
+                userProfileController.loadUserProfile()
+                profileRefreshHandler?.postDelayed(this, PROFILE_REFRESH_INTERVAL)
+            }
+        }
+        profileRefreshRunnable?.let { profileRefreshHandler?.post(it) }
+    }
+
+    private fun stopProfileRefresh() {
+        profileRefreshRunnable?.let { profileRefreshHandler?.removeCallbacks(it) }
+        profileRefreshRunnable = null
+        }
+
+
+	private fun startPeriodicProfileRefresh() {
+		startProfileRefresh()
+	}
+
+	private fun stopPeriodicProfileRefresh() {
+		stopProfileRefresh()
+	}
+
+	override fun onResume() {
+		super.onResume()
+		startPeriodicProfileRefresh()
+	}
+
+	override fun onPause() {
+		stopPeriodicProfileRefresh()
+		super.onPause()
+	}
+
 
     private fun initializeViews() {
         try {
@@ -160,7 +205,14 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             .setMessage(message)
             .setPositiveButton("확인") { dialog, _ ->
                 dialog.dismiss()
+                if (message.contains("사용자가 존재하지 않습니다")){
+                    val intent = Intent(this, LoginActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    startActivity(intent)
+                    finish()
+                }
             }
+            .setCancelable(false)
             .show()
     }
 

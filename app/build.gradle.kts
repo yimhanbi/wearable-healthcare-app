@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    id("com.google.gms.google-services") version "4.4.3" apply false
 }
 
 android {
@@ -69,6 +70,16 @@ android {
 }
 
 dependencies {
+
+
+    //위치 권한 관련
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    //Firebase 관련
+    implementation(platform("com.google.firebase:firebase-bom:34.3.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-messaging")
+
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

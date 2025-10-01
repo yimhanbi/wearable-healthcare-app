@@ -4,6 +4,7 @@ import android.content.Intent
 import android.util.Log
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.launch
 
 /**
  * 워치로부터 메시지를 수신하는 서비스
@@ -11,6 +12,8 @@ import com.google.android.gms.wearable.WearableListenerService
 class WearableListenerService : WearableListenerService() {
 
 	private val TAG = "WearableListenerService"
+    private var lastLumbarSentAtMs: Long = 0L
+    private val lumbarSendIntervalMs: Long = 1000L
 
 	override fun onMessageReceived(messageEvent: MessageEvent) {
 		try {
@@ -65,13 +68,52 @@ class WearableListenerService : WearableListenerService() {
 		Log.d(TAG, "브로드캐스트 전송: ${healthIntent.action}")
 
 		// 허리각 값이 있으면 전용 액션으로 분리 전송
-lumbarAngle?.let {
+	lumbarAngle?.let {
 			val lumbarIntent = Intent(ACTION_ARDUINO_LUMBAR).apply {
 				setPackage(packageName)
 				putExtra(EXTRA_LUMBAR, it.toFloat())
 			}
 			sendBroadcast(lumbarIntent)
 			Log.d(TAG, "브로드캐스트 전송: ${lumbarIntent.action}")
+
+			// 서버 저장: 1초에 1회로 제한하여 업로드
+			trySendLumbarToServer(it.toFloat())
+		}
+	}
+
+	private fun trySendLumbarToServer(feAngle: Float, lbAngle: Float = 0f, rotAngle: Float = 0f, rpe: Int = 0) {
+		val now: Long = System.currentTimeMillis()
+		val elapsed: Long = now - lastLumbarSentAtMs
+		if (elapsed < lumbarSendIntervalMs) {
+			return
+		}
+
+		kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+			try {
+				val tokenManager = SharedPreferencesTokenManager(this@WearableListenerService)
+				val accessToken = tokenManager.getAccessToken()
+				if (accessToken.isNullOrEmpty()) {
+					Log.w(TAG, "AccessToken 없음 - 허리각 업로드 스킵")
+					return@launch
+				}
+
+				val api = NetworkUtils.getHexarWorkApiService(tokenManager)
+				val request = LumbarCreateRequest(
+					fe = feAngle.toDouble(),
+					lb = lbAngle.toDouble(),
+					rot = rotAngle.toDouble(),
+					rpe = rpe
+				)
+				val res = api.createLumbarData("Bearer $accessToken", request)
+				if (res.isSuccessful) {
+					lastLumbarSentAtMs = now
+					Log.d(TAG, "허리각 업로드 성공: fe=$feAngle")
+				} else {
+					Log.w(TAG, "허리각 업로드 실패: code=${res.code()}")
+				}
+			} catch (e: Exception) {
+				Log.e(TAG, "허리각 업로드 오류: ${e.message}", e)
+			}
 		}
 	}
 

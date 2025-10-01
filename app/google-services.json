@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745487992729",
+    "project_id": "hexarworkfire",
+    "storage_bucket": "hexarworkfire.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745487992729:android:018ccba253335e3ed8f508",
+        "android_client_info": {
+          "package_name": "com.hexarhumancare.hexarwork"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7F6BOoO-mGLt27vdpazZDwp2D507Uhig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

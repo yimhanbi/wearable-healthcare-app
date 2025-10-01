@@ -64,13 +64,11 @@ class QRScanController(
                     .build()
                     .also {
                         it.setAnalyzer(cameraExecutor, QRCodeAnalyzer { qrCode ->
-                            // Validate Hexar HC pattern; if valid, verify with server then emit
                             val parsed = QRDataUtils.parseHexarHC(qrCode)
-                            if (parsed == null) {
+                            if (parsed == null){
                                 onError("유효하지 않은 QR 코드 형식입니다")
                             } else {
-                                // 포맷 통과: 스캐너에서 연결 화면으로 먼저 이동
-                                onQRCodeDetected(qrCode)
+                                onQRCodeDetected ("${parsed.macAddress}|$qrCode")
                             }
                         })
                     }

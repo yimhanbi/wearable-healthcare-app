@@ -86,9 +86,6 @@ class UserProfileControllerImpl(
             }
             is ApiException.NotFoundException -> {
                 view.showError("사용자가 존재하지 않습니다")
-                if (view is android.app.Activity) {
-                    (view as android.app.Activity).finish()
-                }
                 return
             }
             is ApiException.ServerException -> "서버 오류: ${exception.message}"

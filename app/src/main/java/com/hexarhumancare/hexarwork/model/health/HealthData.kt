@@ -1,5 +1,9 @@
 package com.hexarhumancare.hexarwork.model.health
 
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.POST
+
 data class HealthDataRequest(
     val heart_rate: Int,
     val respiratory_rate: Int,
@@ -50,3 +54,6 @@ data class RPEPredictionResponse(
     val confidence: Double,
     val timestamp: String
 )
+
+
+

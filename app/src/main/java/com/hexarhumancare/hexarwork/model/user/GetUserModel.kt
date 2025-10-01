@@ -58,25 +58,25 @@ class UserModelImpl(private val apiService: HexarWorkApiService) : UserModel {
                     if (body != null) {
                         Result.success(body.body.user)
                     } else {
-                        Result.failure(ApiException.NetworkException("Empty response body"))
+                        Result.failure(ApiException.NetworkException("응답 데이터가 없습니다"))
                     }
                 }
                 400 -> {
                     val errorBody = parseErrorBody(response)
                     Result.failure(
                         ApiException.BadRequestException(
-                            errorBody?.detail_issue ?: "Bad Request"
+                            errorBody?.detail_issue ?: "사용자 정보를 확인해주세요"
                         )
                     )
                 }
                 404 -> {
-                    Result.failure(ApiException.NotFoundException("User not found"))
+                    Result.failure(ApiException.NotFoundException("사용자가 존재하지 않습니다"))
                 }
                 500 -> {
                     val errorBody = parseErrorBody(response)
                     Result.failure(
                         ApiException.ServerException(
-                            errorBody?.detail ?: "Internal Server Error"
+                            errorBody?.detail ?: "서버와 통신 중 에러가 발생했습니다"
                         )
                     )
                 }

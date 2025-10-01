@@ -31,10 +31,17 @@ class LoadingController(private val context: Context) {
 
     private fun checkAutoLogin() {
         try {
-            // 앱 재실행 시에는 자동 이동 없이 로그인 화면으로만 진입
-            // RegisterActivity에서 저장된 자격증명을 프리필하고 사용자가 직접 로그인하도록 함
-            Log.d(TAG, "자동 이동 비활성화 - 로그인 화면으로 이동")
-            navigateToLogin()
+            val tokenManager = SharedPreferencesTokenManager(context)
+            val accessToken = tokenManager.getAccessToken()
+            val refreshToken = tokenManager.getRefreshToken()
+
+            if (!accessToken.isNullOrEmpty() && !refreshToken.isNullOrEmpty()) {
+                Log.d(TAG, "저장된 토큰 발견 → 홈 화면으로 이동")
+                navigateToAfterHome()
+            } else {
+                Log.d(TAG, "저장된 토큰 없음 → 로그인 화면으로 이동")
+                navigateToLogin()
+            }
         } catch (e: Exception) {
             Log.e(TAG, "자동 로그인 체크 실패: ${e.message}", e)
             navigateToLogin()

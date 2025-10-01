@@ -12,6 +12,10 @@ import com.hexarhumancare.hexarwork.model.health.HealthDataRequest
 import com.hexarhumancare.hexarwork.model.health.RPEPredictionRequest
 import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import com.hexarhumancare.hexarwork.model.health.HealthDataBody
+import com.hexarhumancare.hexarwork.model.fcm.FcmTokenRequest
+import com.hexarhumancare.hexarwork.model.location.LocationCreateRequest
+import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
+import com.hexarhumancare.hexarwork.utils.LumbarCreateResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -66,6 +70,12 @@ interface HexarWorkApiService {
         @Header("Content-Type") contentType: String = "application/json"
     ): Response<ApiResponse<RefreshTokenResponse>>
 
+    /**
+     * 건강 데이터 관리 API
+     * @param request 사용자 인증 요청 데이터
+     * @return 사용자 생성 응답 (Access Token, Refresh Token)
+     */
+
 
     @PUT("health/create")
     suspend fun saveHealthData(
@@ -80,12 +90,49 @@ interface HexarWorkApiService {
 
     /**
      * RPE 예측 API
-     * @param request RPE 예측 요청 데이터
-     * @return RPE 예측 응답 (서버가 직접 RPEPredictionResponse 반환)
+     * @param request RPE 예측 요청 데이터 (hr, rr, hr_diff, rr_diff)
+     * @return RPE 예측 응답 (predicted_rpe, confidence, timestamp)
      */
-    @POST("predict")
+    @POST("rpe_predict")
     suspend fun predictRPE(
         @Body request: RPEPredictionRequest
     ): Response<RPEPredictionResponse>
+
+
+    /**
+     * 허리각도 데이터 생성/수정 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param request 허리각도 생성 요청 데이터 (fe, lb, rot, rpe)
+     * @return 허리각도 생성 응답
+     */
+    @PUT("lumbar/create")
+    suspend fun createLumbarData(
+        @Header("authorization") authorization: String,
+        @Body request: LumbarCreateRequest
+    ): Response<LumbarCreateResponse>
+
+    /**
+     * FCM 토큰 전송 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param request FCM 토큰 전송 요청 데이터
+     * @return FCM 토큰 전송 응답
+     */
+    @POST("user/fcm-token")
+    suspend fun sendFcmToken(
+        @Header("authorization") authorization: String,
+        @Body request: FcmTokenRequest
+    ): Response<ApiResponse<Any>>
+
+    /**
+     * 위치 저장 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param request 위도/경도 요청 본문
+     */
+    @PUT("location/create")
+    suspend fun createLocation(
+        @Header("authorization") authorization: String,
+        @Header("Content-Type") contentType: String = "application/json",
+        @Body request: LocationCreateRequest
+    ): Response<ApiResponse<Any>>
 
 }

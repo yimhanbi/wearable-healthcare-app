@@ -1,16 +1,31 @@
 package com.hexarhumancare.hexarwork.view.Loading
 
+import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.Loading.LoadingController
+import com.hexarhumancare.hexarwork.view.Login.LoginActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 
 class LoadingActivity : ComponentActivity() {
 
     private val TAG = "LoadingActivity"
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .build()
+
     private lateinit var loadingController: LoadingController
     private lateinit var ivLogo: ImageView
     private lateinit var tvSubtitle: TextView
@@ -26,7 +41,9 @@ class LoadingActivity : ComponentActivity() {
 
             initializeViews()
             initializeController()
-            startLoading()
+            
+            // 서버 상태 확인 후 로딩 시작
+            checkServerStatus()
             
         } catch (e: Exception) {
             Log.e(TAG, "LoadingActivity 초기화 실패", e)
@@ -36,6 +53,51 @@ class LoadingActivity : ComponentActivity() {
             textView.textSize = 16f
             textView.setPadding(32, 32, 32, 32)
             setContentView(textView)
+        }
+    }
+
+    private fun checkServerStatus() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val mainServerOk = checkServer("http://211.188.57.171:5000")
+            val predictionServerOk = checkServer("http://211.188.57.171:6000")
+            
+            withContext(Dispatchers.Main) {
+                if (mainServerOk && predictionServerOk) {
+                    // 서버 정상 → 로딩 시작
+                    startLoading()
+                } else {
+                    // 서버 오류 → 다이얼로그 표시
+                    showServerErrorDialog()
+                }
+            }
+        }
+    }
+
+    private suspend fun checkServer(url: String): Boolean {
+        return try {
+            val request = Request.Builder()
+                .url(url)
+                .build()
+            
+            val response = client.newCall(request).execute()
+            response.isSuccessful && response.code == 200
+        } catch (e: Exception) {
+            Log.e(TAG, "서버 연결 실패: $url", e)
+            false
+        }
+    }
+
+    private fun showServerErrorDialog() {
+        runOnUiThread {
+            AlertDialog.Builder(this)
+                .setTitle("서버 연결 오류")
+                .setMessage("서버와 연결할 수 없습니다. 앱을 종료합니다.")
+                .setPositiveButton("확인") { dialog, _ ->
+                    dialog.dismiss()
+                    finishAffinity() // 앱 완전 종료
+                }
+                .setCancelable(false)
+                .show()
         }
     }
 

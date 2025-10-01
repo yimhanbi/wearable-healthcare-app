@@ -29,6 +29,7 @@ class ConnectionActivity : ComponentActivity() {
     
     private var qrCode: String? = null
     private var deviceInfo: String? = null
+    private var bleAddressFromQr: String? = null
     
     // Animation management
     private var waveAnimatorSet: AnimatorSet? = null
@@ -38,26 +39,17 @@ class ConnectionActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        try {
-            setContentView(R.layout.activity_connection)
+        setContentView(R.layout.activity_connection)
 
-            Log.d(TAG, "ConnectionActivity 시작")
-            
-            // Intent에서 QR 코드 정보 가져오기
-            qrCode = intent.getStringExtra("QR_CODE")
-            deviceInfo = intent.getStringExtra("DEVICE_INFO")
-            
-            Log.d(TAG, "QR 코드: $qrCode, 기기 정보: $deviceInfo")
-            
-            initializeViews()
-            initializeController()
-            startConnectionProcess()
-            
-        } catch (e: Exception) {
-            Log.e(TAG, "ConnectionActivity 초기화 실패", e)
-            finish()
-        }
+        qrCode = intent.getStringExtra("QR_CODE")
+        deviceInfo = intent.getStringExtra("DEVICE_INFO")
+        bleAddressFromQr = intent.getStringExtra("BLE_ADDRESS")
+
+        Log.d(TAG, "QR 코드: $qrCode, 기기 정보: $deviceInfo, BLE: $bleAddressFromQr")
+
+        initializeViews()
+        initializeController()
+        startConnectionProcess()
     }
 
     private fun initializeViews() {
@@ -78,15 +70,11 @@ class ConnectionActivity : ComponentActivity() {
     
     private fun initializeController() {
         connectionController = ConnectionController(
-            onCountdownUpdate = { timeLeft ->
-                updateCountdownDisplay(timeLeft)
-            },
-            onConnectionSuccess = {
-                handleConnectionSuccess()
-            },
-            onConnectionFailed = { errorMessage ->
-                handleConnectionFailed(errorMessage)
-            }
+            context = this,
+            targetMacAddress = bleAddressFromQr,
+            onCountdownUpdate = { timeLeft -> updateCountdownDisplay(timeLeft) },
+            onConnectionSuccess = { handleConnectionSuccess() },
+            onConnectionFailed = { errorMessage -> handleConnectionFailed(errorMessage) }
         )
     }
 

@@ -6,50 +6,54 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Looper
+import android.os.Handler
 import android.os.Bundle
 import android.util.Log
-import android.view.View
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
 import androidx.cardview.widget.CardView
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.constraintlayout.widget.ConstraintLayout
-import com.hexarhumancare.hexarwork.R
-import com.hexarhumancare.hexarwork.controller.AfterHome.AfterHomeController
-import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileController
-import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerImpl
-import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataController
-import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataControllerImpl
-import com.hexarhumancare.hexarwork.model.health.HealthData
-import com.hexarhumancare.hexarwork.model.user.User
-import com.hexarhumancare.hexarwork.model.user.UserModelImpl
-import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
-import com.hexarhumancare.hexarwork.utils.NetworkUtils
-import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
-import com.hexarhumancare.hexarwork.view.Login.LoginActivity
-import com.hexarhumancare.hexarwork.BuildConfig
-import com.hexarhumancare.hexarwork.view.UserScreen.UserProfileView
-import com.hexarhumancare.hexarwork.utils.WearableListenerService
-import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
+import com.hexarhumancare.hexarwork.BuildConfig
+import com.hexarhumancare.hexarwork.R
+import com.hexarhumancare.hexarwork.controller.AfterHome.AfterHomeController
+import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataController
+import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataControllerImpl
+import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileController
+import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerImpl
+import com.hexarhumancare.hexarwork.model.health.HealthData
+import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
+import com.hexarhumancare.hexarwork.model.health.LumbarAngleData
+import com.hexarhumancare.hexarwork.model.health.SensorData
+import com.hexarhumancare.hexarwork.model.user.User
+import com.hexarhumancare.hexarwork.model.user.UserModelImpl
+import com.hexarhumancare.hexarwork.utils.CsvExporter
 import com.hexarhumancare.hexarwork.utils.HealthThresholds
+import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.utils.Severity
+import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
+import com.hexarhumancare.hexarwork.utils.LocationHelper
+import com.hexarhumancare.hexarwork.utils.WearableListenerService
+import com.hexarhumancare.hexarwork.view.Login.LoginActivity
+import com.hexarhumancare.hexarwork.view.UserScreen.HealthDataView
+import com.hexarhumancare.hexarwork.view.UserScreen.UserProfileView
+import okhttp3.internal.http2.Http2Reader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.hexarhumancare.hexarwork.utils.CsvExporter
-import com.hexarhumancare.hexarwork.model.health.SensorData
-import com.hexarhumancare.hexarwork.model.health.LumbarAngleData
-import com.hexarhumancare.hexarwork.view.UserScreen.HealthDataView
 import kotlin.math.roundToInt
 
 class AfterHomeActivity : ComponentActivity(),
@@ -58,6 +62,7 @@ class AfterHomeActivity : ComponentActivity(),
 	companion object {
 		private const val TAG = "AfterHomeActivity"
 		private const val BLUETOOTH_PERMISSION_REQUEST = 100
+		private const val FEATURE_RPE_PREDICT_ENABLED = false
 	}
 
 	// 기존 사용자 프로필 관련
@@ -93,6 +98,12 @@ class AfterHomeActivity : ComponentActivity(),
 	private var tempLastUiMs: Long = 0L
 	private var lumbarLastUiMs: Long = 0L
 	private val uiUpdateIntervalMs: Long = 1000L
+
+
+	//프로필 주기적 갱신 관련
+	private var profileRefreshHandler: Handler? = null
+	private var profileRefreshRunnable: Runnable? = null
+	private val PROFILE_REFRESH_INTERVAL = 10 * 60 * 1000L // 10분
 
 	// UI 컴포넌트들
 	private lateinit var tvHeartrateNumber: TextView
@@ -183,7 +194,13 @@ class AfterHomeActivity : ComponentActivity(),
 		// Bluetooth 권한 요청
 		requestBluetoothPermissions()
 
-
+		// FCM에서 온 경우 최근 데이터 API 호출
+		val fromFcm = intent.getBooleanExtra("FROM_FCM", false)
+		if (fromFcm) {
+			Log.d(TAG, "FCM 푸시 알림으로 인한 진입 - 최근 건강 데이터 로드")
+			// 최근 건강 데이터 API 호출
+			healthController.loadLatestHealthData()
+		}
 	}
 
 	private fun initializeViews() {
@@ -267,7 +284,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 		arduinoController.onApiError = { errorMessage ->
 			runOnUiThread {
-				showErrorToast(errorMessage)
+				showToast(errorMessage)
 			}
 		}
 
@@ -282,9 +299,8 @@ class AfterHomeActivity : ComponentActivity(),
 	private fun setupHealthController() {
 		try {
 			val tokenManager = SharedPreferencesTokenManager(this)
-			val apiService = NetworkUtils.getHexarWorkApiService()
-			val predictionApiService = NetworkUtils.getPredictionApiService()
-			val healthModel = HealthModelImpl(apiService, tokenManager, predictionApiService)
+			val apiService = NetworkUtils.getHexarWorkApiService(tokenManager)
+			val healthModel = HealthModelImpl(apiService, tokenManager)
 
 			healthController = HealthDataControllerImpl(this, healthModel, tokenManager)
 			Log.d(TAG, "HealthDataController 초기화 완료")
@@ -348,7 +364,7 @@ class AfterHomeActivity : ComponentActivity(),
 					arduinoController.initialize()
 				} else {
 					Log.w(TAG, "Bluetooth 권한 거부됨")
-					showErrorToast("Bluetooth 권한이 필요합니다.")
+
 				}
 			}
 		}
@@ -916,7 +932,7 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
 					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-                    // 점 제거 (라벨/주변온도 둘 다)
+
                     try {
                         findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
                         findViewById<TextView>(R.id.tv_temperature_label_kr).setCompoundDrawables(null, null, null, null)
@@ -926,7 +942,7 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
                     tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
-                    // 점 제거 (라벨/주변온도 둘 다)
+
                     try {
                         findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
                         findViewById<TextView>(R.id.tv_temperature_label_kr).setCompoundDrawables(null, null, null, null)
@@ -1020,9 +1036,9 @@ private fun parseArduinoData(dataString: String) {
                     tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
                 }
                 2 -> {
-                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
-                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+                    containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+                    tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
                 }
                 1 -> {
                     containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
@@ -1095,11 +1111,40 @@ private fun parseArduinoData(dataString: String) {
 
 
 
-	/**
-	 * 에러 토스트 표시
-	 */
-	private fun showErrorToast(message: String) {
-		Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+	override fun showError(message: String) {
+		tvUserNickname.text = "사용자 정보 로딩 실패"
+		tvUserId.text = "오류 발생"
+
+
+		if(message.contains("사용자가 존재하지 않습니다")){
+			AlertDialog.Builder(this)
+				.setTitle("안내")
+				.setMessage(message)
+				.setPositiveButton("확인") { dialog, _ ->
+					dialog.dismiss()
+
+					//로그인 화면으로 이동
+					val intent = Intent(this, LoginActivity::class.java)
+					intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+					startActivity(intent)
+					finish()
+				}
+				.setCancelable(false)
+				.show()
+		}else if (message.contains("서버 오류") || message.contains("서버와 통신 중 에러가 발생했습니다")){
+			AlertDialog.Builder(this)
+				.setTitle("안내")
+				.setMessage("서버와 통신 중 에러가 발생하였습니다")
+				.setPositiveButton("확인") { dialog, _ ->
+					dialog.dismiss()
+				}
+				.setCancelable(false)
+				.show()
+		} else {
+			//기타 오류
+			Toast.makeText(this, "사용자 정보 로딩 실패", Toast.LENGTH_SHORT).show()
+		}
 		Log.w(TAG, "에러: $message")
 	}
 
@@ -1114,19 +1159,29 @@ private fun parseArduinoData(dataString: String) {
 		super.onResume()
 		try {
 			if (::arduinoController.isInitialized) {
-		arduinoController.startTracking()
-		Log.d(TAG, "Activity Resume - 센서 추적 시작")
+				arduinoController.startTracking()
+				Log.d(TAG, "Activity Resume - 센서 추적 시작")
 			} else {
 				Log.w(TAG, "arduinoController 미초기화 - startTracking 생략")
 			}
 
 			// Data Layer 런타임 리스너 등록 (서비스 바인딩 보강)
-			try { Wearable.getMessageClient(this).addListener(wearableMessageListener) } catch (_: Exception) {}
-		} catch (e: Exception) {
-			Log.e(TAG, "onResume 중 오류", e)
+			try {
+				Wearable.getMessageClient(this).addListener(wearableMessageListener)
+			} catch (_: Exception) {
+			}
+
+			//주기적 프로필 갱신 시작
+			startPeriodicProfileRefresh()
+
+			// 위치: 권한 확인 후 현재 위치 1회 조회
+			// LocationHelper.requestLocationAndFetch(this) { lat, lng ->
+			//     Log.i(TAG, "현재 위치(헬퍼): $lat, $lng")
+			// }
+		} catch (e: Exception){
+		Log.e(TAG,"onResum 중 오류", e)
 		}
 	}
-
 	override fun onPause() {
 		super.onPause()
 		try {
@@ -1136,9 +1191,12 @@ private fun parseArduinoData(dataString: String) {
 			}
 			// DL 리스너 해제
 			try { Wearable.getMessageClient(this).removeListener(wearableMessageListener) } catch (_: Exception) {}
-		} catch (e: Exception) {
-			Log.e(TAG, "onPause 중 오류", e)
-		}
+
+			stopPeriodicProfileRefresh()
+
+			}catch (e: Exception){
+				Log.e(TAG,"onPause 중 오류",e)
+			}
 	}
 
 	// ===== UserProfileView 인터페이스 구현 =====
@@ -1162,13 +1220,6 @@ private fun parseArduinoData(dataString: String) {
 		} catch (e: Exception) {
 			Log.e(TAG, "사용자 정보 바인딩 실패", e)
 		}
-	}
-
-	override fun showError(message: String) {
-		tvUserNickname.text = "사용자 정보 로딩 실패"
-		tvUserId.text = "오류 발생"
-		Toast.makeText(this, "사용자 정보 로딩 실패", Toast.LENGTH_SHORT).show()
-		Log.e(TAG, "사용자 정보 로딩 실패: $message")
 	}
 
 	override fun redirectToLogin() {
@@ -1317,6 +1368,26 @@ private fun parseArduinoData(dataString: String) {
 		}
 	}
 
+	private fun startPeriodicProfileRefresh(){
+		profileRefreshHandler = Handler(Looper.getMainLooper())
+		profileRefreshRunnable = object : Runnable {
+			override fun run(){
+				Log.d(TAG, "주기적 프로필 갱신 실행")
+				userProfileController.refreshUserProfile()
+				profileRefreshRunnable?.let { profileRefreshHandler?.postDelayed(it, PROFILE_REFRESH_INTERVAL) }
+			}
+		}
+		profileRefreshRunnable?.let { profileRefreshHandler?.post(it) }
+		Log.d(TAG,"주기적 프로필 갱신 시작 (${PROFILE_REFRESH_INTERVAL/1000}초 간격)")
+	}
+
+	private fun stopPeriodicProfileRefresh(){
+		profileRefreshRunnable?.let { profileRefreshHandler?.removeCallbacks(it) }
+		profileRefreshHandler = null
+		profileRefreshRunnable = null
+		Log.d(TAG,"주기적 프로필 갱신 중지")
+	}
+
 	override fun onDestroy() {
 		super.onDestroy()
 
@@ -1331,6 +1402,9 @@ private fun parseArduinoData(dataString: String) {
 			} catch (_: Exception) {}
 			healthReceiver = null
 		}
+
+		//주기적 프로필 갱신 처리
+		stopPeriodicProfileRefresh()
 
 		Log.d(TAG, "Activity 리소스 정리 완료")
 	}
