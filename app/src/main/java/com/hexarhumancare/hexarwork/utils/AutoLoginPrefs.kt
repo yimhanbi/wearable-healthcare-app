@@ -24,15 +24,38 @@ object AutoLoginPrefs {
     }
 
     /**
+     * 자동 로그인용 자격 정보 저장 (아이디/비밀번호) - 단순 입력값 자동 채우기 목적
+     */
+    fun saveCredentials(context: Context, id: String, password: String) {
+        val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        sp.edit()
+            .putString("last_phone", id)
+            .putString("last_password", password)
+            .apply()
+        Log.d(TAG, "자격 정보 저장 완료 (id만 로깅): id=$id")
+    }
+
+    /** 저장된 아이디 반환 (없으면 null) */
+    fun getSavedId(context: Context): String? {
+        val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return sp.getString("last_phone", null)
+    }
+
+    /** 저장된 비밀번호 반환 (없으면 null) */
+    fun getSavedPassword(context: Context): String? {
+        val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return sp.getString("last_password", null)
+    }
+
+    /**
      * 자동 로그인 데이터 삭제 (로그아웃 시 사용)
      */
     fun clearAutoLoginData(context: Context) {
         try {
-            val sharedPreferences = context.getSharedPreferences(AUTO_LOGIN_PREFS, Context.MODE_PRIVATE)
+            val sharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             val editor = sharedPreferences.edit()
-            editor.remove("id")
-            editor.remove("pw")
-            editor.remove("refresh_token")
+            editor.remove("last_phone")
+            editor.remove("last_password")
             editor.apply()
             Log.d(TAG, "자동 로그인 데이터 삭제 완료")
         } catch (e: Exception) {

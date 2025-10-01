@@ -16,6 +16,7 @@ import com.hexarhumancare.hexarwork.controller.UserScreen.AuthControllerImpl
 import com.hexarhumancare.hexarwork.model.auth.AuthModelImpl
 import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
+import com.hexarhumancare.hexarwork.utils.AutoLoginPrefs
 import com.hexarhumancare.hexarwork.view.BeforeHome.BeforeHomeActivity
 import com.hexarhumancare.hexarwork.view.UserScreen.AuthView
 
@@ -43,6 +44,9 @@ class RegisterActivity : ComponentActivity(), AuthView {
         initializeController()
         setupClickListeners()
         setupBackPressHandler()
+        
+        // 자동로그인 설정 시 저장된 자격정보로 필드 자동 채우기
+        loadSavedCredentials()
     }
 
     private fun initializeViews() {
@@ -88,6 +92,17 @@ class RegisterActivity : ComponentActivity(), AuthView {
             Log.d(TAG, "비밀번호 찾기 링크 클릭")
             showAlertDialog("안내", "비밀번호 찾기 기능 구현 중입니다")
         }
+
+        // 자동로그인 체크박스 상태 저장 (자격정보는 로그인 성공 시에만 저장)
+        try {
+            val cb = findViewById<android.widget.CheckBox>(R.id.cb_auto_login)
+            cb.setOnCheckedChangeListener { _, isChecked ->
+                AutoLoginPrefs.setEnabled(this, isChecked)
+                Log.d(TAG, "자동로그인 체크박스 상태 변경: $isChecked")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "자동로그인 체크박스 초기화 실패: ${e.message}")
+        }
     }
 
     private fun setupBackPressHandler() {
@@ -123,6 +138,25 @@ class RegisterActivity : ComponentActivity(), AuthView {
 
     override fun showAuthSuccess() {
         Log.d(TAG, "로그인 성공")
+        
+        // 자동로그인이 체크되어 있으면 자격정보 저장
+        try {
+            val cb = findViewById<android.widget.CheckBox>(R.id.cb_auto_login)
+            if (cb.isChecked) {
+                val id = etId.text?.toString()?.trim().orEmpty()
+                val pw = etPassword.text?.toString()?.trim().orEmpty()
+                if (id.isNotEmpty() && pw.isNotEmpty()) {
+                    AutoLoginPrefs.saveCredentials(this, id, pw)
+                    Log.d(TAG, "자동로그인 설정 - 자격정보 저장 완료")
+                }
+            } else {
+                // 자동로그인이 체크되지 않았으면 저장된 자격정보 삭제
+                AutoLoginPrefs.clearAutoLoginData(this)
+                Log.d(TAG, "자동로그인 미설정 - 저장된 자격정보 삭제")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "자격정보 저장/삭제 실패: ${e.message}")
+        }
     }
 
     override fun showAuthError(message: String) {
@@ -142,6 +176,43 @@ class RegisterActivity : ComponentActivity(), AuthView {
             .setPositiveButton("확인") { dialog, _ -> dialog.dismiss() }
             .setCancelable(false)
             .show()
+    }
+
+    /**
+     * 자동로그인 설정 시 저장된 자격정보로 필드 자동 채우기
+     */
+    private fun loadSavedCredentials() {
+        try {
+            Log.d(TAG, "저장된 자격정보 로드 시작")
+            val isAutoLoginEnabled = AutoLoginPrefs.isEnabled(this)
+            Log.d(TAG, "자동로그인 설정 상태: $isAutoLoginEnabled")
+            
+            // 자동로그인 체크박스 상태 설정
+            val cb = findViewById<android.widget.CheckBox>(R.id.cb_auto_login)
+            cb.isChecked = isAutoLoginEnabled
+            Log.d(TAG, "자동로그인 체크박스 상태 설정: $isAutoLoginEnabled")
+            
+            if (isAutoLoginEnabled) {
+                val savedId = AutoLoginPrefs.getSavedId(this)
+                val savedPw = AutoLoginPrefs.getSavedPassword(this)
+                Log.d(TAG, "저장된 자격정보 - ID: $savedId, PW: ${if (savedPw.isNullOrEmpty()) "없음" else "있음"}")
+                
+                if (!savedId.isNullOrEmpty()) {
+                    etId.setText(savedId)
+                    Log.d(TAG, "ID 필드 자동 채움 완료: $savedId")
+                }
+                if (!savedPw.isNullOrEmpty()) {
+                    etPassword.setText(savedPw)
+                    Log.d(TAG, "비밀번호 필드 자동 채움 완료")
+                }
+                Log.d(TAG, "자동로그인 설정 감지 - 입력 필드 자동 채움 완료")
+            } else {
+                Log.d(TAG, "자동로그인 설정이 비활성화되어 있음")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "자격정보 로드 실패: ${e.message}")
+            e.printStackTrace()
+        }
     }
 
     override fun navigateToAfterHome() {

@@ -42,8 +42,9 @@ class LoadingActivity : ComponentActivity() {
             initializeViews()
             initializeController()
             
-            // 서버 상태 확인 후 로딩 시작
-            checkServerStatus()
+            // 서버 상태 확인 후 로딩 시작 (비활성화)
+            // checkServerStatus()
+            startLoading() // 바로 로딩 시작
             
         } catch (e: Exception) {
             Log.e(TAG, "LoadingActivity 초기화 실패", e)

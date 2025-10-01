@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
-import android.widget.Toast
+import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
 import com.hexarhumancare.hexarwork.R
@@ -38,6 +38,8 @@ class LoginActivity : ComponentActivity() {
     private fun initializeController() {
         loginController = LoginController(this)
         Log.d(TAG, "컨트롤러 초기화 완료")
+
+        // LoginActivity는 단순 랜딩 페이지 - 실제 로그인 폼은 RegisterActivity에서 처리
     }
 
     private fun setupClickListeners() {

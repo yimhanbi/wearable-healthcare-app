@@ -31,6 +31,11 @@ class LoadingController(private val context: Context) {
 
     private fun checkAutoLogin() {
         try {
+            // 항상 로그인 화면으로 이동 (자동 로그인 비활성화)
+            Log.d(TAG, "자동 로그인 비활성화 → 로그인 화면으로 이동")
+            navigateToLogin()
+            
+            /* 자동 로그인 로직 (주석 처리)
             val tokenManager = SharedPreferencesTokenManager(context)
             val accessToken = tokenManager.getAccessToken()
             val refreshToken = tokenManager.getRefreshToken()
@@ -42,6 +47,7 @@ class LoadingController(private val context: Context) {
                 Log.d(TAG, "저장된 토큰 없음 → 로그인 화면으로 이동")
                 navigateToLogin()
             }
+            */
         } catch (e: Exception) {
             Log.e(TAG, "자동 로그인 체크 실패: ${e.message}", e)
             navigateToLogin()

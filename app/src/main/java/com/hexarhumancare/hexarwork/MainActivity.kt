@@ -50,8 +50,12 @@ class MainActivity : ComponentActivity() {
         // 브로드캐스트 리시버 등록 (워치 데이터 수신용)
         registerHealthDataReceiver()
 
-        // FCM 토큰 가져오기
-        getFCMToken()
+        // FCM 토큰 가져오기 (Firebase 초기화 후)
+        try {
+            getFCMToken()
+        } catch (e: Exception) {
+            Log.w(TAG, "FCM 토큰 가져오기 실패: ${e.message}")
+        }
 
         // WearableListenerService는 시스템이 자동으로 관리하므로 수동 시작 불필요
         Log.d(TAG, "WearableListenerService는 시스템이 자동으로 관리합니다")
@@ -115,17 +119,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun getFCMToken() {
-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (!task.isSuccessful) {
-                Log.w(TAG, "FCM 토큰 가져오기 실패", task.exception)
-                return@addOnCompleteListener
+        try {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    Log.w(TAG, "FCM 토큰 가져오기 실패", task.exception)
+                    return@addOnCompleteListener
+                }
+                
+                val token = task.result
+                Log.d(TAG, "FCM 토큰: $token")
+                
+                // 서버에 토큰 전송 (필요시 구현)
+                sendTokenToServer(token)
             }
-            
-            val token = task.result
-            Log.d(TAG, "FCM 토큰: $token")
-            
-            // 서버에 토큰 전송 (필요시 구현)
-            sendTokenToServer(token)
+        } catch (e: Exception) {
+            Log.w(TAG, "Firebase 초기화 실패: ${e.message}")
         }
     }
     
