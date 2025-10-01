@@ -109,7 +109,7 @@ class AuthControllerImpl(
     private fun handleAuthFailure(exception: Throwable) {
         val errorMessage = when (exception) {
             is ApiException.BadRequestException -> exception.message ?: "로그인 정보를 확인해주세요."
-            is ApiException.NotFoundException -> "등록되지 않은 계정입니다"
+            is ApiException.NotFoundException -> "사용자가 존재하지 않습니다"
             is ApiException.ServerException -> exception.message ?: "서버 오류가 발생했습니다"
             is ApiException.NetworkException -> exception.message ?: "네트워크 오류가 발생했습니다"
             else -> "알 수 없는 오류: ${exception.message}"
