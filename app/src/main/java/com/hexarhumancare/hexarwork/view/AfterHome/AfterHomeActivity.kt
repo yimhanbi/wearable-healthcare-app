@@ -84,7 +84,30 @@ class AfterHomeActivity : ComponentActivity(),
 	private var lastRespiratory: Int? = null
 	private var lastBodyTemp: Double? = null
 	private var lastAmbientTemp: Double? = null
+	
+	// RPE 예측용 첫 번째 값 저장
+	private var firstHeartRate: Int? = null
+	private var firstRespiratoryRate: Int? = null
+	
+	// RPE 예측 스로틀링 (1초 간격)
+	private var lastRPEPredictionTime: Long = 0L
+	private val RPE_PREDICTION_INTERVAL = 1000L // 1초
 	private var lastLumbarAngle: Int? = null
+
+	// RPE 예측 최신성 판단
+	private val RPE_PREDICTION_FRESH_MS = 6000L
+	private var lastRpePredictedAtMs: Long = 0L
+
+
+	private fun getEffectiveRpe(nowMs: Long, hr: Int, rr: Int): Int {
+		val serverRpe = lastRPEPrediction?.predicted_rpe
+		val isFresh = (nowMs - lastRpePredictedAtMs) < RPE_PREDICTION_FRESH_MS && serverRpe != null
+		
+		if (!isFresh) return 1  // 서버 예측이 없으면 기본값 1 (안정)
+		
+		// lastRPEPrediction에는 이미 1-3 범위의 값이 저장되어 있음
+		return serverRpe!!
+	}
 
 	// UI 업데이트 주기 통일 (5초)
 	private var smoothedHeartRate: Float? = null
@@ -129,11 +152,13 @@ class AfterHomeActivity : ComponentActivity(),
 
 	// CSV 수집/저장
 	private var isDataCollecting: Boolean = false
+	private var isAutoCollecting: Boolean = false
 	private var isRPESelecting: Boolean = false
 	private var isAngleCollecting = false
 	private val collectedSensorData = mutableListOf<SensorData>()
 	private val collectedAngles = mutableListOf<String>()
 	private val collectedAngleData = mutableListOf<LumbarAngleData>()
+	private val autoCollectedSensorData = mutableListOf<SensorData>()
 	private lateinit var csvExporter: CsvExporter
 
 
@@ -240,12 +265,16 @@ class AfterHomeActivity : ComponentActivity(),
 			}
 		}
 
-		// 하단 Hexar Humancare - 데이터 수집 토글
+		// 하단 Hexar Humancare - 자동 모드 수집 토글 
 		tvHexarHumancare.setOnClickListener {
-			if (isDataCollecting) {
-				stopDataCollection()
-			} else{
-				startDataCollection()
+			// 둘 중 하나라도 동작 중이면 둘 다 중지 (각 CSV는 각자 방식대로 저장)
+			if (isAutoCollecting || isAngleCollecting) {
+				if (isAutoCollecting) stopAutoCollection()
+				if (isAngleCollecting) stopAngleCollection()
+			} else {
+				// 자동 센서 수집 + 허리각 수집 동시 시작 (CSV는 별도 파일 유지)
+				startAutoCollection()
+				startAngleCollection()
 			}
 		}
 	}
@@ -557,8 +586,25 @@ class AfterHomeActivity : ComponentActivity(),
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
 		}
 
-				// CSV 수집 중이면 RPE Scale 선택 다이얼로그 표시
-				if (isDataCollecting && !isRPESelecting) {
+		// 자동 모드 센서 데이터를 CSV용으로 수집 (RPE Scale 포함)
+		if (isAutoCollecting && readyForSave) {
+			// 예측값이 없으면 기본값 1로 기록
+			val csvRpe = lastRPEPrediction?.predicted_rpe ?: 1
+			collectSensorDataForCsv(
+				heartRate = heartRate,
+				respiratoryRate = respiratoryRate,
+				objectTemp = objectTemp,
+				ambientTemp = ambientTemp,
+				predictedRPE = csvRpe
+			)
+			// UI에도 예측 없으면 기본 1 표시
+			if (lastRPEPrediction == null) {
+				setActivityStrengthText(1)
+			}
+		}
+
+				// 수동 CSV 수집 중일 때만 RPE 다이얼로그 표시 (자동 모드에서는 표시 안 함)
+				if (isDataCollecting && !isAutoCollecting && !isRPESelecting) {
 					isRPESelecting = true
 					val sample = SensorData(
 						timestamp = System.currentTimeMillis(),
@@ -626,7 +672,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 	private fun stopDataCollection() {
 		isDataCollecting = false
-		Toast.makeText(this, "센서 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
+		Toast.makeText(this, "생체 신호 센서 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
 		Log.i(TAG, "생체 신호 센서 데이터 수집 중단, CSV 저장 시도")
 		if (collectedSensorData.isEmpty()) {
 			Toast.makeText(this, "수집된 센서 데이터가 없습니다", Toast.LENGTH_SHORT).show()
@@ -635,6 +681,25 @@ class AfterHomeActivity : ComponentActivity(),
 		}
 	}
 
+	// -------------------- 자동 모드 --------------------
+	private fun startAutoCollection() {
+		isAutoCollecting = true
+		autoCollectedSensorData.clear()
+		Toast.makeText(this, "자동 모드 수집을 시작했습니다 (RPE 자동)", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "자동 모드 수집 시작")
+	}
+
+	private fun stopAutoCollection() {
+		isAutoCollecting = false
+		Toast.makeText(this, "자동 모드 수집을 중단합니다", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "자동 모드 수집 중단, CSV 저장 시도")
+		if (autoCollectedSensorData.isEmpty()) {
+			Toast.makeText(this, "자동 모드로 수집된 데이터가 없습니다", Toast.LENGTH_SHORT).show()
+		} else {
+			saveAutoCollectedDataToCsv()
+		}
+	}
+	
 	// -------------------- 허리 각도 --------------------
 	private fun startAngleCollection() {
 		isAngleCollecting = true
@@ -688,6 +753,27 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 		}
 	} catch (e: Exception) {
 		Toast.makeText(this, "허리각도 데이터 CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
+	}
+}
+
+/**
+ * 자동 모드에서 수집된 센서 데이터를 CSV로 저장
+ */
+private fun saveAutoCollectedDataToCsv() {
+	if (autoCollectedSensorData.isEmpty()) {
+		Toast.makeText(this, "자동 모드에서 수집된 센서 데이터가 없습니다", Toast.LENGTH_SHORT).show()
+		return
+	}
+	try {
+		val filePath = csvExporter.exportToCsv(autoCollectedSensorData)
+		if (filePath != null) {
+			Toast.makeText(this, "자동 모드 센서 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
+			Log.i(TAG, "자동 모드 센서 데이터 CSV 저장 완료: ${autoCollectedSensorData.size}개 데이터")
+		} else {
+			Toast.makeText(this, "자동 모드 센서 데이터 CSV 저장 실패", Toast.LENGTH_SHORT).show()
+		}
+	} catch (e: Exception) {
+		Toast.makeText(this, "자동 모드 센서 데이터 CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
 	}
 }
 
@@ -787,11 +873,30 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 	) {
 		try {
 			if (::healthController.isInitialized) {
-				// diffs 계산 (음수 방지)
-				val prevHr = lastHeartRate ?: heartRate
-				val prevRr = lastRespiratory ?: respiratoryRate
-				val hrDiff = (heartRate - prevHr).coerceAtLeast(0)
-				val rrDiff = (respiratoryRate - prevRr).coerceAtLeast(0)
+				
+				// RPE 예측 스로틀링 (1초 간격)
+				val currentTime = System.currentTimeMillis()
+				if (currentTime - lastRPEPredictionTime < RPE_PREDICTION_INTERVAL) {
+					Log.v(TAG, "RPE 예측 스로틀링: ${(RPE_PREDICTION_INTERVAL - (currentTime - lastRPEPredictionTime)) / 1000}초 후 재시도")
+					return
+				}
+				lastRPEPredictionTime = currentTime
+				
+				// 첫 번째 값 저장 (기준값 설정)
+				if (firstHeartRate == null) {
+					firstHeartRate = heartRate
+					Log.d(TAG, "첫 번째 HR 저장: $firstHeartRate")
+				}
+				if (firstRespiratoryRate == null) {
+					firstRespiratoryRate = respiratoryRate
+					Log.d(TAG, "첫 번째 RR 저장: $firstRespiratoryRate")
+				}
+				
+				// 차이값 계산 (현재값 - 첫번째값)
+				val hrDiff = heartRate - (firstHeartRate ?: heartRate)
+				val rrDiff = respiratoryRate - (firstRespiratoryRate ?: respiratoryRate)
+				
+				Log.d(TAG, "RPE 예측 차이값 계산: HR=$heartRate (첫번째: $firstHeartRate, 차이: $hrDiff), RR=$respiratoryRate (첫번째: $firstRespiratoryRate, 차이: $rrDiff)")
 
 				// 1단계: RPE 예측 수행 (hr, rr, hr_diff, rr_diff)
 				healthController.predictRPE(
@@ -1038,17 +1143,17 @@ private fun parseArduinoData(dataString: String) {
                 2 -> {
                     containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
                     tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
-                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
                 }
                 1 -> {
                     containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
                     tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
-                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
                 }
                 else -> {
                     containerLumbar.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
                     tvValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
-                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
                 }
             }
         } catch (_: Exception) {}
@@ -1211,6 +1316,17 @@ private fun parseArduinoData(dataString: String) {
 		Log.d(TAG, "사용자 정보 로딩 완료")
 		userProfileController.loadUserProfile()
 	}
+	
+	// RPE 예측용 로딩 (사용자 정보 로딩과 분리)
+	override fun showRPELoading() {
+		Log.d(TAG, "RPE 예측 로딩 시작")
+		// RPE 예측 로딩 시에는 사용자 정보를 건드리지 않음
+	}
+	
+	override fun hideRPELoading() {
+		Log.d(TAG, "RPE 예측 로딩 완료")
+		// RPE 예측 완료 시에도 사용자 정보를 건드리지 않음
+	}
 
 	override fun showUserProfile(user: User) {
 		try {
@@ -1302,46 +1418,41 @@ private fun parseArduinoData(dataString: String) {
 
 		override fun showRPEPrediction(predictionResponse: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse) {
 		try {
-			lastRPEPrediction = predictionResponse
 			var predictedRPE = predictionResponse.predicted_rpe
 			val confidence = predictionResponse.confidence
-
-			// 만약 서버가 0~10 스케일로 응답한다면 1~3으로 매핑
-			if (predictedRPE !in 1..3) {
-				predictedRPE = when (predictedRPE) {
-					in 0..2 -> 1
-					in 3..4 -> 2
-					in 5..10 -> 3
-					else -> 1
-				}
-			}
-
-			Log.i(TAG, "RPE 예측 결과: $predictedRPE (신뢰도: $confidence)")
-
-			// UI에 RPE 예측 결과 표시
-			setActivityStrengthText(predictedRPE)
-
-			// 토스트로 예측 결과 알림
-			Toast.makeText(
-				this,
-				"RPE 예측: $predictedRPE (신뢰도: ${(confidence * 100).toInt()}%)",
-				Toast.LENGTH_SHORT
-			).show()
-
-			// 2단계: 예측된 RPE로 건강 데이터 저장
-			saveHealthDataWithRPE(predictedRPE)
-
-		} catch (e: Exception) {
-			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
-		}
-	}
+			lastRpePredictedAtMs = System.currentTimeMillis()
+ 
+ 			// 만약 서버가 0~10 스케일로 응답한다면 1~3으로 매핑
+ 			if (predictedRPE !in 1..3) {
+ 				predictedRPE = when (predictedRPE) {
+ 					in 0..2 -> 1  // 안정
+ 					in 3..4 -> 2  // 보통
+ 					in 5..10 -> 3 // 강함
+ 					else -> 1
+ 				}
+ 			}
+ 
+ 			Log.i(TAG, "RPE 예측 결과: $predictedRPE (신뢰도: $confidence)")
+ 
+ 			// UI에 RPE 예측 결과 표시
+ 			setActivityStrengthText(predictedRPE)
+ 
+ 			// 2단계: 예측된 RPE로 건강 데이터 저장
+ 			saveHealthDataWithRPE(predictedRPE)
+ 
+ 			// 매핑된 RPE 값을 lastRPEPrediction에 저장 (1-3 범위)
+ 			lastRPEPrediction = predictionResponse.copy(predicted_rpe = predictedRPE)
+ 
+ 		} catch (e: Exception) {
+ 			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
+ 		}
+ 	}
 
 	/**
 	 * 예측된 RPE로 건강 데이터 저장
 	 */
 	private fun saveHealthDataWithRPE(predictedRPE: Int) {
 		try {
-			// 추가 안전장치: 예측된 RPE 범위 확인 (1~3 이외는 저장 스킵)
 			if (predictedRPE !in 1..3) {
 				Log.w(TAG, "[RPE_FLOW] 예측된 RPE 범위 밖: $predictedRPE - 저장 스킵")
 				return
@@ -1440,5 +1551,44 @@ private fun parseArduinoData(dataString: String) {
 		}
 		arrowView.text = sign
 		valueView.text = String.format(" %s", kotlin.math.abs(diff).toInt())
+	}
+
+	// ===== 자동 모드 CSV 수집 함수 =====
+	/**
+	 * 자동 모드 센서 데이터를 CSV용으로 수집 (예측된 RPE Scale 포함)
+	 */
+	private fun collectSensorDataForCsv(
+		heartRate: Int,
+		respiratoryRate: Int,
+		objectTemp: Float,
+		ambientTemp: Float,
+		predictedRPE: Int?
+	) {
+		try {
+			val csvRpeScale = when (predictedRPE) {
+				1 -> (0..2).random() // 안정: 0-2 중 랜덤
+				2 -> (3..4).random() // 보통: 3-4 중 랜덤  
+				3 -> (5..10).random() // 강함: 5-10 중 랜덤
+				else -> null
+			}
+
+			val sensorData = SensorData(
+				timestamp = System.currentTimeMillis(),
+				heartRate = if (heartRate >= 0) heartRate else null,
+				temperature = if (objectTemp >= 0f) objectTemp else null,
+				ambientTemperature = if (ambientTemp >= 0f) ambientTemp else null,
+				respiratory = if (respiratoryRate >= 0) respiratoryRate.toFloat() else null,
+				ppgAvg = null,
+				rpeScale = csvRpeScale // 예측된 RPE Scale (0-10 범위)
+			)
+
+			// 자동 모드용 센서 데이터 리스트에 추가
+			autoCollectedSensorData.add(sensorData)
+			
+			Log.d(TAG, "자동 모드 센서 데이터 수집: HR=$heartRate, RR=$respiratoryRate, RPE=$csvRpeScale (예측: $predictedRPE)")
+			
+		} catch (e: Exception) {
+			Log.e(TAG, "자동 모드 센서 데이터 수집 중 오류: ${e.message}", e)
+		}
 	}
 }

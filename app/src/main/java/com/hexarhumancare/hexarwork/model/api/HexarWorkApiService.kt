@@ -20,6 +20,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.POST
 import retrofit2.http.PUT
 
@@ -93,7 +94,8 @@ interface HexarWorkApiService {
      * @param request RPE 예측 요청 데이터 (hr, rr, hr_diff, rr_diff)
      * @return RPE 예측 응답 (predicted_rpe, confidence, timestamp)
      */
-    @POST("rpe_predict")
+    @POST("predict")
+    @Headers("Content-Type: application/json")
     suspend fun predictRPE(
         @Body request: RPEPredictionRequest
     ): Response<RPEPredictionResponse>

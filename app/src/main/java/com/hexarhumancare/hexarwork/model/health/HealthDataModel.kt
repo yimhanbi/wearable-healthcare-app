@@ -5,6 +5,7 @@ import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.common.ValidationResult
 import com.hexarhumancare.hexarwork.model.user.ApiResponse
 import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
+import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
 import retrofit2.Response
 
@@ -136,16 +137,27 @@ class HealthModelImpl(
 
     override suspend fun predictRPE(predictionRequest: RPEPredictionRequest): Result<RPEPredictionResponse> {
         return try {
-            val response = apiService.predictRPE(predictionRequest)
+            android.util.Log.d("HealthDataModel", "RPE 예측 요청 시작: hr=${predictionRequest.hr}, rr=${predictionRequest.rr}, hr_diff=${predictionRequest.hr_diff}, rr_diff=${predictionRequest.rr_diff}")
+            android.util.Log.d("HealthDataModel", "요청 데이터 JSON: {\"hr\":${predictionRequest.hr},\"rr\":${predictionRequest.rr},\"hr_diff\":${predictionRequest.hr_diff},\"rr_diff\":${predictionRequest.rr_diff}}")
+            
+            val predictionApiService = NetworkUtils.getPredictionApiService()
+            android.util.Log.d("HealthDataModel", "예측 API 서비스 생성 완료")
+            
+            val response = predictionApiService.predictRPE(predictionRequest)
+            android.util.Log.d("HealthDataModel", "RPE 예측 API 응답: code=${response.code()}, isSuccessful=${response.isSuccessful()}")
             
             if (response.isSuccessful) {
                 val predictionResponse = response.body()
                 if (predictionResponse != null) {
+                    android.util.Log.i("HealthDataModel", "RPE 예측 성공: predicted_rpe=${predictionResponse.predicted_rpe}, confidence=${predictionResponse.confidence}")
                     Result.success(predictionResponse)
                 } else {
+                    android.util.Log.e("HealthDataModel", "예측 응답 데이터가 null")
                     Result.failure(ApiException.ServerException("예측 응답 데이터가 없습니다"))
                 }
             } else {
+                android.util.Log.e("HealthDataModel", "RPE 예측 API 실패: code=${response.code()}, message=${response.message()}")
+                android.util.Log.e("HealthDataModel", "응답 본문: ${response.errorBody()?.string()}")
                 when (response.code()) {
                     400 -> Result.failure(ApiException.BadRequestException("잘못된 요청"))
                     500 -> Result.failure(ApiException.ServerException("서버 오류"))
@@ -153,7 +165,25 @@ class HealthModelImpl(
                 }
             }
         } catch (e: Exception) {
-            Result.failure(ApiException.NetworkException("네트워크 오류: ${e.message}"))
+            android.util.Log.e("HealthDataModel", "RPE 예측 중 예외 발생", e)
+            when (e) {
+                is java.net.SocketTimeoutException -> {
+                    android.util.Log.e("HealthDataModel", "RPE 예측 타임아웃 발생")
+                    Result.failure(ApiException.NetworkException("예측 서버 응답 타임아웃"))
+                }
+                is java.net.ConnectException -> {
+                    android.util.Log.e("HealthDataModel", "RPE 예측 서버 연결 실패")
+                    Result.failure(ApiException.NetworkException("예측 서버 연결 실패"))
+                }
+                is java.net.UnknownHostException -> {
+                    android.util.Log.e("HealthDataModel", "RPE 예측 서버 호스트를 찾을 수 없음")
+                    Result.failure(ApiException.NetworkException("예측 서버를 찾을 수 없습니다"))
+                }
+                else -> {
+                    android.util.Log.e("HealthDataModel", "RPE 예측 중 알 수 없는 오류: ${e.javaClass.simpleName}")
+                    Result.failure(ApiException.NetworkException("네트워크 오류: ${e.message}"))
+                }
+            }
         }
     }
 

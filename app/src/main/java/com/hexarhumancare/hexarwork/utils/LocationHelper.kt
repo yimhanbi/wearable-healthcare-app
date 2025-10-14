@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -16,6 +17,12 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
+import com.hexarhumancare.hexarwork.model.api.HexarWorkApiService
+import com.hexarhumancare.hexarwork.model.location.LocationCreateRequest
+import com.hexarhumancare.hexarwork.utils.NetworkUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 
 
@@ -163,4 +170,90 @@ object LocationHelper {
         val cb = ref?.get() ?: return
         fused(activity).removeLocationUpdates(cb)
     }
-}
+
+    /**
+     * 현재 위치를 조회하고 서버에 저장
+     */
+    fun fetchLocationAndSaveToServer(
+        activity: Activity,
+        apiService: HexarWorkApiService,
+        accessToken: String,
+        onSuccess: ((Double, Double) -> Unit)? = null,
+        onError: ((String) -> Unit)? = null
+    ) {
+        if (!hasLocationPermission(activity)) {
+            val errorMsg = "위치 권한이 필요합니다"
+            Log.w(TAG, errorMsg)
+            onError?.invoke(errorMsg)
+            return
+        }
+
+        fetchCurrentLocation(activity) { lat, lng ->
+            Log.i(TAG, "위치 조회 성공: $lat, $lng")
+            
+            // 서버에 위치 정보 저장
+            saveLocationToServer(activity, apiService, accessToken, lat, lng, onSuccess, onError)
+        }
+    }
+
+    /**
+     * 위치 정보를 서버에 저장
+     */
+    private fun saveLocationToServer(
+        activity: Activity,
+        apiService: HexarWorkApiService,
+        accessToken: String,
+        latitude: Double,
+        longitude: Double,
+        onSuccess: ((Double, Double) -> Unit)? = null,
+        onError: ((String) -> Unit)? = null
+    ) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val request = LocationCreateRequest(
+                    latitude = latitude,
+                    longitude = longitude
+                )
+
+                val response = apiService.createLocation(
+                    authorization = "Bearer $accessToken",
+                    request = request
+                )
+
+                if (response.isSuccessful) {
+                    val responseBody = response.body()
+                    if (responseBody?.code == 200) {
+                        Log.i(TAG, "위치 정보 서버 저장 성공: $latitude, $longitude")
+                        
+                        // UI 스레드에서 성공 콜백 실행
+                        CoroutineScope(Dispatchers.Main).launch {
+                            Toast.makeText(activity, "위치 정보가 저장되었습니다", Toast.LENGTH_SHORT).show()
+                            onSuccess?.invoke(latitude, longitude)
+                        }
+                    } else {
+                        val errorMsg = "서버 응답 오류: ${responseBody?.message}"
+                        Log.e(TAG, errorMsg)
+                        CoroutineScope(Dispatchers.Main).launch {
+                            onError?.invoke(errorMsg)
+                        }
+                    }
+                } else {
+                    val errorMsg = "네트워크 오류: ${response.code()} ${response.message()}"
+                    Log.e(TAG, errorMsg)
+                    CoroutineScope(Dispatchers.Main).launch {
+                        onError?.invoke(errorMsg)
+                    }
+                }
+            } catch (e: Exception) {
+                val errorMsg = "위치 저장 중 오류 발생: ${e.message}"
+                Log.e(TAG, errorMsg, e)
+                CoroutineScope(Dispatchers.Main).launch {
+                    onError?.invoke(errorMsg)
+                }
+            }
+        }
+    }
+
+   
+ 
+    }

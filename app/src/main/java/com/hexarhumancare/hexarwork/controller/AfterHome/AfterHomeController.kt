@@ -136,6 +136,8 @@ class AfterHomeController(private val context: Context) {
         val healthView = object : HealthDataView {
             override fun showLoading() { Log.d(TAG, "showLoading") }
             override fun hideLoading() { Log.d(TAG, "hideLoading") }
+            override fun showRPELoading() { Log.d(TAG, "showRPELoading") }
+            override fun hideRPELoading() { Log.d(TAG, "hideRPELoading") }
             override fun clearErrors() {}
             override fun showHealthData(healthData: HealthData) {
                 Log.d(TAG, "showHealthData: $healthData")

@@ -181,6 +181,8 @@ class HealthDataControllerImpl(
         heartRateDiff: Int,
         respiratoryRateDiff: Int
     ) {
+        android.util.Log.d("HealthDataController", "RPE 예측 요청: HR=$heartRate, RR=$respiratoryRate, HR_diff=$heartRateDiff, RR_diff=$respiratoryRateDiff")
+        
         val predictionRequest = RPEPredictionRequest(
             hr = heartRate,
             rr = respiratoryRate,
@@ -190,20 +192,23 @@ class HealthDataControllerImpl(
 
         job?.cancel()
         job = scope.launch {
-            view.showLoading()
+            view.showRPELoading()
 
             try {
                 model.predictRPE(predictionRequest)
                     .onSuccess { predictionResponse ->
-                        view.hideLoading()
+                        android.util.Log.i("HealthDataController", "RPE 예측 성공: ${predictionResponse.predicted_rpe}")
+                        view.hideRPELoading()
                         view.showRPEPrediction(predictionResponse)
                     }
                     .onFailure { exception ->
-                        view.hideLoading()
+                        android.util.Log.e("HealthDataController", "RPE 예측 실패: ${exception.javaClass.simpleName} - ${exception.message}")
+                        view.hideRPELoading()
                         handlePredictionFailure(exception)
                     }
             } catch (e: Exception) {
-                view.hideLoading()
+                android.util.Log.e("HealthDataController", "RPE 예측 중 예외 발생", e)
+                view.hideRPELoading()
                 view.showError("예측 중 예상치 못한 오류: ${e.message}")
             }
         }

@@ -45,13 +45,28 @@ object NetworkUtils {
     }
     
     fun getPredictionApiService(tokenManager: TokenManager? = null): HexarWorkApiService {
-        val client = createOkHttpClient(tokenManager)
+        android.util.Log.d("NetworkUtils", "예측 API 서비스 생성: BASE_URL=$PREDICTION_BASE_URL")
+        val client = createPredictionOkHttpClient(tokenManager)
         val retrofit = Retrofit.Builder()
             .baseUrl(PREDICTION_BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-        return retrofit.create(HexarWorkApiService::class.java)
+        val service = retrofit.create(HexarWorkApiService::class.java)
+        android.util.Log.d("NetworkUtils", "예측 API 서비스 생성 완료")
+        return service
+    }
+    
+    // 예측 API 전용 OkHttpClient (짧은 타임아웃)
+    private fun createPredictionOkHttpClient(tokenManager: TokenManager? = null): OkHttpClient {
+        val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+        val builder = OkHttpClient.Builder()
+            .addInterceptor(logging)
+            .connectTimeout(10, TimeUnit.SECONDS)  // 연결 타임아웃 10초
+            .readTimeout(15, TimeUnit.SECONDS)     // 읽기 타임아웃 15초
+            .writeTimeout(10, TimeUnit.SECONDS)    // 쓰기 타임아웃 10초
+        
+        return builder.build()
     }
     
     // 기존 메서드들 (하위 호환성 유지)

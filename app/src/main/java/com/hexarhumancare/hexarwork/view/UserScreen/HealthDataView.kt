@@ -30,4 +30,8 @@ interface HealthDataView {
     
     // RPE 예측 관련
     fun showRPEPrediction(predictionResponse: RPEPredictionResponse)
+    
+    // RPE 예측용 로딩 (사용자 정보 로딩과 분리)
+    fun showRPELoading()
+    fun hideRPELoading()
 }
