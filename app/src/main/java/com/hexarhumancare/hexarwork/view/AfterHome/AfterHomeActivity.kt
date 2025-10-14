@@ -37,6 +37,7 @@ import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerI
 import com.hexarhumancare.hexarwork.model.health.HealthData
 import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
 import com.hexarhumancare.hexarwork.model.health.LumbarAngleData
+import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import com.hexarhumancare.hexarwork.model.health.SensorData
 import com.hexarhumancare.hexarwork.model.user.User
 import com.hexarhumancare.hexarwork.model.user.UserModelImpl
@@ -168,7 +169,7 @@ class AfterHomeActivity : ComponentActivity(),
 	// HealthDataView: 최근 건강 데이터 보관
 	private var currentHealthData: com.hexarhumancare.hexarwork.model.health.HealthData? = null
 	// RPE 예측 결과 저장
-	private var lastRPEPrediction: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse? = null
+	private var lastRPEPrediction: RPEPredictionResponse? = null
 
 	// Data Layer 수신 백업용 런타임 리스너 (서비스가 바인딩 안 될 때 대비)
 	private val wearableMessageListener = MessageClient.OnMessageReceivedListener { event: MessageEvent ->
@@ -1122,6 +1123,7 @@ private fun parseArduinoData(dataString: String) {
 
 	// 활동 강도 텍스트 표시: 1-3 RPE Scale
     private fun setActivityStrengthText(rpe: Int?) {
+        Log.d(TAG, "UI 업데이트: RPE=$rpe")
         val label = when (rpe) {
             1 -> "가벼움"
             2 -> "보통"
@@ -1156,6 +1158,7 @@ private fun parseArduinoData(dataString: String) {
                     tvActivityStrengthText.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
                 }
             }
+            Log.d(TAG, "UI 업데이트 완료: 숫자=${tvValue.text}, 텍스트=${tvActivityStrengthText.text}")
         } catch (_: Exception) {}
     }
 
@@ -1416,11 +1419,10 @@ private fun parseArduinoData(dataString: String) {
 		return currentHealthData
 	}
 
-		override fun showRPEPrediction(predictionResponse: com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse) {
+		override fun showRPEPrediction(predictionResponse: RPEPredictionResponse) {
 		try {
 			var predictedRPE = predictionResponse.predicted_rpe
 			val confidence = predictionResponse.confidence
-			lastRpePredictedAtMs = System.currentTimeMillis()
  
  			// 만약 서버가 0~10 스케일로 응답한다면 1~3으로 매핑
  			if (predictedRPE !in 1..3) {
@@ -1431,17 +1433,49 @@ private fun parseArduinoData(dataString: String) {
  					else -> 1
  				}
  			}
- 
- 			Log.i(TAG, "RPE 예측 결과: $predictedRPE (신뢰도: $confidence)")
- 
- 			// UI에 RPE 예측 결과 표시
- 			setActivityStrengthText(predictedRPE)
- 
- 			// 2단계: 예측된 RPE로 건강 데이터 저장
- 			saveHealthDataWithRPE(predictedRPE)
- 
- 			// 매핑된 RPE 값을 lastRPEPrediction에 저장 (1-3 범위)
- 			lastRPEPrediction = predictionResponse.copy(predicted_rpe = predictedRPE)
+
+			// τ=0.1 신뢰도 게이트 + 간단 폴백
+			val tau = 0.1
+			val nowHr = lastHeartRate ?: currentHealthData?.heart_rate ?: -1
+			val nowRr = lastRespiratory ?: currentHealthData?.respiratory_rate ?: -1
+			val hrDiffForGate = if (nowHr >= 0) nowHr - (firstHeartRate ?: nowHr) else 0
+			val rrDiffForGate = if (nowRr >= 0) nowRr - (firstRespiratoryRate ?: nowRr) else 0
+			val fallbackByHr = when {
+				nowHr >= 120 -> 3
+				nowHr in 100..119 -> 2
+				nowHr in 0..99 -> 1
+				else -> 1
+			}
+			val boostedFallback = if (hrDiffForGate >= 15 || rrDiffForGate >= 3) maxOf(fallbackByHr, 2) else fallbackByHr
+			val useServer = confidence > tau
+			val finalRpe = if (useServer) predictedRPE else boostedFallback
+			Log.i(TAG, "[RPE_FLOW] select source=${if (useServer) "server" else "fallback"}, final=$finalRpe, server=$predictedRPE, conf=$confidence, hr=$nowHr, rr=$nowRr, hrDiff=$hrDiffForGate, rrDiff=$rrDiffForGate")
+
+			// UI에 RPE 결과 표시
+			setActivityStrengthText(finalRpe)
+
+			// 2단계: 선택된 RPE로 건강 데이터 저장
+			saveHealthDataWithRPE(finalRpe)
+
+			// 안전한 timestamp 처리
+			val safeTimestamp = try {
+				val originalTimestamp = predictionResponse.timestamp
+				if (originalTimestamp.isNullOrBlank()) {
+					System.currentTimeMillis().toString()
+				} else {
+					originalTimestamp
+				}
+			} catch (e: Exception) {
+				Log.w(TAG, "timestamp 처리 중 오류, 기본값 사용: ${e.message}")
+				System.currentTimeMillis().toString()
+			}
+
+			// 매핑된 RPE 값을 lastRPEPrediction에 저장 (1-3 범위)
+			lastRPEPrediction = RPEPredictionResponse(
+				predicted_rpe = finalRpe,
+				confidence = predictionResponse.confidence,
+				timestamp = safeTimestamp
+			)
  
  		} catch (e: Exception) {
  			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
@@ -1569,7 +1603,7 @@ private fun parseArduinoData(dataString: String) {
 				1 -> (0..2).random() // 안정: 0-2 중 랜덤
 				2 -> (3..4).random() // 보통: 3-4 중 랜덤  
 				3 -> (5..10).random() // 강함: 5-10 중 랜덤
-				else -> null
+				else -> (0..2).random() // 기본값: 안정 (0-2 중 랜덤)
 			}
 
 			val sensorData = SensorData(

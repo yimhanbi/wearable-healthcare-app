@@ -902,7 +902,7 @@ class AfterHomeController(private val context: Context) {
                 0.8 * (lumbarAngleSmoothed ?: 0.0) + 0.2 * rawAngle
             }
             lumbarAngleSmoothed = smoothed
-            val clamped = smoothed.coerceIn(-90.0, 90.0)
+            val clamped = smoothed.coerceIn(-180.0, 180.0)
             currentHealthData.lumbarAngle = clamped.toInt()
         }
         freeFallDetected?.let { currentHealthData.isFreeFallDetected = it }
