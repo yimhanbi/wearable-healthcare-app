@@ -1311,7 +1311,7 @@ private fun parseArduinoData(dataString: String) {
 					Log.i(TAG, "위치 업데이트: $lat, $lng")
 				},
 				onServerSaveSuccess = { lat, lng ->
-					Log.i(TAG, "위치 서버 저장 성공: $lat, $lng")
+					Log.d(TAG, "위치 서버 저장 완료: $lat, $lng")
 				},
 				onServerSaveError = { error ->
 					Log.e(TAG, "위치 서버 저장 실패: $error")

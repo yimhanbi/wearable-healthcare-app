@@ -67,22 +67,22 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
         }
     }
 
-    /**
-     * 데이터 수집 토글 기능
-     */
-    private fun toggleDataCollection() {
-        if (isDataCollecting) {
-            // 데이터 수집 중단
-            Log.d(TAG, "데이터 수집 중단")
-            isDataCollecting = false
-            beforeHomeController.handleHexarHumancareClick()
-        } else {
-            // 데이터 수집 시작
-            Log.d(TAG, "데이터 수집 시작")
-            isDataCollecting = true
-            beforeHomeController.handleHexarHumancareClick()
-        }
-    }
+//    /**
+//     * 데이터 수집 토글 기능
+//     */
+//    private fun toggleDataCollection() {
+//        if (isDataCollecting) {
+//            // 데이터 수집 중단
+//            Log.d(TAG, "데이터 수집 중단")
+//            isDataCollecting = false
+//            beforeHomeController.handleHexarHumancareClick()
+//        } else {
+//            // 데이터 수집 시작
+//            Log.d(TAG, "데이터 수집 시작")
+//            isDataCollecting = true
+//            beforeHomeController.handleHexarHumancareClick()
+//        }
+//    }
 
 
     private fun startProfileRefresh() {
@@ -169,7 +169,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
             tvHexarHumancare.setOnClickListener {
                 Log.d(TAG, "Hexar Humancare 클릭 - 데이터 수집 토글")
-                toggleDataCollection()
+                //toggleDataCollection()
             }
 
             Log.d(TAG, "클릭 리스너 설정 완료")
