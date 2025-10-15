@@ -139,17 +139,21 @@ class HealthModelImpl(
         return try {
             android.util.Log.d("HealthDataModel", "RPE 예측 요청 시작: hr=${predictionRequest.hr}, rr=${predictionRequest.rr}, hr_diff=${predictionRequest.hr_diff}, rr_diff=${predictionRequest.rr_diff}")
             android.util.Log.d("HealthDataModel", "요청 데이터 JSON: {\"hr\":${predictionRequest.hr},\"rr\":${predictionRequest.rr},\"hr_diff\":${predictionRequest.hr_diff},\"rr_diff\":${predictionRequest.rr_diff}}")
+            android.util.Log.d("HealthDataModel", "요청 객체 전체: $predictionRequest")
             
             val predictionApiService = NetworkUtils.getPredictionApiService()
             android.util.Log.d("HealthDataModel", "예측 API 서비스 생성 완료")
             
             val response = predictionApiService.predictRPE(predictionRequest)
             android.util.Log.d("HealthDataModel", "RPE 예측 API 응답: code=${response.code()}, isSuccessful=${response.isSuccessful()}")
+            android.util.Log.d("HealthDataModel", "응답 헤더: ${response.headers()}")
             
             if (response.isSuccessful) {
                 val predictionResponse = response.body()
                 if (predictionResponse != null) {
                     android.util.Log.i("HealthDataModel", "RPE 예측 성공: predicted_rpe=${predictionResponse.predicted_rpe}, confidence=${predictionResponse.confidence}")
+                    android.util.Log.d("HealthDataModel", "서버 응답 전체: $predictionResponse")
+                    android.util.Log.d("HealthDataModel", "timestamp 상세: '${predictionResponse.timestamp}' (null: ${predictionResponse.timestamp == null}, blank: ${predictionResponse.timestamp.isNullOrBlank()})")
                     Result.success(predictionResponse)
                 } else {
                     android.util.Log.e("HealthDataModel", "예측 응답 데이터가 null")

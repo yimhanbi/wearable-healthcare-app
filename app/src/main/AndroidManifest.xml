@@ -23,6 +23,8 @@
     <!-- 위치 권한 (BLE 스캔 시 필요) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Android 10+ 백그라운드 위치 권한 -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- 웨어러블 메시지 수신 권한 -->
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />

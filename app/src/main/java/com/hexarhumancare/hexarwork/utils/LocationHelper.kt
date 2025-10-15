@@ -35,6 +35,10 @@ object LocationHelper {
         android.Manifest.permission.ACCESS_FINE_LOCATION,
         android.Manifest.permission.ACCESS_COARSE_LOCATION
     )
+    
+    private val backgroundLocationPermissions: Array<String> = arrayOf(
+        android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+    )
 
     // 콜백 보관: Activity 별로 최신 콜백을 약참조로 보관
     private val callbackMap: MutableMap<Activity, WeakReference<LocationCallback>> = mutableMapOf()
@@ -44,9 +48,38 @@ object LocationHelper {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
     }
+    
+    fun hasBackgroundLocationPermission(context: Context): Boolean {
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true 
+        }
+    }
 
     fun requestPermissions(activity: Activity) {
         ActivityCompat.requestPermissions(activity, locationPermissions, LOCATION_REQ_CODE)
+    }
+    
+    fun requestBackgroundLocationPermission(activity: Activity) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            showBackgroundLocationRationaleDialog(activity)
+        }
+    }
+    
+    private fun showBackgroundLocationRationaleDialog(activity: Activity) {
+        androidx.appcompat.app.AlertDialog.Builder(activity)
+            .setTitle("백그라운드 위치 권한 필요")
+            .setMessage("앱이 백그라운드에서도 위치를 추적하려면 추가 권한이 필요합니다.\n\n이 권한을 허용하면 앱이 백그라운드에 있을 때도 위치 정보를 수집할 수 있습니다.")
+            .setPositiveButton("권한 허용") { dialog, _ ->
+                dialog.dismiss()
+                ActivityCompat.requestPermissions(activity, backgroundLocationPermissions, LOCATION_REQ_CODE + 1)
+            }
+            .setNegativeButton("나중에") { dialog, _ -> 
+                dialog.dismiss()
+                Log.i(TAG, "백그라운드 위치 권한 요청 취소됨")
+            }
+            .show()
     }
 
 
@@ -146,29 +179,93 @@ object LocationHelper {
         onUpdate: (Double, Double) -> Unit
     ) {
         if (!hasLocationPermission(activity)) {
+            Log.w(TAG, "위치 권한 없음 - startLocationUpdates 스킵")
             requestPermissions(activity)
             return
         }
 
+        Log.i(TAG, "위치 업데이트 시작: interval=${intervalMs}ms, minInterval=${minIntervalMs}ms")
+        
         val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, intervalMs)
             .setMinUpdateIntervalMillis(minIntervalMs)
+            .setMinUpdateDistanceMeters(1.0f) // 1미터 이상 이동시 업데이트
+            .setMaxUpdateDelayMillis(intervalMs * 2) // 최대 지연시간 설정
+            .setWaitForAccurateLocation(false) // 정확한 위치를 기다리지 않음
             .build()
 
         val cb = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                val loc = result.lastLocation ?: return
-                onUpdate(loc.latitude, loc.longitude)
+                val loc = result.lastLocation
+                if (loc != null) {
+                    Log.i(TAG, "위치 업데이트 수신: ${loc.latitude}, ${loc.longitude} (정확도: ${loc.accuracy}m, 시간: ${loc.time})")
+                    onUpdate(loc.latitude, loc.longitude)
+                } else {
+                    Log.w(TAG, "위치 업데이트 수신했지만 location이 null")
+                }
             }
         }
 
         callbackMap[activity] = WeakReference(cb)
         fused(activity).requestLocationUpdates(request, cb, activity.mainLooper)
+        Log.i(TAG, "위치 업데이트 요청 완료")
+    }
+
+    /**
+     * 지속 위치 업데이트 시작 (서버 저장 포함)
+     */
+    fun startLocationUpdatesWithServerSave(
+        activity: Activity,
+        apiService: HexarWorkApiService,
+        accessToken: String,
+        intervalMs: Long = 5_000L,
+        minIntervalMs: Long = 2_000L,
+        onUpdate: (Double, Double) -> Unit,
+        onServerSaveSuccess: (Double, Double) -> Unit,
+        onServerSaveError: (String) -> Unit
+    ) {
+        if (!hasLocationPermission(activity)) {
+            Log.w(TAG, "위치 권한 없음 - startLocationUpdatesWithServerSave 스킵")
+            requestPermissions(activity)
+            return
+        }
+
+        Log.i(TAG, "위치 업데이트 시작 (서버 저장 포함): interval=${intervalMs}ms, minInterval=${minIntervalMs}ms")
+        
+        val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, intervalMs)
+            .setMinUpdateIntervalMillis(minIntervalMs)
+            .setMinUpdateDistanceMeters(1.0f) // 1미터 이상 이동시 업데이트
+            .setMaxUpdateDelayMillis(intervalMs * 2) // 최대 지연시간 설정
+            .setWaitForAccurateLocation(false) // 정확한 위치를 기다리지 않음
+            .build()
+
+        val cb = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val loc = result.lastLocation
+                if (loc != null) {
+                    Log.i(TAG, "위치 업데이트 수신: ${loc.latitude}, ${loc.longitude} (정확도: ${loc.accuracy}m, 시간: ${loc.time})")
+                    onUpdate(loc.latitude, loc.longitude)
+                    
+                    // 서버에 위치 정보 저장
+                    saveLocationToServer(activity, apiService, accessToken, loc.latitude, loc.longitude, onServerSaveSuccess, onServerSaveError)
+                } else {
+                    Log.w(TAG, "위치 업데이트 수신했지만 location이 null")
+                }
+            }
+        }
+
+        callbackMap[activity] = WeakReference(cb)
+        fused(activity).requestLocationUpdates(request, cb, activity.mainLooper)
+        Log.i(TAG, "위치 업데이트 요청 완료 (서버 저장 포함)")
     }
 
     fun stopLocationUpdates(activity: Activity) {
-        val ref = callbackMap.remove(activity)
-        val cb = ref?.get() ?: return
-        fused(activity).removeLocationUpdates(cb)
+        val ref = callbackMap[activity]
+        val cb = ref?.get()
+        if (cb != null) {
+            fused(activity).removeLocationUpdates(cb)
+            Log.i(TAG, "위치 업데이트 중지 완료")
+        }
+        callbackMap.remove(activity)
     }
 
     /**
@@ -227,7 +324,7 @@ object LocationHelper {
                         
                         // UI 스레드에서 성공 콜백 실행
                         CoroutineScope(Dispatchers.Main).launch {
-                            Toast.makeText(activity, "위치 정보가 저장되었습니다", Toast.LENGTH_SHORT).show()
+//                            Toast.makeText(activity, "위치 정보가 저장되었습니다", Toast.LENGTH_SHORT).show()
                             onSuccess?.invoke(latitude, longitude)
                         }
                     } else {

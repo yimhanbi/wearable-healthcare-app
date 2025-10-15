@@ -567,11 +567,24 @@ class AfterHomeActivity : ComponentActivity(),
             updateLumbarDataRaw(lumbarAngle, freeFallDetected)
         }
 
-		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
+		// currentHealthData 업데이트 
 		val hasValidHr = heartRate in 30..220
 		val hasValidRr = respiratoryRate in 8..40
 		val hasValidTemp = objectTemp in 30f..47f
 		val hasValidAmb = ambientTemp in -20f..60f
+		if (hasValidHr && hasValidRr && hasValidTemp && hasValidAmb) {
+			currentHealthData = com.hexarhumancare.hexarwork.model.health.HealthData(
+				id = 0, // 임시 ID
+				heart_rate = heartRate,
+				respiratory_rate = respiratoryRate,
+				body_temperature = objectTemp.toDouble(),
+				ambient_temperature = ambientTemp.toDouble(),
+				rpe = null,
+				createdAt = System.currentTimeMillis().toString()
+			)
+		}
+
+		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
 		// 서버 저장은 주요 바이탈 3종+주변온도가 모두 유효할 때만 수행
 		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
 		if (readyForSave) {
@@ -898,6 +911,12 @@ private fun saveAutoCollectedDataToCsv() {
 				val rrDiff = respiratoryRate - (firstRespiratoryRate ?: respiratoryRate)
 				
 				Log.d(TAG, "RPE 예측 차이값 계산: HR=$heartRate (첫번째: $firstHeartRate, 차이: $hrDiff), RR=$respiratoryRate (첫번째: $firstRespiratoryRate, 차이: $rrDiff)")
+				
+				// 요청 데이터 검증 로그
+				Log.d(TAG, "[RPE_REQUEST] 요청 데이터 검증: HR=$heartRate, RR=$respiratoryRate, HR_diff=$hrDiff, RR_diff=$rrDiff")
+				if (heartRate <= 0 || respiratoryRate <= 0) {
+					Log.w(TAG, "[RPE_REQUEST] 경고: HR 또는 RR이 0 이하입니다!")
+				}
 
 				// 1단계: RPE 예측 수행 (hr, rr, hr_diff, rr_diff)
 				healthController.predictRPE(
@@ -1263,6 +1282,65 @@ private fun parseArduinoData(dataString: String) {
 		Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 	}
 
+	/**
+	 * GPS 위치 추적 시작
+	 */
+	private fun startLocationTracking() {
+		Log.i(TAG, "GPS 위치 추적 시작")
+		
+		// 권한 확인
+		if (!LocationHelper.hasLocationPermission(this)) {
+			Log.w(TAG, "위치 권한 없음 - 권한 요청")
+			LocationHelper.requestPermissions(this)
+			return
+		}
+		
+		// 지속적인 위치 업데이트 시작 (30초 간격)
+		val tokenManager = SharedPreferencesTokenManager(this)
+		val accessToken = tokenManager.getAccessToken()
+		
+		if (accessToken != null) {
+			val apiService = NetworkUtils.getHexarWorkApiService()
+			LocationHelper.startLocationUpdatesWithServerSave(
+				activity = this,
+				apiService = apiService,
+				accessToken = accessToken,
+				intervalMs = 10000L, // 10초 간격
+				minIntervalMs = 15000L, // 최소 15초 간격
+				onUpdate = { lat, lng ->
+					Log.i(TAG, "위치 업데이트: $lat, $lng")
+				},
+				onServerSaveSuccess = { lat, lng ->
+					Log.i(TAG, "위치 서버 저장 성공: $lat, $lng")
+				},
+				onServerSaveError = { error ->
+					Log.e(TAG, "위치 서버 저장 실패: $error")
+				}
+			)
+		} else {
+			Log.w(TAG, "AccessToken 없음 - 위치 추적만 실행")
+			LocationHelper.startLocationUpdates(
+				activity = this,
+				intervalMs = 10000L,
+				minIntervalMs = 15000L,
+				onUpdate = { lat, lng ->
+					Log.i(TAG, "위치 업데이트: $lat, $lng")
+				}
+			)
+		}
+		
+		Log.i(TAG, "GPS 위치 추적 활성화 완료")
+	}
+	
+	/**
+	 * GPS 위치 추적 중지
+	 */
+	private fun stopLocationTracking() {
+		Log.i(TAG, "GPS 위치 추적 중지")
+		LocationHelper.stopLocationUpdates(this)
+	}
+	
+
 	override fun onResume() {
 		super.onResume()
 		try {
@@ -1282,10 +1360,8 @@ private fun parseArduinoData(dataString: String) {
 			//주기적 프로필 갱신 시작
 			startPeriodicProfileRefresh()
 
-			// 위치: 권한 확인 후 현재 위치 1회 조회
-			// LocationHelper.requestLocationAndFetch(this) { lat, lng ->
-			//     Log.i(TAG, "현재 위치(헬퍼): $lat, $lng")
-			// }
+			// GPS 위치 추적 시작
+			startLocationTracking()
 		} catch (e: Exception){
 		Log.e(TAG,"onResum 중 오류", e)
 		}
@@ -1301,6 +1377,9 @@ private fun parseArduinoData(dataString: String) {
 			try { Wearable.getMessageClient(this).removeListener(wearableMessageListener) } catch (_: Exception) {}
 
 			stopPeriodicProfileRefresh()
+
+			// GPS 위치 추적 중지
+			stopLocationTracking()
 
 			}catch (e: Exception){
 				Log.e(TAG,"onPause 중 오류",e)
@@ -1423,33 +1502,52 @@ private fun parseArduinoData(dataString: String) {
 		try {
 			var predictedRPE = predictionResponse.predicted_rpe
 			val confidence = predictionResponse.confidence
+			
+			// 신뢰도 디버깅 로그
+			Log.d(TAG, "[RPE_DEBUG] 서버 응답: predicted_rpe=$predictedRPE, confidence=$confidence, timestamp=${predictionResponse.timestamp}")
  
- 			// 만약 서버가 0~10 스케일로 응답한다면 1~3으로 매핑
- 			if (predictedRPE !in 1..3) {
- 				predictedRPE = when (predictedRPE) {
- 					in 0..2 -> 1  // 안정
- 					in 3..4 -> 2  // 보통
- 					in 5..10 -> 3 // 강함
- 					else -> 1
- 				}
+ 			// 서버에서 0~10 스케일로 응답하므로 1~3으로 매핑
+ 			val originalRpe = predictedRPE
+ 			predictedRPE = when (predictedRPE) {
+ 				in 0..2 -> 1  // 안정
+ 				in 3..4 -> 2  // 보통
+ 				in 5..10 -> 3 // 강함
+ 				else -> 1     // 기본값
  			}
+ 			Log.d(TAG, "[RPE_DEBUG] 매핑: $originalRpe -> $predictedRPE")
 
-			// τ=0.1 신뢰도 게이트 + 간단 폴백
-			val tau = 0.1
+			// 현재 센서 값들
 			val nowHr = lastHeartRate ?: currentHealthData?.heart_rate ?: -1
 			val nowRr = lastRespiratory ?: currentHealthData?.respiratory_rate ?: -1
+			
+			// 서버가 0을 반환하는 경우 폴백 로직 사용
 			val hrDiffForGate = if (nowHr >= 0) nowHr - (firstHeartRate ?: nowHr) else 0
 			val rrDiffForGate = if (nowRr >= 0) nowRr - (firstRespiratoryRate ?: nowRr) else 0
 			val fallbackByHr = when {
-				nowHr >= 120 -> 3
+				nowHr >= 130 -> 3
 				nowHr in 100..119 -> 2
 				nowHr in 0..99 -> 1
 				else -> 1
 			}
-			val boostedFallback = if (hrDiffForGate >= 15 || rrDiffForGate >= 3) maxOf(fallbackByHr, 2) else fallbackByHr
-			val useServer = confidence > tau
-			val finalRpe = if (useServer) predictedRPE else boostedFallback
-			Log.i(TAG, "[RPE_FLOW] select source=${if (useServer) "server" else "fallback"}, final=$finalRpe, server=$predictedRPE, conf=$confidence, hr=$nowHr, rr=$nowRr, hrDiff=$hrDiffForGate, rrDiff=$rrDiffForGate")
+			val fallbackByRr = when {
+				nowRr >= 20 -> 3
+				nowRr in 17..19 -> 2
+				nowRr in 12..16 -> 1
+				else -> 1
+			}
+			val fallbackByVitals = maxOf(fallbackByHr, fallbackByRr)
+			val boostedFallback = if (hrDiffForGate >= 15 || rrDiffForGate >= 3) maxOf(fallbackByVitals, 2) else fallbackByVitals
+			
+			// 서버가 0을 반환하면 폴백 사용, 그 외에는 AI 예측값 사용
+			val finalRpe = if (predictedRPE == 1 && originalRpe == 0) {
+				// 서버가 0을 보내서 1로 매핑된 경우 폴백 사용
+				boostedFallback
+			} else {
+				// 정상적인 AI 예측값 사용
+				predictedRPE
+			}
+			
+			Log.i(TAG, "[RPE_FLOW] 서버 0 대응: final=$finalRpe, ai=$predictedRPE(원본=$originalRpe), fallback=$boostedFallback, conf=$confidence, hr=$nowHr, rr=$nowRr")
 
 			// UI에 RPE 결과 표시
 			setActivityStrengthText(finalRpe)

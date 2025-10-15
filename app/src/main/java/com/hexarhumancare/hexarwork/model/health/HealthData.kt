@@ -52,7 +52,7 @@ data class RPEPredictionRequest(
 data class RPEPredictionResponse(
     val predicted_rpe: Int,  // 1-3 범위
     val confidence: Double,
-    val timestamp: String
+    val timestamp: String? = null  // nullable로 변경
 )
 
 

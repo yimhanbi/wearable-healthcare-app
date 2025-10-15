@@ -66,7 +66,28 @@ class HealthDataControllerImpl(
             ambient_temperature = ambientTemperature,
             rpe = rpe
         )
-        saveHealthData(healthData)
+        
+        
+        val accessToken = tokenManager.getAccessToken()
+        if (accessToken.isNullOrEmpty()) {
+            android.util.Log.w("HealthDataController", "토큰이 없어서 워치 데이터 저장 스킵")
+            return
+        }
+
+        job?.cancel()
+        job = scope.launch {
+            try {
+                model.saveHealthData(accessToken, healthData)
+                    .onSuccess { response ->
+                        android.util.Log.i("HealthDataController", "워치 건강 데이터 저장 완료 (토스트 없음)")
+                    }
+                    .onFailure { exception ->
+                        android.util.Log.e("HealthDataController", "워치 건강 데이터 저장 실패: ${exception.javaClass.simpleName} - ${exception.message}")
+                    }
+            } catch (e: Exception) {
+                android.util.Log.e("HealthDataController", "워치 건강 데이터 저장 중 예외 발생", e)
+            }
+        }
     }
 
     override fun loadLatestHealthData() {
