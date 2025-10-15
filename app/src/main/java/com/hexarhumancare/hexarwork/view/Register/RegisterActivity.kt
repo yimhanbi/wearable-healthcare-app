@@ -80,17 +80,17 @@ class RegisterActivity : ComponentActivity(), AuthView {
 
         tvSignup.setOnClickListener {
             Log.d(TAG, "회원가입 링크 클릭")
-            showAlertDialog("안내", "회원가입 기능 구현 중입니다")
+            showAlertDialog("알림", "기능 구현 중입니다")
         }
 
         tvFindId.setOnClickListener {
             Log.d(TAG, "아이디 찾기 링크 클릭")
-            showAlertDialog("안내", "아이디 찾기 기능 구현 중입니다")
+            showAlertDialog("알림", "기능 구현 중입니다")
         }
 
         tvFindPassword.setOnClickListener {
             Log.d(TAG, "비밀번호 찾기 링크 클릭")
-            showAlertDialog("안내", "비밀번호 찾기 기능 구현 중입니다")
+            showAlertDialog("알림", "기능 구현 중입니다")
         }
 
         // 자동로그인 체크박스 상태 저장 (자격정보는 로그인 성공 시에만 저장)
@@ -128,7 +128,7 @@ class RegisterActivity : ComponentActivity(), AuthView {
 
     override fun showValidationErrors(errors: List<String>) {
         AlertDialog.Builder(this)
-            .setTitle("입력 오류")
+            .setTitle("알림")
             .setMessage(errors.joinToString("\n"))
             .setPositiveButton("확인") { dialog, _ -> dialog.dismiss() }
             .setCancelable(false)
