@@ -98,16 +98,27 @@ class AfterHomeActivity : ComponentActivity(),
 	// RPE 예측 최신성 판단
 	private val RPE_PREDICTION_FRESH_MS = 6000L
 	private var lastRpePredictedAtMs: Long = 0L
+	
+	// 수동 모드 RPE Scale 관리
+	private var firstRpeScale: Int? = null  // 첫 번째 선택한 RPE Scale
+	private var currentRpeScale: Int? = null  // 현재 선택한 RPE Scale
+	private var lastRpeDialogTime: Long = 0L  // 마지막 다이얼로그 표시 시간
+	private val RPE_DIALOG_INTERVAL = 30000L  // 30초 간격
+	
+	// 자동 모드용 이전 RPE 값 (서버 예측 실패시 사용)
+	private var lastSavedRpeScale: Int? = null
 
 
 	private fun getEffectiveRpe(nowMs: Long, hr: Int, rr: Int): Int {
 		val serverRpe = lastRPEPrediction?.predicted_rpe
 		val isFresh = (nowMs - lastRpePredictedAtMs) < RPE_PREDICTION_FRESH_MS && serverRpe != null
 		
-		if (!isFresh) return 1  // 서버 예측이 없으면 기본값 1 (안정)
-		
-		// lastRPEPrediction에는 이미 1-3 범위의 값이 저장되어 있음
-		return serverRpe!!
+		return if (isFresh) {
+			serverRpe
+		} else {
+			// 자동 모드: 서버 예측이 없으면 이전에 저장된 RPE 값 사용, 없으면 기본값 1
+			lastSavedRpeScale ?: 1
+		}
 	}
 
 	// UI 업데이트 주기 통일 (5초)
@@ -257,7 +268,8 @@ class AfterHomeActivity : ComponentActivity(),
 		ivProfile = findViewById(R.id.iv_profile)
 		tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
 
-		//프로필 사진 클릭 - 허리각 데이터 수집 토글
+		//프로필 사진 클릭 - 허리각 데이터 수집 토글 (비활성화)
+		/*
 		ivProfile.setOnClickListener {
 			if (isAngleCollecting) {
 				stopAngleCollection()
@@ -265,16 +277,15 @@ class AfterHomeActivity : ComponentActivity(),
 				startAngleCollection()
 			}
 		}
+		*/
 
-		// 하단 Hexar Humancare - 자동 모드 수집 토글 
+		// 하단 Hexar Humancare - 센서 & 모션센서 데이터 수집 토글 
 		tvHexarHumancare.setOnClickListener {
-			// 둘 중 하나라도 동작 중이면 둘 다 중지 (각 CSV는 각자 방식대로 저장)
-			if (isAutoCollecting || isAngleCollecting) {
-				if (isAutoCollecting) stopAutoCollection()
-				if (isAngleCollecting) stopAngleCollection()
+			if (isDataCollecting) {
+				stopDataCollection()
+				stopAngleCollection()
 			} else {
-				// 자동 센서 수집 + 허리각 수집 동시 시작 (CSV는 별도 파일 유지)
-				startAutoCollection()
+				startDataCollection()
 				startAngleCollection()
 			}
 		}
@@ -584,54 +595,34 @@ class AfterHomeActivity : ComponentActivity(),
 			)
 		}
 
-		// 서버 저장 기능: 유효 데이터가 있을 때만 저장
-		// 서버 저장은 주요 바이탈 3종+주변온도가 모두 유효할 때만 수행
+		// 서버 저장 기능: 유효 데이터가 있을 때만 저장 (자동 모드 비활성화)
 		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
 		if (readyForSave) {
-			// RPE 예측 후 건강 데이터 저장
-			predictAndSaveHealthData(
-				heartRate = if (hasValidHr) heartRate else -1,
-				respiratoryRate = if (hasValidRr) respiratoryRate else -1,
-				objectTemp = if (hasValidTemp) objectTemp else -1f,
-				ambientTemp = if (hasValidAmb) ambientTemp else -1f,
-				lumbarAngle = lumbarAngle
-			)
+			// 자동 모드 RPE 예측 기능 비활성화 
+			/*
+			if (isAutoCollecting) {
+				predictAndSaveHealthData(
+					heartRate = if (hasValidHr) heartRate else -1,
+					respiratoryRate = if (hasValidRr) respiratoryRate else -1,
+					objectTemp = if (hasValidTemp) objectTemp else -1f,
+					ambientTemp = if (hasValidAmb) ambientTemp else -1f,
+					lumbarAngle = lumbarAngle
+				)
+			}
+			*/
 		} else {
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
 		}
 
-		// 자동 모드 센서 데이터를 CSV용으로 수집 (RPE Scale 포함)
-		if (isAutoCollecting && readyForSave) {
-			// 예측값이 없으면 기본값 1로 기록
-			val csvRpe = lastRPEPrediction?.predicted_rpe ?: 1
-			collectSensorDataForCsv(
-				heartRate = heartRate,
-				respiratoryRate = respiratoryRate,
-				objectTemp = objectTemp,
-				ambientTemp = ambientTemp,
-				predictedRPE = csvRpe
-			)
-			// UI에도 예측 없으면 기본 1 표시
-			if (lastRPEPrediction == null) {
-				setActivityStrengthText(1)
-			}
+		// 수동 모드 RPE Scale 다이얼로그 표시 (자동 모드 비활성화)
+		Log.d(TAG, "[RPE_DEBUG] 다이얼로그 조건 체크: isDataCollecting=$isDataCollecting, isRPESelecting=$isRPESelecting")
+		if (isDataCollecting && !isRPESelecting) {
+			Log.d(TAG, "[RPE_DEBUG] 다이얼로그 표시 조건 만족 - showManualRpeDialog 호출")
+			showManualRpeDialog()
+		} else {
+			Log.d(TAG, "[RPE_DEBUG] 다이얼로그 표시 조건 불만족 - 스킵")
 		}
-
-				// 수동 CSV 수집 중일 때만 RPE 다이얼로그 표시 (자동 모드에서는 표시 안 함)
-				if (isDataCollecting && !isAutoCollecting && !isRPESelecting) {
-					isRPESelecting = true
-					val sample = SensorData(
-						timestamp = System.currentTimeMillis(),
-						heartRate = if (heartRate >= 0) heartRate else null,
-						temperature = if (objectTemp >= 0f) objectTemp else null,
-						ambientTemperature = if (ambientTemp >= 0f) ambientTemp else null,
-						respiratory = if (respiratoryRate >= 0) respiratoryRate.toFloat() else null,
-						ppgAvg = null,
-						rpeScale = null // RPE Scale은 다이얼로그에서 선택
-					)
-					showRpeScaleDialog(sample)
-				}
-			}
+	}
 
 	// 새로 추가: 서버 저장 함수
 	private fun saveToServer(
@@ -680,8 +671,15 @@ class AfterHomeActivity : ComponentActivity(),
 	private fun startDataCollection() {
 		isDataCollecting = true
 		collectedSensorData.clear()
+		
+		// RPE Scale 변수 초기화
+		firstRpeScale = null
+		currentRpeScale = null
+		lastRpeDialogTime = 0L
+		lastSavedRpeScale = null  // 자동 모드용 이전 RPE 값도 초기화
+		
 		Toast.makeText(this, "생체 신호 센서 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
-		Log.i(TAG, "센서 데이터 수집 시작")
+		Log.i(TAG, "센서 데이터 수집 시작 - RPE Scale 변수 초기화")
 	}
 
 	private fun stopDataCollection() {
@@ -792,9 +790,37 @@ private fun saveAutoCollectedDataToCsv() {
 }
 
 	/**
-	 * RPE Scale 선택 다이얼로그 표시
+	 * 수동 모드 RPE Scale 다이얼로그 표시 (30초 간격)
 	 */
-	private fun showRpeScaleDialog(sensorData: SensorData) {
+	private fun showManualRpeDialog() {
+		val currentTime = System.currentTimeMillis()
+		
+		// 첫 번째 다이얼로그이거나 30초가 지났을 때만 표시
+		val shouldShowDialog = firstRpeScale == null || 
+			(currentTime - lastRpeDialogTime) >= RPE_DIALOG_INTERVAL
+		
+		if (!shouldShowDialog) {
+			Log.v(TAG, "RPE 다이얼로그 스킵: 아직 ${(RPE_DIALOG_INTERVAL - (currentTime - lastRpeDialogTime)) / 1000}초 남음")
+			return
+		}
+		
+		isRPESelecting = true
+		lastRpeDialogTime = currentTime
+		
+		val isFirstTime = firstRpeScale == null
+		val dialogTitle = if (isFirstTime) "첫 번째 RPE Scale 선택" else "현재 RPE Scale 선택"
+		val dialogMessage = if (isFirstTime) 
+			"현재 운동 강도를 0-10점으로 평가해주세요 (첫 번째 선택)" 
+		else 
+			"현재 운동 강도를 0-10점으로 평가해주세요 (30초 후 재선택)"
+		
+		showRpeScaleDialog(dialogTitle, dialogMessage, isFirstTime)
+	}
+
+	/**
+	 * RPE Scale 선택 다이얼로그 표시 (기존 메서드 수정)
+	 */
+	private fun showRpeScaleDialog(title: String, message: String, isFirstTime: Boolean) {
 		val rpeDescriptions = arrayOf(
 			"전혀 힘들지 않음",
 			"매우 가벼움",
@@ -835,35 +861,22 @@ private fun saveAutoCollectedDataToCsv() {
 					topMargin = 8
 				}
 				setOnClickListener {
-					val updatedSensorData = sensorData.copy(rpeScale = i)
-					collectedSensorData.add(updatedSensorData)
+					// RPE Scale 값 저장
+					Log.d(TAG, "[RPE_DEBUG] 버튼 클릭: i=$i, isFirstTime=$isFirstTime")
+					if (isFirstTime) {
+						firstRpeScale = i
+						Log.i(TAG, "첫 번째 RPE Scale 선택: $i")
+					} else {
+						currentRpeScale = i
+						Log.i(TAG, "현재 RPE Scale 선택: $i")
+					}
+					
 					isRPESelecting = false
-					Log.i(TAG, "RPE Scale $i 선택됨, 센서 데이터 저장 완료")
 					Toast.makeText(this@AfterHomeActivity, "RPE Scale $i 선택됨", Toast.LENGTH_SHORT).show()
-
-					// 0-10 RPE를 1-3 범위로 변환
-					val convertedRPE = when (i) {
-						in 0..3 -> 1  // 가벼움
-						in 4..6 -> 2  // 보통
-						in 7..10 -> 3 // 강함
-						else -> 1
-					}
-
-					// 선택한 RPE 값을 서버에 저장 (1-3 범위로 변환된 값)
-					if (::healthController.isInitialized) {
-						val currentData = getCurrentHealthData()
-						if (currentData != null) {
-							healthController.saveWatchHealthData(
-								heartRate = currentData.heart_rate,
-								respiratoryRate = currentData.respiratory_rate,
-								bodyTemperature = currentData.body_temperature,
-								ambientTemperature = currentData.ambient_temperature,
-								rpe = convertedRPE
-							)
-							Log.i(TAG, "사용자 선택 RPE $i (변환: $convertedRPE) 서버 저장 완료")
-						}
-					}
-
+					
+					// 센서 데이터 수집 (first + current 합산)
+					collectSensorDataWithRpe()
+					
 					dialog.dismiss()
 				}
 			}
@@ -876,7 +889,56 @@ private fun saveAutoCollectedDataToCsv() {
 	}
 
 	/**
-	 * RPE 예측 후 건강 데이터 저장
+	 * RPE Scale을 포함한 센서 데이터 수집 (개별 RPE 값 저장)
+	 */
+	private fun collectSensorDataWithRpe() {
+		try {
+			// 현재 센서 데이터 가져오기
+			val currentData = getCurrentHealthData()
+			if (currentData == null) {
+				Log.w(TAG, "현재 센서 데이터가 없어서 RPE 수집 스킵")
+				return
+			}
+			
+			Log.d(TAG, "[RPE_DEBUG] collectSensorDataWithRpe 호출: firstRpeScale=$firstRpeScale, currentRpeScale=$currentRpeScale")
+			
+			// 현재 선택된 RPE 값 결정
+			val rpeValue = if (firstRpeScale != null && currentRpeScale == null) {
+				// 첫 번째 선택만 있는 경우
+				firstRpeScale!!
+			} else if (currentRpeScale != null) {
+				// 두 번째 이후 선택이 있는 경우
+				currentRpeScale!!
+			} else {
+				// 선택된 값이 없는 경우 (예외 상황)
+				0
+			}
+			
+			Log.d(TAG, "[RPE_DEBUG] 최종 RPE 값: $rpeValue")
+			
+			// 센서 데이터 생성
+			val sensorData = SensorData(
+				timestamp = System.currentTimeMillis(),
+				heartRate = currentData.heart_rate,
+				temperature = currentData.body_temperature.toFloat(),
+				ambientTemperature = currentData.ambient_temperature.toFloat(),
+				respiratory = currentData.respiratory_rate.toFloat(),
+				ppgAvg = null,
+				rpeScale = rpeValue  // 개별 RPE 값
+			)
+			
+			// 수집된 센서 데이터 리스트에 추가
+			collectedSensorData.add(sensorData)
+			
+			Log.i(TAG, "수동 모드 센서 데이터 수집 완료: HR=${currentData.heart_rate}, RR=${currentData.respiratory_rate}, RPE=$rpeValue")
+			
+		} catch (e: Exception) {
+			Log.e(TAG, "RPE 포함 센서 데이터 수집 중 오류: ${e.message}", e)
+		}
+	}
+
+	/**
+	 * RPE 예측 후 건강 데이터 저장 (자동 모드 - 비활성화)
 	 */
 	private fun predictAndSaveHealthData(
 		heartRate: Int,
@@ -1500,80 +1562,32 @@ private fun parseArduinoData(dataString: String) {
 
 		override fun showRPEPrediction(predictionResponse: RPEPredictionResponse) {
 		try {
-			var predictedRPE = predictionResponse.predicted_rpe
+			val predictedRPE = predictionResponse.predicted_rpe
 			val confidence = predictionResponse.confidence
 			
-			// 신뢰도 디버깅 로그
-			Log.d(TAG, "[RPE_DEBUG] 서버 응답: predicted_rpe=$predictedRPE, confidence=$confidence, timestamp=${predictionResponse.timestamp}")
- 
- 			// 서버에서 0~10 스케일로 응답하므로 1~3으로 매핑
- 			val originalRpe = predictedRPE
- 			predictedRPE = when (predictedRPE) {
- 				in 0..2 -> 1  // 안정
- 				in 3..4 -> 2  // 보통
- 				in 5..10 -> 3 // 강함
- 				else -> 1     // 기본값
- 			}
- 			Log.d(TAG, "[RPE_DEBUG] 매핑: $originalRpe -> $predictedRPE")
+			Log.d(TAG, "[RPE_DEBUG] 서버 응답: predicted_rpe=$predictedRPE, confidence=$confidence")
 
-			// 현재 센서 값들
-			val nowHr = lastHeartRate ?: currentHealthData?.heart_rate ?: -1
-			val nowRr = lastRespiratory ?: currentHealthData?.respiratory_rate ?: -1
-			
-			// 서버가 0을 반환하는 경우 폴백 로직 사용
-			val hrDiffForGate = if (nowHr >= 0) nowHr - (firstHeartRate ?: nowHr) else 0
-			val rrDiffForGate = if (nowRr >= 0) nowRr - (firstRespiratoryRate ?: nowRr) else 0
-			val fallbackByHr = when {
-				nowHr >= 130 -> 3
-				nowHr in 100..119 -> 2
-				nowHr in 0..99 -> 1
-				else -> 1
-			}
-			val fallbackByRr = when {
-				nowRr >= 20 -> 3
-				nowRr in 17..19 -> 2
-				nowRr in 12..16 -> 1
-				else -> 1
-			}
-			val fallbackByVitals = maxOf(fallbackByHr, fallbackByRr)
-			val boostedFallback = if (hrDiffForGate >= 15 || rrDiffForGate >= 3) maxOf(fallbackByVitals, 2) else fallbackByVitals
-			
-			// 서버가 0을 반환하면 폴백 사용, 그 외에는 AI 예측값 사용
-			val finalRpe = if (predictedRPE == 1 && originalRpe == 0) {
-				// 서버가 0을 보내서 1로 매핑된 경우 폴백 사용
-				boostedFallback
+			// 자동 모드: 서버가 0을 보낼 때 이전 값 사용
+			val finalRpe = if (predictedRPE == 0) {
+				val fallbackRpe = lastSavedRpeScale ?: 1
+				Log.w(TAG, "[RPE_DEBUG] 서버가 0을 보냄 - 이전 값 사용: $fallbackRpe")
+				fallbackRpe
 			} else {
-				// 정상적인 AI 예측값 사용
+				// 정상적인 AI 예측값 사용하고 이전 값 업데이트
+				lastSavedRpeScale = predictedRPE
+				Log.d(TAG, "[RPE_DEBUG] 정상 AI 예측값 사용: $predictedRPE")
 				predictedRPE
 			}
-			
-			Log.i(TAG, "[RPE_FLOW] 서버 0 대응: final=$finalRpe, ai=$predictedRPE(원본=$originalRpe), fallback=$boostedFallback, conf=$confidence, hr=$nowHr, rr=$nowRr")
 
 			// UI에 RPE 결과 표시
 			setActivityStrengthText(finalRpe)
 
-			// 2단계: 선택된 RPE로 건강 데이터 저장
+			// 예측된 RPE로 건강 데이터 저장
 			saveHealthDataWithRPE(finalRpe)
 
-			// 안전한 timestamp 처리
-			val safeTimestamp = try {
-				val originalTimestamp = predictionResponse.timestamp
-				if (originalTimestamp.isNullOrBlank()) {
-					System.currentTimeMillis().toString()
-				} else {
-					originalTimestamp
-				}
-			} catch (e: Exception) {
-				Log.w(TAG, "timestamp 처리 중 오류, 기본값 사용: ${e.message}")
-				System.currentTimeMillis().toString()
-			}
-
-			// 매핑된 RPE 값을 lastRPEPrediction에 저장 (1-3 범위)
-			lastRPEPrediction = RPEPredictionResponse(
-				predicted_rpe = finalRpe,
-				confidence = predictionResponse.confidence,
-				timestamp = safeTimestamp
-			)
+			// RPE 예측 결과 저장
+			lastRPEPrediction = predictionResponse
+			lastRpePredictedAtMs = System.currentTimeMillis()
  
  		} catch (e: Exception) {
  			Log.e(TAG, "RPE 예측 결과 표시 중 오류: ${e.message}", e)
@@ -1697,12 +1711,7 @@ private fun parseArduinoData(dataString: String) {
 		predictedRPE: Int?
 	) {
 		try {
-			val csvRpeScale = when (predictedRPE) {
-				1 -> (0..2).random() // 안정: 0-2 중 랜덤
-				2 -> (3..4).random() // 보통: 3-4 중 랜덤  
-				3 -> (5..10).random() // 강함: 5-10 중 랜덤
-				else -> (0..2).random() // 기본값: 안정 (0-2 중 랜덤)
-			}
+			val csvRpeScale = predictedRPE  // 서버에서 받은 1-3 값을 그대로 사용
 
 			val sensorData = SensorData(
 				timestamp = System.currentTimeMillis(),

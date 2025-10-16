@@ -48,12 +48,15 @@ data class RPEPredictionRequest(
     val rr_diff: Int
 )
 
-// RPE 예측 응답 데이터 (1-3 범위)
+// RPE 예측 응답 데이터 
 data class RPEPredictionResponse(
-    val predicted_rpe: Int,  // 1-3 범위
-    val confidence: Double,
+    val result: Int,  // 서버에서 보내는 실제 필드명
+    val confidence: Double = 0.0,  // 기본값 설정
     val timestamp: String? = null  // nullable로 변경
-)
+) {
+    // 기존 코드와의 호환성을 위한 프로퍼티
+    val predicted_rpe: Int get() = result
+}
 
 
 
