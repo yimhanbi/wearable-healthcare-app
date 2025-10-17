@@ -1164,7 +1164,7 @@ private fun saveAutoCollectedDataToCsv() {
 				else -> {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
 					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
-                    tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_light_gray))
+                    tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
 
                     try {
                         findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
