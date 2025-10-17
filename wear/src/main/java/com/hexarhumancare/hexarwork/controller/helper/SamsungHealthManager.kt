@@ -262,7 +262,7 @@ class   SamsungHealthManager private constructor(
             return
         }
 
-        timer(period=60000){
+        timer(period=30000){
             if(isConnected){
                 heartRateTracker!!.flush()
             }else{

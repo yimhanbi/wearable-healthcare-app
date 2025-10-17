@@ -46,7 +46,7 @@ class PPGProcessor {
             hr = lastHeartRate!!
         }
 
-        hr = if (lastHeartRate == null) hr else 0.3 * hr + 0.7 * lastHeartRate!!
+//        hr = if (lastHeartRate == null) hr else 0.3 * hr + 0.7 * lastHeartRate!!
 
         lastHeartRate = hr.coerceIn(45.0, 180.0)
 

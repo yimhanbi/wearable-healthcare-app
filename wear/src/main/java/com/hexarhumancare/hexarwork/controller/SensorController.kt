@@ -58,7 +58,7 @@ class SensorController(private val context: Context) {
 
     // 데이터 수집 시간 제어
     private var lastDataCollectionMs: Long = 0L
-    private val DATA_COLLECTION_INTERVAL_MS: Long = 60000L // 1분
+    private val DATA_COLLECTION_INTERVAL_MS: Long = 30000L // 30초
     
     // 체온 수집 간격 (60초마다)
     private var lastTempCollectionMs: Long = 0L
@@ -268,8 +268,8 @@ class SensorController(private val context: Context) {
     }
 
     companion object {
-        // UI 업데이트 간격 (10초로 증가하여 배터리 절약)
-        private const val UI_UPDATE_INTERVAL_MS: Long = 10000L
+        // UI 업데이트 간격
+        private const val UI_UPDATE_INTERVAL_MS: Long = 5000L
         
         // Calibration factors: adjust as needed per device/environment
         private const val OBJECT_TEMP_OFFSET_C: Float = 1.8f
