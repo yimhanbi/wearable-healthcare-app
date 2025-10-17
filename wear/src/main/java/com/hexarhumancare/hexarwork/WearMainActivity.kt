@@ -72,7 +72,8 @@ class WearMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wear_main)
 
-        //window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        //화면 꺼짐 방지 플래그 추가 
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         sensorController = SensorController(this)
         initializeViews()
