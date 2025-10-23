@@ -284,9 +284,11 @@ class AfterHomeActivity : ComponentActivity(),
 			if (isDataCollecting) {
 				stopDataCollection()
 				stopAngleCollection()
+				updateHexarHumancareButtonUI(false)
 			} else {
 				startDataCollection()
 				startAngleCollection()
+				updateHexarHumancareButtonUI(true)
 			}
 		}
 	}
@@ -730,6 +732,25 @@ class AfterHomeActivity : ComponentActivity(),
 			saveAngleDataCsv(collectedAngleData)
 		}
 	}
+
+// -------------------- UI 업데이트 --------------------
+/**
+ * Hexar Humancare 버튼의 UI 상태 업데이트
+ * @param isCollecting 데이터 수집 중인지 여부
+ */
+private fun updateHexarHumancareButtonUI(isCollecting: Boolean) {
+	if (isCollecting) {
+		// 데이터 수집 시작 시 파란색으로 변경
+		tvHexarHumancare.setTextColor(ContextCompat.getColor(this, R.color.hexar_blue))
+		Toast.makeText(this, "센서 & 모션 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "Hexar Humancare 버튼 색상 변경: 파란색 (수집 중)")
+	} else {
+		// 데이터 수집 중단 시 기본 색상으로 변경
+		tvHexarHumancare.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
+		Toast.makeText(this, "센서 & 모션 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
+		Log.i(TAG, "Hexar Humancare 버튼 색상 변경: 기본 색상 (수집 중단)")
+	}
+}
 
 // -------------------- CSV 저장 공통 --------------------
 private fun saveCsv(data: List<SensorData>, fileName: String) {
