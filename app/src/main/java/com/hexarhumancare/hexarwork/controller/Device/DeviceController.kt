@@ -26,10 +26,10 @@ class DeviceController(private val context: Context) {
     private val TAG = "DeviceController"
 
     private val tokenManager = SharedPreferencesTokenManager(context)
-    
+
     // 의존성 주입 (실제 프로젝트에서는 DI 프레임워크 사용 권장)
     private val deviceModel: DeviceModel = DeviceModelImpl(
-        NetworkUtils.getHexarWorkApiService(context)
+        NetworkUtils.getHexarWorkApiService(tokenManager)
     )
 
     private val coroutineScope = CoroutineScope(Dispatchers.Main)

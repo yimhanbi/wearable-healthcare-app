@@ -154,15 +154,9 @@ interface HexarWorkApiService {
         @Header("authorization") authorization: String,
         @Body request: CreateDeviceRequest
     ): Response<ApiResponse<CreateDeviceResponse>>
-
     @GET("device/one/id")
     suspend fun getDeviceById(
         @Header("authorization") authorization: String,
         @Query("device_id") deviceId: Int
     ): Response<DeviceResponse>
-
-
-
-
-
 }
