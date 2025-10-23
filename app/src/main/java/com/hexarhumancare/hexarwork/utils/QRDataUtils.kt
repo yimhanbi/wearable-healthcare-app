@@ -53,29 +53,39 @@ object QRDataUtils {
         dataType: DataType = DataType.HEXAR_HC,
         customPrefix: String = ""
     ): QRResult {
-        require(isValidMac(macAddress)) { "올바른 MAC 주소 형식을 입력해주세요 (예: AA:BB:CC:DD:EE:FF)" }
-        val seed = macToSeed(macAddress)
+        val isUuidFormat = macAddress.matches(Regex("^[A-Fa-f0-9]{8}-([A-Fa-f0-9]{4}-){3}[A-Fa-f0-9]{12}$"))
+
+        val cleanMac = when {
+        isUuidFormat -> macAddress.replace("-","").uppercase()
+            else -> {
+                require(isValidMac(macAddress)) {
+                    "올바른 MAC 주소 형식을 입력해주세요 (예: AA:BB:CC:DD:EE:FF)"
+                }
+                macAddress.replace(":","").uppercase()
+            }
+        }
+
+        val seed = macToSeed(cleanMac)
         val rng = SeededRandom(seed)
-        val qrData = when (dataType) {
+        val qrData = when (dataType){
             DataType.HEXAR_HC -> {
-                val hexarId = rng.nextString(8, "0123456789ABCDEF")
-                "${HEXAR_PREFIX}${macAddress.replace(":", "")}_${hexarId}"
+                val hexarId = rng.nextString(8,"0123456789ABCDEF")
+                "{HEXAR_PREFIX}${cleanMac}_${hexarId}"
             }
 
-            DataType.DEVICE_ID -> "DEVICE_${macAddress.replace(":", "")}_${rng.nextString(8)}"
-            DataType.SESSION_KEY -> rng.nextString(32, "0123456789ABCDEF")
-            DataType.PAIRING_CODE -> rng.nextInt(100000, 999999).toString()
+            DataType.DEVICE_ID -> "DEVICE_${cleanMac}_${rng.nextString(8)}"
+            DataType.SESSION_KEY -> rng.nextString(32,"0123456789ABCDEF")
+            DataType.PAIRING_CODE -> rng.nextInt(100000,999999).toString()
             DataType.WIFI_PASSWORD -> rng.nextString(
                 12,
-                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#\$%^&*"
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+{}:<>"
             )
-
-            DataType.URL -> "https://device.example.com/${rng.nextString(16)}"
-            DataType.CUSTOM -> (if (customPrefix.isNotBlank()) customPrefix else "CUSTOM") + rng.nextString(
-                16
-            )
+            //서버 등록 URL
+            DataType.URL -> "http://211.188.57.171:5000/device/create?uuid=${macAddress.replace(":", "")}"
+            DataType.CUSTOM -> (if (customPrefix.isNotBlank()) "${customPrefix}_" else "CUSTOM_") + rng.nextString(16)
         }
-        return QRResult(qrData, seed, macAddress)
+        //return 누락 보완
+        return QRResult(qrData, seed, cleanMac)
     }
 
     fun isValidMac(mac: String): Boolean {
@@ -84,11 +94,8 @@ object QRDataUtils {
 
     data class ParsedHexar(val macAddress: String, val hexarId: String)
 
-    /**
-     * Parse QR code in one of the supported formats:
-     * 1) Legacy: Hexar_HC_AABBCCDDEEFF_XXXXXXXX
-     * 2) Simplified: hexarhc_{BLE_ADDRESS} (AA:BB:CC:DD:EE:FF or AABBCCDDEEFF)
-     */
+
+
     fun parseHexarHC(qr: String): ParsedHexar? {
         val raw = qr.trim()
 
@@ -116,6 +123,19 @@ object QRDataUtils {
                 else -> return null
             }
             return ParsedHexar(macAddress = mac, hexarId = "")
+        }
+
+        val uuidPatterns = Regex("^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
+        if (uuidPatterns.matches(raw)) {
+
+            val cleanUuid = raw.replace("-","").uppercase()
+            val seed = macToSeed(cleanUuid)
+            val rng = SeededRandom(seed)
+            val generatedId = rng.nextString(8,"0123456789ABCDEF")
+
+            android.util.Log.d("QRDataUtils", "UUID QR 감지됨 -> Hexar ID 자동 생성: $generatedId")
+
+            return ParsedHexar(macAddress = raw, hexarId = generatedId)
         }
 
         return null

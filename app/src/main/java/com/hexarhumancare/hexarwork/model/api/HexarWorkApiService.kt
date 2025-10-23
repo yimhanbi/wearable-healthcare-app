@@ -14,6 +14,8 @@ import com.hexarhumancare.hexarwork.model.health.RPEPredictionResponse
 import com.hexarhumancare.hexarwork.model.health.HealthDataBody
 import com.hexarhumancare.hexarwork.model.fcm.FcmTokenRequest
 import com.hexarhumancare.hexarwork.model.location.LocationCreateRequest
+import com.hexarhumancare.hexarwork.model.device.CreateDeviceRequest
+import com.hexarhumancare.hexarwork.model.device.CreateDeviceResponse
 import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
 import com.hexarhumancare.hexarwork.utils.LumbarCreateResponse
 import retrofit2.Response
@@ -136,5 +138,19 @@ interface HexarWorkApiService {
         @Header("Content-Type") contentType: String = "application/json",
         @Body request: LocationCreateRequest
     ): Response<ApiResponse<Any>>
+
+    /**
+     * 기기 추가 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param request 기기 생성 요청 데이터 (uuid, name)
+     * @return 기기 생성 응답
+     */
+    @PUT("device/create")
+    @Headers("Content-Type: application/json")
+    suspend fun createDevice(
+        @Header("authorization") authorization: String,
+        @Body request: CreateDeviceRequest
+    ): Response<ApiResponse<CreateDeviceResponse>>
+
 
 }

@@ -33,8 +33,8 @@ object QRScanUtils {
     /**
      * QR 코드 유효성 검사
      */
-    fun isValidQRCode(qrCode: String): Boolean {
-        return qrCode.isNotBlank() && qrCode.length > 0
+    fun isValidQRCode(qr: String): Boolean {
+        return qr.trim().isNotEmpty()
     }
     
     /**
@@ -47,4 +47,4 @@ object QRScanUtils {
             "잘못된 QR 코드"
         }
     }
-} 
+}

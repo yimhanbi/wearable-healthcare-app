@@ -2,6 +2,7 @@ package com.hexarhumancare.hexarwork.controller.QRScan
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -19,6 +20,12 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import com.hexarhumancare.hexarwork.controller.Device.DeviceController
+import android.content.Intent
+import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
+import com.hexarhumancare.hexarwork.view.ConnectionFailure.ConnectionFailureActivity
+import com.hexarhumancare.hexarwork.view.ConnectionSuccess.ConnectionSuccessActivity
+
 
 class QRScanController(
     private val context: Context,
@@ -64,11 +71,39 @@ class QRScanController(
                     .build()
                     .also {
                         it.setAnalyzer(cameraExecutor, QRCodeAnalyzer { qrCode ->
+                            Log.d(TAG,"QR 인식됨: $qrCode")
+
                             val parsed = QRDataUtils.parseHexarHC(qrCode)
                             if (parsed == null){
+                                Log.e(TAG,"QR 파싱 실패, 형식 불일치: $qrCode")
                                 onError("유효하지 않은 QR 코드 형식입니다")
                             } else {
+                                Log.d(TAG,"QR 파싱 성공 - MAC 주소: 않은 QR 코드 형식입니다\" ${parsed.macAddress}, Hexar ID: ${parsed.hexarId}")
                                 onQRCodeDetected ("${parsed.macAddress}|$qrCode")
+
+
+                                val deviceController = DeviceController(context)
+                                deviceController.createDevice(
+                                    uuid = parsed.macAddress,
+                                    name = if (parsed.hexarId.isNotEmpty()) parsed.hexarId else "",
+                                    onSuccess = {
+                                        Toast.makeText(
+                                            context,
+                                            "기기가 성공적으로 추가되었습니다",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+
+                                        //AfterHome view 로 이동
+                                        val intent = Intent(context, AfterHomeActivity::class.java)
+                                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                        context.startActivity(intent)
+                                    },
+                                    onError = { error->
+                                        Toast.makeText(context, "기기 등록이 실패하였습니다: $error", Toast.LENGTH_LONG).show()
+
+
+                                    }
+                                )
                             }
                         })
                     }
