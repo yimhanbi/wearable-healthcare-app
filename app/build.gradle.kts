@@ -72,6 +72,9 @@ android {
 dependencies {
 
 
+    //프로그레스 바 애니메이션 
+    implementation ("com.airbnb.android:lottie:6.4.0")
+
     //위치 권한 관련
     implementation("com.google.android.gms:play-services-location:21.3.0")
 

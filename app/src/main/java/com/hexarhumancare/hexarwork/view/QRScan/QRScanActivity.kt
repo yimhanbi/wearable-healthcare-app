@@ -105,7 +105,9 @@ class QRScanActivity : ComponentActivity() {
     }
 
     private fun handleQRCodeResult(qrCode: String) {
-        val parsed = QRDataUtils.parseHexarHC(qrCode)
+        Log.d(TAG, "Scanned QR = $qrCode")
+        val qrPayload = if (qrCode.contains("|")) qrCode.substringAfter('|').trim() else qrCode.trim()
+        val parsed = QRDataUtils.parseHexarHC(qrPayload)
         if (parsed == null) {
             showError("유효하지 않은 QR 코드");return
         }

@@ -4,6 +4,9 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.View
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +22,11 @@ import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerI
 import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
 import com.hexarhumancare.hexarwork.view.UserScreen.UserProfileView
 import com.hexarhumancare.hexarwork.view.Login.LoginActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 
 class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
@@ -226,6 +234,74 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
     override fun clearErrors() {
         // 필요시 에러 상태 초기화
+    }
+
+    // 로딩 오버레이 표시 (ProgressBar + 배경 페이드인)
+    private fun showLoadingOverlay() {
+        val overlay = findViewById<View>(R.id.loading_overlay)
+        overlay.apply {
+            alpha = 0f
+            visibility = View.VISIBLE
+            animate()
+                .alpha(1f)
+                .setDuration(200)
+                .setListener(null)
+        }
+    }
+
+    // 로딩 오버레이 숨김 (페이드아웃)
+    private fun hideLoadingOverlay() {
+        val overlay = findViewById<View>(R.id.loading_overlay)
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(200)
+            .setListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    overlay.visibility = View.GONE
+                }
+            })
+    }
+
+    // 기기 ID 기반 단일 조회 (API 요청 예시)
+    private fun checkDeviceConnection(deviceId: Int) {
+        showLoadingOverlay()
+        Log.d(TAG, "기기 단일 조회 API 호출 시작: deviceId=$deviceId")
+
+        val tokenManager = SharedPreferencesTokenManager(this)
+        val accessToken = tokenManager.getAccessToken()
+
+        if (accessToken.isNullOrEmpty()) {
+            Toast.makeText(this, "토큰이 없습니다. 다시 로그인 해주세요.", Toast.LENGTH_SHORT).show()
+            hideLoading()
+            return
+        }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val api = NetworkUtils.getHexarWorkApiService(this@BeforeHomeActivity)
+                val response = api.getDeviceById(
+                    authorization = "Bearer $accessToken",
+                    deviceId = deviceId
+                )
+
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    if (response.isSuccessful && response.body()?.body?.device != null) {
+                        Toast.makeText(this@BeforeHomeActivity, "연결을 성공하였습니다", Toast.LENGTH_SHORT).show()
+                        startActivity(Intent(this@BeforeHomeActivity, AfterHomeActivity::class.java))
+                        finish()
+                    } else {
+                        Toast.makeText(this@BeforeHomeActivity, "연결을 실패하였습니다", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    Toast.makeText(this@BeforeHomeActivity, "연결 중 오류가 발생했습니다", Toast.LENGTH_SHORT).show()
+                    Log.e(TAG, "Device connection error: ${e.message}")
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

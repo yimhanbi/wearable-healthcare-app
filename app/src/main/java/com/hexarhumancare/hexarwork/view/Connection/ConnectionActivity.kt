@@ -41,6 +41,11 @@ class ConnectionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_connection)
 
+        // Ensure notification channels exist for local push
+        try {
+            com.hexarhumancare.hexarwork.utils.NotificationHelper.createNotificationChannels(this)
+        } catch (_: Exception) {}
+
         qrCode = intent.getStringExtra("QR_CODE")
         deviceInfo = intent.getStringExtra("DEVICE_INFO")
         bleAddressFromQr = intent.getStringExtra("BLE_ADDRESS")
@@ -106,6 +111,14 @@ class ConnectionActivity : ComponentActivity() {
         runOnUiThread {
             Log.d(TAG, "연결 성공")
             tvConnecting.text = "연결이 완료되었습니다!"
+
+            // Local push for sensor connection success
+            try {
+                com.hexarhumancare.hexarwork.utils.NotificationHelper.showCombinedCautionNotification(
+                    this,
+                    "센서가 연결되었습니다"
+                )
+            } catch (_: Exception) {}
             val intent = Intent(this, com.hexarhumancare.hexarwork.view.ConnectionSuccess.ConnectionSuccessActivity::class.java)
             intent.putExtra("DEVICE_INFO", deviceInfo)
             startActivity(intent)

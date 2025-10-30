@@ -16,6 +16,7 @@ import com.hexarhumancare.hexarwork.model.fcm.FcmTokenRequest
 import com.hexarhumancare.hexarwork.model.location.LocationCreateRequest
 import com.hexarhumancare.hexarwork.model.device.CreateDeviceRequest
 import com.hexarhumancare.hexarwork.model.device.CreateDeviceResponse
+import com.hexarhumancare.hexarwork.model.device.DeviceResponse
 import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
 import com.hexarhumancare.hexarwork.utils.LumbarCreateResponse
 import retrofit2.Response
@@ -25,6 +26,8 @@ import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Query
+
 
 /**
  * HexarWork API 서비스 인터페이스
@@ -151,6 +154,15 @@ interface HexarWorkApiService {
         @Header("authorization") authorization: String,
         @Body request: CreateDeviceRequest
     ): Response<ApiResponse<CreateDeviceResponse>>
+
+    @GET("device/one/id")
+    suspend fun getDeviceById(
+        @Header("authorization") authorization: String,
+        @Query("device_id") deviceId: Int
+    ): Response<DeviceResponse>
+
+
+
 
 
 }

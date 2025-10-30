@@ -93,6 +93,7 @@ class DeviceController(private val context: Context) {
                             Log.d(TAG, "서버에 정상적으로 전송됨")
                             Log.d(TAG, "기기 정보: UUID=$uuid, Name=$name")
                             Log.d(TAG, "처리 시간: ${System.currentTimeMillis()}")
+                            // deviceId 저장 로직은 제거 (응답에 없음!)
                             onSuccess(response)
                             showToast(MSG_DEVICE_CREATE_SUCCESS)
                         },

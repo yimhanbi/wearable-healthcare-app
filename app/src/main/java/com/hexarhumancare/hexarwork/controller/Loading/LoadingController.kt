@@ -43,28 +43,48 @@ class LoadingController(private val context: Context) {
 
             delay(200) // refresh 반영 대기
             val accessToken = tokenManager.getAccessToken()
-            val deviceId = tokenManager.getRegisteredDeviceId()
+            var deviceId = tokenManager.getRegisteredDeviceId()
 
             // 추가 UX용 딜레이 (전환이 너무 갑작스럽지 않도록)
             delay(EXTRA_DELAY)
 
-            when {
-                accessToken.isNullOrEmpty() -> {
-                    Log.w(TAG, "AccessToken 없음 → LoginActivity 이동")
-                    navigateTo(LoginActivity::class.java)
-                }
-
-                deviceId == null -> {
-                    Log.w(TAG, "등록된 기기 없음 → BeforeHomeActivity 이동")
-                    navigateTo(BeforeHomeActivity::class.java)
-                }
-
-                else -> {
-                    Log.d(TAG, "기기 등록 확인 완료 (ID=$deviceId) → AfterHomeActivity 이동")
-                    navigateTo(AfterHomeActivity::class.java)
-                }
+            if (accessToken.isNullOrEmpty()) {
+                Log.w(TAG, "AccessToken 없음 → LoginActivity 이동")
+                navigateTo(LoginActivity::class.java)
+                onLoadingComplete()
+                return
             }
 
+            // 로컬에 기기ID 없으면 서버에서 조회시도
+            if (deviceId == null) {
+                try {
+                    val api = com.hexarhumancare.hexarwork.utils.NetworkUtils.getHexarWorkApiService(context)
+                    // 예시는 device_id = 1부터 20까지 시도하는 형태, 실제로는 리스트 조회 API 추천
+                    for (id in 1..20) {
+                        val resp = withContext(Dispatchers.IO) {
+                            api.getDeviceById("Bearer $accessToken", id)
+                        }
+                        if (resp.isSuccessful && resp.body()?.body?.device != null) {
+                            deviceId = id
+                            tokenManager.saveRegisteredDeviceId(id)
+                            Log.d(TAG, "(서버검증) 등록기기 감지: $deviceId → AfterHome 이동")
+                            navigateTo(AfterHomeActivity::class.java)
+                            onLoadingComplete()
+                            return
+                        }
+                    }
+                    Log.w(TAG, "등록기기 없음(서버도 확인 못함) → BeforeHome 이동")
+                    navigateTo(BeforeHomeActivity::class.java)
+                } catch (e: Exception) {
+                    Log.e(TAG, "기기 서버 조회 실패: ${e.message}")
+                    navigateTo(BeforeHomeActivity::class.java)
+                }
+                onLoadingComplete()
+                return
+            }
+
+            Log.d(TAG, "기기 등록 확인 완료 (ID=$deviceId) → AfterHomeActivity 이동")
+            navigateTo(AfterHomeActivity::class.java)
             onLoadingComplete()
 
         } catch (e: Exception) {
