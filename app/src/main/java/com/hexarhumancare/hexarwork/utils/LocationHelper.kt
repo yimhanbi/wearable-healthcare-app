@@ -186,11 +186,11 @@ object LocationHelper {
 
         Log.i(TAG, "위치 업데이트 시작: interval=${intervalMs}ms, minInterval=${minIntervalMs}ms")
         
-        val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, intervalMs)
+        val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
             .setMinUpdateIntervalMillis(minIntervalMs)
-            .setMinUpdateDistanceMeters(1.0f) // 1미터 이상 이동시 업데이트
-            .setMaxUpdateDelayMillis(intervalMs * 2) // 최대 지연시간 설정
-            .setWaitForAccurateLocation(false) // 정확한 위치를 기다리지 않음
+            .setMinUpdateDistanceMeters(0.0f)
+            .setMaxUpdateDelayMillis(intervalMs)
+            .setWaitForAccurateLocation(false)
             .build()
 
         val cb = object : LocationCallback() {
@@ -231,11 +231,11 @@ object LocationHelper {
 
         Log.i(TAG, "위치 업데이트 시작 (서버 저장 포함): interval=${intervalMs}ms, minInterval=${minIntervalMs}ms")
         
-        val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, intervalMs)
+        val request: LocationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
             .setMinUpdateIntervalMillis(minIntervalMs)
-            .setMinUpdateDistanceMeters(1.0f) // 1미터 이상 이동시 업데이트
-            .setMaxUpdateDelayMillis(intervalMs * 2) // 최대 지연시간 설정
-            .setWaitForAccurateLocation(false) // 정확한 위치를 기다리지 않음
+            .setMinUpdateDistanceMeters(0.0f)
+            .setMaxUpdateDelayMillis(intervalMs)
+            .setWaitForAccurateLocation(false)
             .build()
 
         val cb = object : LocationCallback() {
@@ -320,6 +320,7 @@ object LocationHelper {
                 if (response.isSuccessful) {
                     val responseBody = response.body()
                     if (responseBody?.code == 200) {
+                        Log.i(TAG, "서버 응답: ${responseBody.message}")
                         Log.i(TAG, "위치 정보 서버 저장 성공: $latitude, $longitude")
                         
                         // UI 스레드에서 성공 콜백 실행

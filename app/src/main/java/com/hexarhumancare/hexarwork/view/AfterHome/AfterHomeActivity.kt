@@ -214,6 +214,11 @@ class AfterHomeActivity : ComponentActivity(),
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_after_home)
 
+        // Create notification channels for local push
+        try {
+            com.hexarhumancare.hexarwork.utils.NotificationHelper.createNotificationChannels(this)
+        } catch (_: Exception) {}
+
 		initializeViews()
 		setupUserProfileController()
 		setupArduinoController()
@@ -1071,6 +1076,11 @@ private fun saveAutoCollectedDataToCsv() {
 		val severity = HealthThresholds.classifyRespiratoryRate(value)
 		Log.d(TAG, "RR severity: $severity")
 
+        // Fire local push based on respiratory severity
+        try {
+            com.hexarhumancare.hexarwork.utils.NotificationHelper.showRespiratoryRateNotification(this, value)
+        } catch (_: Exception) {}
+
 		if (severity == Severity.WARNING) {
 			when {
 				value >= 30 -> showMetricBanner(R.string.banner_rr_high_title, R.string.banner_rr_high_sub)
@@ -1113,6 +1123,11 @@ private fun saveAutoCollectedDataToCsv() {
 			tvTemperatureValue.text = String.format("%.1f°C", obj)
             val severity = HealthThresholds.classifyTemperatureRelaxed(obj.toDouble())
 			Log.d(TAG, "Temp severity: $severity")
+
+            // Fire local push based on temperature severity
+            try {
+                com.hexarhumancare.hexarwork.utils.NotificationHelper.showTemperatureNotification(this, obj.toDouble())
+            } catch (_: Exception) {}
 
 
 			val warnByAmbient = if (amb >= 0f) (amb >= 60f) else false
@@ -1204,12 +1219,15 @@ private fun parseArduinoData(dataString: String) {
                 Log.d(TAG, "허리각 데이터 수집 완료 (총 ${collectedAngleData.size}개)")
             }
             
-            // 낙상 감지 시 배너 표시
+            // 낙상 감지 시 배너 표시 + 로컬 알림
             if (lumbarData.freeFallFlag == 1) {
                 showFallBanner(
                     titleRes = R.string.fall_banner_title,
                     subRes = R.string.fall_banner_subtitle
                 )
+                try {
+                    com.hexarhumancare.hexarwork.utils.NotificationHelper.showFreeFallNotification(this)
+                } catch (_: Exception) {}
             }
         } else {
             Log.w(TAG, "아두이노 데이터 파싱 실패: $dataString")
@@ -1388,8 +1406,8 @@ private fun parseArduinoData(dataString: String) {
 				activity = this,
 				apiService = apiService,
 				accessToken = accessToken,
-				intervalMs = 10000L, // 10초 간격
-				minIntervalMs = 15000L, // 최소 15초 간격
+				intervalMs = 5000L, // 5초 간격
+				minIntervalMs = 5000L, // 최소 5초 간격
 				onUpdate = { lat, lng ->
 					Log.i(TAG, "위치 업데이트: $lat, $lng")
 				},
@@ -1404,8 +1422,8 @@ private fun parseArduinoData(dataString: String) {
 			Log.w(TAG, "AccessToken 없음 - 위치 추적만 실행")
 			LocationHelper.startLocationUpdates(
 				activity = this,
-				intervalMs = 10000L,
-				minIntervalMs = 15000L,
+				intervalMs = 5000L,
+				minIntervalMs = 5000L,
 				onUpdate = { lat, lng ->
 					Log.i(TAG, "위치 업데이트: $lat, $lng")
 				}
