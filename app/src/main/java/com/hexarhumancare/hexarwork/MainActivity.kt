@@ -9,12 +9,23 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import com.google.firebase.components.ComponentRuntime
 import com.google.firebase.messaging.FirebaseMessaging
+import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
+import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
+import com.hexarhumancare.hexarwork.view.BeforeHome.BeforeHomeActivity
 import com.hexarhumancare.hexarwork.view.Loading.LoadingActivity
+import com.hexarhumancare.hexarwork.view.Login.LoginActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
     private val TAG = "MainActivity"
+    private lateinit var tokenManager: SharedPreferencesTokenManager
 
     // 상수 정의
     companion object {
@@ -44,127 +55,157 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         Log.d(TAG, "MainActivity 시작")
 
-        // 브로드캐스트 리시버 등록 (워치 데이터 수신용)
+        //항상 LoadingActivity부터 진입
+        navigateToLoading()
+
+
+        //브로드캐스트 리시버 등록
         registerHealthDataReceiver()
 
-        // FCM 토큰 가져오기 (Firebase 초기화 후)
-        try {
-            getFCMToken()
-        } catch (e: Exception) {
-            Log.w(TAG, "FCM 토큰 가져오기 실패: ${e.message}")
+
+        //FCM 토큰 초기화
+        initFCM()
+
+    }
+
+    private fun navigateToLoading(){
+        Log.d(TAG,"LoadingActivity로 이동")
+        val intent = Intent(this, LoadingActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
-
-        // WearableListenerService는 시스템이 자동으로 관리하므로 수동 시작 불필요
-        Log.d(TAG, "WearableListenerService는 시스템이 자동으로 관리합니다")
-
-        // LoadingActivity로 이동
-        navigateToLoading()
-    }
-
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
-    private fun registerHealthDataReceiver() {
-        try {
-            val filter = IntentFilter(ACTION_HEALTH_DATA)
-
-            // Android 13+ 대응
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(healthDataReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-                Log.d(TAG, "Android 13+ RECEIVER_NOT_EXPORTED 사용")
-            } else {
-                registerReceiver(healthDataReceiver, filter)
-                Log.d(TAG, "Android 12 이하 기본 등록")
-            }
-
-            Log.d(TAG, "건강 데이터 브로드캐스트 리시버 등록 완료: $ACTION_HEALTH_DATA")
-        } catch (e: Exception) {
-            Log.e(TAG, "브로드캐스트 리시버 등록 실패: ${e.message}")
-        }
-    }
-
-    private fun processSensorData(heartRate: Int, respiratoryRate: Int, objectTemperature: Float, ambientTemperature: Float) {
-        // 센서 데이터 처리 로직
-        Log.i(TAG, "센서 데이터 처리 완료: HR=$heartRate BPM, RR=$respiratoryRate /min, OBJ=${objectTemperature}°C, AMBIENT=${ambientTemperature}°C")
-
-
-        // 예시: SharedPreferences에 저장
-        saveSensorDataToPreferences(heartRate, respiratoryRate, objectTemperature, ambientTemperature)
-    }
-
-    private fun saveSensorDataToPreferences(heartRate: Int, respiratoryRate: Int, objectTemp: Float, ambientTemp: Float) {
-        try {
-            val sharedPrefs = getSharedPreferences("sensor_data", Context.MODE_PRIVATE)
-            with(sharedPrefs.edit()) {
-                putInt("last_heart_rate", heartRate)
-                putInt("last_respiratory_rate", respiratoryRate)
-                putFloat("last_object_temperature", objectTemp)
-                putFloat("last_ambient_temperature", ambientTemp)
-                putLong("last_update_time", System.currentTimeMillis())
-                apply()
-            }
-            Log.d(TAG, "센서 데이터를 SharedPreferences에 저장 완료")
-        } catch (e: Exception) {
-            Log.e(TAG, "센서 데이터 저장 실패: ${e.message}")
-        }
-    }
-
-    private fun navigateToLoading() {
-        Log.d(TAG, "LoadingActivity로 이동")
-        val intent = Intent(this, LoadingActivity::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
     }
 
-    private fun getFCMToken() {
-        try {
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                if (!task.isSuccessful) {
-                    Log.w(TAG, "FCM 토큰 가져오기 실패", task.exception)
-                    return@addOnCompleteListener
-                }
-                
-                val token = task.result
-                Log.d(TAG, "FCM 토큰: $token")
-                
-                // 서버에 토큰 전송 (필요시 구현)
-                sendTokenToServer(token)
+
+    //기기 등록 및 세션 상태 확인
+    private fun checkInitialDeviceState() {
+        CoroutineScope(Dispatchers.Main).launch {
+            Log.d(TAG, "세션 및 기기 등록 상태 확인 중...")
+
+            withContext(Dispatchers.IO) {
+                tokenManager.validateToken()
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Firebase 초기화 실패: ${e.message}")
+
+            delay(200)
+
+            val accessToken = tokenManager.getAccessToken()
+            val deviceId = tokenManager.getRegisteredDeviceId()
+
+
+            when {
+                accessToken.isNullOrEmpty() -> {
+                    Log.w(TAG, "AccessToken 없음 -> LoginActivity 이동")
+                    navigateTo(LoginActivity::class.java)
+                }
+
+                deviceId == null -> {
+                    Log.w(TAG, "등록된 기기 없음-> BeforeHomeActivity 이동")
+                    navigateTo(BeforeHomeActivity::class.java)
+
+                }
+
+                else -> {
+                    Log.d(TAG, "기기 등록 확인 완료 (ID=$deviceId) -> AfterHomeActivity 이동")
+                    navigateTo(AfterHomeActivity::class.java)
+
+                }
+            }
         }
     }
-    
-    private fun sendTokenToServer(token: String) {
-        // TODO: 서버에 FCM 토큰 전송 로직 구현
-        Log.d(TAG, "서버에 FCM 토큰 전송: $token")
-        
-        // SharedPreferences에 토큰 저장 (임시)
+
+    //공통 화면 이동 함수
+    private fun navigateTo(target: Class<*>){
+        val intent = Intent(this,target).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        finish()
+    }
+
+
+    //FCM 초기화
+    private fun initFCM() {
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (!task.isSuccessful) {
+                Log.w(TAG, "FCM 토큰 가져오기 실패", task.exception)
+                return@addOnCompleteListener
+            }
+            val token = task.result
+            Log.d(TAG, "FCM 토큰: $token")
+            saveFcmToken(token)
+        }
+    }
+
+    private fun saveFcmToken(token: String){
+    try{
+        val sharedPrefs = getSharedPreferences("fcm_token", Context.MODE_PRIVATE)
+        with(sharedPrefs.edit()){
+            putString("fcm_token", token)
+            putLong("token_update_time", System.currentTimeMillis())
+            apply()
+        }
+        Log.d(TAG,"FCM 토큰 저장 완료")
+    } catch (e: Exception){
+        Log.e(TAG,"FCM 토큰 저장 실패: ${e.message}")
+
+        }
+    }
+
+
+    //위치 데이터 처리
+    private fun processSensorData(hr: Int, rr: Int, objTemp: Float, ambTemp: Float) {
+        Log.i(TAG, "센서 데이터 처리 완료: HR=$hr, RR=$rr, OBJ=$objTemp, AMB=$ambTemp")
+
         try {
-            val sharedPrefs = getSharedPreferences("fcm_token", Context.MODE_PRIVATE)
+            val sharedPrefs = getSharedPreferences("sensor_data", Context.MODE_PRIVATE)
             with(sharedPrefs.edit()) {
-                putString("fcm_token", token)
-                putLong("token_update_time", System.currentTimeMillis())
+                putInt("last_heart_rate", hr)
+                putInt("last_respiratory_rate", rr)
+                putFloat("last_object_temperature", objTemp)
+                putFloat("last_ambient_temperature", ambTemp)
+                putLong("last_update_time", System.currentTimeMillis())
                 apply()
             }
-            Log.d(TAG, "FCM 토큰을 SharedPreferences에 저장 완료")
         } catch (e: Exception) {
-            Log.e(TAG, "FCM 토큰 저장 실패: ${e.message}")
+
+            Log.e(TAG, "센서 데이터 저장 실패: ${e.message}")
+        }
+    }
+
+    //브로드캐스트 리시버 등록
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private fun registerHealthDataReceiver() {
+        val filter = IntentFilter(ACTION_HEALTH_DATA)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(healthDataReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(healthDataReceiver, filter)
+        }
+        Log.d(TAG, "건강 데이터 리시버 등록 완료")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // ✅ 앱 복귀 시 세션 상태 재검사
+        CoroutineScope(Dispatchers.IO).launch {
+            tokenManager.validateToken()
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-
         try {
             unregisterReceiver(healthDataReceiver)
-            Log.d(TAG, "브로드캐스트 리시버 해제 완료")
         } catch (e: Exception) {
-            Log.e(TAG, "브로드캐스트 리시버 해제 실패: ${e.message}")
+            Log.e(TAG, "리시버 해제 실패: ${e.message}")
         }
-
-        Log.d(TAG, "MainActivity 종료")
     }
 }
+
+
+
+
+

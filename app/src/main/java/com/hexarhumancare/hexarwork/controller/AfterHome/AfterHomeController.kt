@@ -174,7 +174,10 @@ class AfterHomeController(private val context: Context) {
             }
         }
 
-        val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService(), tokenManager)
+        val healthModel = HealthModelImpl(NetworkUtils.getHexarWorkApiService(context,tokenManager),
+            tokenManager
+        )
+
         healthController = HealthDataControllerImpl(healthView, healthModel, tokenManager)
 
         watchHealthDataManager = WatchHealthDataManager(context, healthController)

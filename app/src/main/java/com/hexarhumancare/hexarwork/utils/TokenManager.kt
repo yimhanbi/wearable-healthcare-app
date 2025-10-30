@@ -11,4 +11,12 @@ interface TokenManager {
     fun clearTokens()
     fun hasValidTokens(): Boolean
     suspend fun refreshAccessToken(): Result<String>
+
+
+    fun saveRegisteredDeviceId(deviceId: Int)
+    fun getRegisteredDeviceId(): Int?
+    fun clearRegisteredDeviceId()
+
+
+    fun forceLogout()
 }

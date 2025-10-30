@@ -295,7 +295,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 	private fun setupUserProfileController() {
 		val tokenManager = SharedPreferencesTokenManager(this)
-		val apiService = NetworkUtils.getHexarWorkApiService()
+		val apiService = NetworkUtils.getHexarWorkApiService(this)
 		val userModel = UserModelImpl(apiService)
 		userProfileController = UserProfileControllerImpl(this, userModel, tokenManager)
 	}
@@ -342,7 +342,7 @@ class AfterHomeActivity : ComponentActivity(),
 	private fun setupHealthController() {
 		try {
 			val tokenManager = SharedPreferencesTokenManager(this)
-			val apiService = NetworkUtils.getHexarWorkApiService(tokenManager)
+			val apiService = NetworkUtils.getHexarWorkApiService(this)
 			val healthModel = HealthModelImpl(apiService, tokenManager)
 
 			healthController = HealthDataControllerImpl(this, healthModel, tokenManager)
@@ -1383,7 +1383,7 @@ private fun parseArduinoData(dataString: String) {
 		val accessToken = tokenManager.getAccessToken()
 		
 		if (accessToken != null) {
-			val apiService = NetworkUtils.getHexarWorkApiService()
+			val apiService = NetworkUtils.getHexarWorkApiService(this)
 			LocationHelper.startLocationUpdatesWithServerSave(
 				activity = this,
 				apiService = apiService,

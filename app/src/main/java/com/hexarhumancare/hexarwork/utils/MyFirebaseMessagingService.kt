@@ -67,8 +67,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     Log.w(TAG, "AccessToken이 없어서 FCM 토큰 전송 실패")
                     return@launch
                 }
-                
-                val apiService = NetworkUtils.getHexarWorkApiService()
+
+                val apiService = NetworkUtils.getHexarWorkApiService(this@MyFirebaseMessagingService)
                 val request = FcmTokenRequest(fcm_token = token)
                 
                 val response = apiService.sendFcmToken(

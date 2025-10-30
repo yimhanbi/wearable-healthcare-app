@@ -62,7 +62,7 @@ class RegisterActivity : ComponentActivity(), AuthView {
 
     private fun initializeController() {
         val tokenManager = SharedPreferencesTokenManager(this)
-        val apiService = NetworkUtils.getHexarWorkApiService()
+        val apiService = NetworkUtils.getHexarWorkApiService(this)
         val authModel = AuthModelImpl(apiService)
         authController = AuthControllerImpl(this, authModel, tokenManager)
 

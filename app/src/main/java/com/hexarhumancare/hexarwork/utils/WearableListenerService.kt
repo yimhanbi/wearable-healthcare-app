@@ -97,7 +97,7 @@ class WearableListenerService : WearableListenerService() {
 					return@launch
 				}
 
-				val api = NetworkUtils.getHexarWorkApiService(tokenManager)
+				val api = NetworkUtils.getHexarWorkApiService(this@WearableListenerService)
 				val request = LumbarCreateRequest(
 					fe = feAngle.toDouble(),
 					lb = lbAngle.toDouble(),

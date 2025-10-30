@@ -91,7 +91,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
         }
         profileRefreshRunnable = object : Runnable {
             override fun run() {
-                userProfileController.loadUserProfile()
+                userProfileController.loadUserProfile(showLoading = false, isBackground = true)
                 profileRefreshHandler?.postDelayed(this, PROFILE_REFRESH_INTERVAL)
             }
         }
@@ -140,7 +140,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
     private fun setupUserProfileController() {
         val tokenManager = SharedPreferencesTokenManager(this)
-        val apiService = NetworkUtils.getHexarWorkApiService()
+        val apiService = NetworkUtils.getHexarWorkApiService(this)
         val userModel = UserModelImpl(apiService)
         userProfileController = UserProfileControllerImpl(this, userModel, tokenManager)
     }
