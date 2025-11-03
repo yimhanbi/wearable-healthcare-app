@@ -12,6 +12,19 @@ import java.util.*
 import java.text.SimpleDateFormat
 import java.io.File
 import android.content.Intent
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeScanner
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
+import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
+import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
+import com.hexarhumancare.hexarwork.utils.NetworkUtils
 
 class BeforeHomeController(private val context: Context) {
 
@@ -25,6 +38,23 @@ class BeforeHomeController(private val context: Context) {
     private val sensorDataList = mutableListOf<SensorData>()
     private var dataCollectionJob: Job? = null
     private val coroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    // BLE 스캔 루프
+    private var bluetoothAdapter: BluetoothAdapter? = null
+    private var bluetoothLeScanner: BluetoothLeScanner? = null
+    private var isScanning: Boolean = false
+    private var bleLoopJob: Job? = null
+    private val scanTimeoutMs: Long = 9000L
+    private val loopIntervalMs: Long = 10000L
+
+    // 타겟 식별 기준 (AfterHomeController와 동일 기준 사용)
+    private val UART_SERVICE_UUID = java.util.UUID.fromString("6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
+   // private val DEVICE_NAME = "Nano33_UART"
+   // private val FIXED_MAC_ADDRESS = "3c:70:a2:7f:55:98"
+
+    // 서버에서 조회한 등록된 기기의 UUID (액세스 토큰 기반)
+    private var registeredDeviceUuid: String? = null
+    private val tokenManager: SharedPreferencesTokenManager = SharedPreferencesTokenManager(context)
 
     companion object {
         // Button click messages
@@ -45,6 +75,200 @@ class BeforeHomeController(private val context: Context) {
     fun handleQrScanClick() {
         Log.d(TAG, MSG_QR_SCAN_CLICKED)
         navigateToQrScan()
+    }
+
+    /**
+     * BLE 스캔 루프 시작 (10초 주기, 각 스캔 9초 타임아웃)
+     */
+    fun startBleScanLoop() {
+        if (bleLoopJob != null) return
+        ensureBluetooth()
+        bleLoopJob = coroutineScope.launch {
+            // 스캔 루프 시작 전에 등록된 기기의 UUID를 서버에서 조회
+            loadRegisteredDeviceUuid()
+            try {
+                while (isActive) {
+                    startBleScan()
+                    delay(scanTimeoutMs)
+                    stopBleScan()
+                    delay(loopIntervalMs - scanTimeoutMs)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                Log.d(TAG, "BLE 스캔 루프가 취소되었습니다")
+                // 정상 취소 플로우: 추가 처리 없음
+            } catch (e: Exception) {
+                Log.e(TAG, "BLE 스캔 루프 오류: ${e.message}")
+                delay(loopIntervalMs)
+            }
+        }
+        Log.d(TAG, "BLE 스캔 루프 시작")
+    }
+
+    fun stopBleScanLoop() {
+        bleLoopJob?.cancel()
+        bleLoopJob = null
+        stopBleScan()
+        Log.d(TAG, "BLE 스캔 루프 중지")
+    }
+
+    private fun ensureBluetooth() {
+        if (bluetoothAdapter == null) {
+            val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            bluetoothAdapter = manager.adapter
+        }
+        if (bluetoothLeScanner == null) {
+            bluetoothLeScanner = bluetoothAdapter?.bluetoothLeScanner
+        }
+    }
+
+    private fun startBleScan() {
+        if (isScanning) return
+        val adapter = bluetoothAdapter ?: return
+        if (!adapter.isEnabled) {
+            Log.w(TAG, "블루투스 비활성화 상태")
+            return
+        }
+        Log.d(TAG, "스캔 준비 상태: registeredDeviceUuid=${registeredDeviceUuid}")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (ActivityCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "BLUETOOTH_SCAN 권한 없음")
+                return
+            }
+        } else {
+            if (ActivityCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "ACCESS_FINE_LOCATION 권한 없음")
+                return
+            }
+        }
+        val scanner = bluetoothLeScanner ?: run {
+            Log.w(TAG, "BluetoothLeScanner null")
+            return
+        }
+        val settings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
+        isScanning = true
+        scanner.startScan(null, settings, scanCallback)
+        Log.d(TAG, "BLE 스캔 시작")
+    }
+
+    private fun stopBleScan() {
+        if (!isScanning) return
+        try {
+            bluetoothLeScanner?.stopScan(scanCallback)
+        } catch (_: Exception) {}
+        isScanning = false
+        Log.d(TAG, "BLE 스캔 중지")
+    }
+
+    private val scanCallback = object : ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val device = result.device ?: return
+            val name = device.name
+            val record = result.scanRecord
+            val hasUart = try {
+                record?.serviceUuids?.any { it?.uuid == UART_SERVICE_UUID } == true
+            } catch (_: Exception) { false }
+
+            val targetUuid = registeredDeviceUuid
+            val isMacLike = !targetUuid.isNullOrBlank() && targetUuid.length >= 12 && targetUuid.contains(":")
+            val matchesRegisteredUuid = if (!targetUuid.isNullOrBlank()) {
+                if (isMacLike) {
+                    // 서버가 MAC 형태로 내려줄 경우 BLE 기기의 address와 비교
+                    device.address.equals(targetUuid, ignoreCase = true)
+                } else {
+                    // 이름에 UUID가 포함되거나 동일한 경우 매칭 (디바이스 펌웨어 명명 규칙에 의존)
+                    name?.contains(targetUuid, ignoreCase = true) == true || name?.equals(targetUuid, ignoreCase = true) == true
+                }
+            } else {
+                false
+            }
+
+            // 매칭 기준: 등록된 UUID만 사용
+            val isTarget = matchesRegisteredUuid
+
+            // 부가 진단 로그: RSSI, 서비스 UUID 목록, 제조사 데이터 요약
+            val rssi = result.rssi
+            val serviceUuids = try { record?.serviceUuids?.joinToString() { it.uuid.toString() } } catch (_: Exception) { null }
+            val mfgSummary = try {
+                val m = record?.manufacturerSpecificData
+                if (m != null && m.size() > 0) {
+                    val sb = StringBuilder()
+                    for (i in 0 until m.size()) {
+                        val key = m.keyAt(i)
+                        val bytes = m.valueAt(i)
+                        val hex = bytes?.joinToString(" ") { String.format("%02X", it) } ?: ""
+                        sb.append("[id=").append(key).append(", len=").append(bytes?.size ?: 0).append("] ").append(hex).append(' ')
+                    }
+                    sb.toString()
+                } else null
+            } catch (_: Exception) { null }
+
+            Log.v(TAG, "스캔 결과: name=${name ?: "(null)"}, addr=${device.address}, rssi=${rssi}, hasUart=${hasUart}, targetUuid=${targetUuid}, matchesUuid=${matchesRegisteredUuid}, isTarget=${isTarget}")
+            serviceUuids?.let { Log.v(TAG, "advertised serviceUuids: ${it}") }
+            mfgSummary?.let { Log.v(TAG, "manufacturer data: ${it}") }
+
+            if (isTarget) {
+                Log.d(TAG, "대상 기기 발견: name=${name ?: "(null)"}, addr=${device.address}, hasUart=$hasUart")
+                stopBleScanLoop()
+                // 발견 즉시 AfterHome 으로 이동
+                try {
+                    val intent = Intent(context, AfterHomeActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    context.startActivity(intent)
+                } catch (e: Exception) {
+                    Log.e(TAG, "AfterHome 이동 실패: ${e.message}")
+                }
+            }
+        }
+    }
+
+    /**
+     * 액세스 토큰 기반으로 등록된 단일 기기를 조회 후 UUID를 확보한다.
+     * 네트워크 오류나 미등록 상태는 조용히 무시하고 기존 스캔 기준으로 동작.
+     */
+    private fun loadRegisteredDeviceUuid() {
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                val accessToken = tokenManager.getAccessToken()
+                if (accessToken.isNullOrEmpty()) {
+                    Log.w(TAG, "AccessToken 없음 - 등록 기기 UUID 조회 생략")
+                    return@launch
+                }
+                val api = NetworkUtils.getHexarWorkApiService(context)
+                Log.d(TAG, "등록 단일 조회 호출 시작")
+                val registResp = api.getRegisteredDevice("Bearer $accessToken")
+                if (!registResp.isSuccessful) {
+                    Log.w(TAG, "등록된 기기 조회 실패: http=${registResp.code()}")
+                    return@launch
+                }
+                val registDevice = registResp.body()?.body?.registDevice
+                Log.d(TAG, "등록 단일 조회 응답: registDevice.deviceId=${registDevice?.deviceId}")
+                val deviceId = registDevice?.deviceId
+                if (deviceId == null) {
+                    Log.w(TAG, "등록된 기기 없음(registDevice=null)")
+                    return@launch
+                }
+                Log.d(TAG, "기기 상세 조회 호출 시작: deviceId=${deviceId}")
+                val deviceResp = api.getDeviceById(
+                    authorization = "Bearer $accessToken",
+                    deviceId = deviceId
+                )
+                if (deviceResp.isSuccessful) {
+                    val device = deviceResp.body()?.body?.device
+                    val uuid = device?.uuid
+                    Log.d(TAG, "기기 상세 응답: uuid=${uuid}")
+                    if (!uuid.isNullOrBlank()) {
+                        registeredDeviceUuid = uuid
+                        Log.d(TAG, "등록 기기 UUID 확보: $uuid")
+                    }
+                } else {
+                    Log.w(TAG, "Device 상세 조회 실패: http=${deviceResp.code()}")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "등록 기기 UUID 조회 중 오류: ${e.message}")
+            }
+        }
     }
 
     /**

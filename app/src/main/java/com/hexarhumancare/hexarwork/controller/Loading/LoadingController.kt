@@ -16,6 +16,12 @@ class LoadingController(private val context: Context) {
     private val TAG = "LoadingController"
     private val handler = Handler(Looper.getMainLooper())
     private val tokenManager = SharedPreferencesTokenManager(context)
+    private val coroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var currentJob: Job? = null
+    private var hasNavigated = false
+    private var isLoadingStarted = false
+    private var isCheckingSession = false
+    private var isCompleteCalled = false
 
     companion object {
         private const val LOGO_DURATION = 1200L // 로고 최소 표시 시간 (1.2초)
@@ -23,17 +29,40 @@ class LoadingController(private val context: Context) {
     }
 
     fun startLoading(onLoadingComplete: () -> Unit) {
-        Log.d(TAG, "로딩 시작")
-
+        if (isLoadingStarted) {
+            Log.w(TAG, "이미 로딩 시작됨 - 중복 호출 방지")
+            return
+        }
+        isLoadingStarted = true
+        
+        // 기존 지연 작업 취소 (중복 스케줄 방지)
+        handler.removeCallbacksAndMessages(null)
+        
         handler.postDelayed({
-            CoroutineScope(Dispatchers.Main).launch {
+            currentJob = coroutineScope.launch {
                 // 로고 최소 표시 후 세션 체크 시작
                 checkSessionAndDevice(onLoadingComplete)
+            }.also { job ->
+                job.invokeOnCompletion { throwable ->
+                    if (throwable != null && throwable !is CancellationException) {
+                        Log.e(TAG, "세션 체크 코루틴 완료(에러): ${throwable.message}")
+                    }
+                    if (job == currentJob) {
+                        currentJob = null
+                    }
+                }
             }
         }, LOGO_DURATION)
     }
 
     private suspend fun checkSessionAndDevice(onLoadingComplete: () -> Unit) {
+        if (isCheckingSession) {
+            Log.w(TAG, "이미 세션 체크 진행 중 - 중복 실행 방지")
+            return
+        }
+        isCheckingSession = true
+        isCompleteCalled = false
+        
         try {
             Log.d(TAG, "세션 및 기기 등록 상태 확인 중...")
 
@@ -42,67 +71,116 @@ class LoadingController(private val context: Context) {
             }
 
             delay(200) // refresh 반영 대기
+            // 네비게이션 완료 여부 체크 (취소되었을 수 있음)
+            if (hasNavigated) {
+                Log.d(TAG, "이미 네비게이션 완료 - 추가 처리 중단")
+                return
+            }
             val accessToken = tokenManager.getAccessToken()
-            var deviceId = tokenManager.getRegisteredDeviceId()
+            var deviceId: Int? = null
 
             // 추가 UX용 딜레이 (전환이 너무 갑작스럽지 않도록)
             delay(EXTRA_DELAY)
+            // 딜레이 후에도 네비게이션 체크
+            if (hasNavigated) {
+                Log.d(TAG, "딜레이 중 네비게이션 완료 - 추가 처리 중단")
+                return
+            }
 
             if (accessToken.isNullOrEmpty()) {
                 Log.w(TAG, "AccessToken 없음 → LoginActivity 이동")
                 navigateTo(LoginActivity::class.java)
-                onLoadingComplete()
+                safeCallOnComplete(onLoadingComplete)
                 return
             }
 
-            // 로컬에 기기ID 없으면 서버에서 조회시도
-            if (deviceId == null) {
-                try {
-                    val api = com.hexarhumancare.hexarwork.utils.NetworkUtils.getHexarWorkApiService(context)
-                    // 예시는 device_id = 1부터 20까지 시도하는 형태, 실제로는 리스트 조회 API 추천
-                    for (id in 1..20) {
-                        val resp = withContext(Dispatchers.IO) {
-                            api.getDeviceById("Bearer $accessToken", id)
+            // 네트워크 호출 전 네비게이션 체크
+            if (hasNavigated) {
+                Log.d(TAG, "네트워크 호출 전 네비게이션 완료 - 추가 처리 중단")
+                return
+            }
+
+            // 항상 서버에서 등록된 단일 기기 조회로 결정 (로컬 캐시 무시)
+            try {
+                val api = com.hexarhumancare.hexarwork.utils.NetworkUtils.getHexarWorkApiService(context)
+                val resp = withContext(Dispatchers.IO) { api.getRegisteredDevice("Bearer $accessToken") }
+                // 네트워크 호출 후 네비게이션 체크
+                if (hasNavigated) {
+                    Log.d(TAG, "네트워크 호출 후 네비게이션 완료 - 추가 처리 중단")
+                    return
+                }
+                if (resp.isSuccessful) {
+                    val apiResponse = resp.body()
+                    if (apiResponse != null && apiResponse.code == 200) {
+                        val registDevice = apiResponse.body.registDevice
+                        deviceId = registDevice?.deviceId
+                        if (deviceId != null) {
+                            Log.d(TAG, "등록된 기기 감지(device_id=$deviceId) → BeforeHome 이동 후 BLE 스캔")
+                            navigateTo(BeforeHomeActivity::class.java)
+                        } else {
+                            Log.w(TAG, "등록된 기기 없음(바디 비어있음) → BeforeHome 이동")
+                            navigateTo(BeforeHomeActivity::class.java)
                         }
-                        if (resp.isSuccessful && resp.body()?.body?.device != null) {
-                            deviceId = id
-                            tokenManager.saveRegisteredDeviceId(id)
-                            Log.d(TAG, "(서버검증) 등록기기 감지: $deviceId → AfterHome 이동")
-                            navigateTo(AfterHomeActivity::class.java)
-                            onLoadingComplete()
-                            return
-                        }
+                    } else if (apiResponse?.code == 404) {
+                        Log.w(TAG, "등록된 기기 없음(404) → BeforeHome 이동")
+                        navigateTo(BeforeHomeActivity::class.java)
+                    } else {
+                        Log.w(TAG, "예상치 못한 응답 → BeforeHome 이동: code=${apiResponse?.code}")
+                        navigateTo(BeforeHomeActivity::class.java)
                     }
-                    Log.w(TAG, "등록기기 없음(서버도 확인 못함) → BeforeHome 이동")
-                    navigateTo(BeforeHomeActivity::class.java)
-                } catch (e: Exception) {
-                    Log.e(TAG, "기기 서버 조회 실패: ${e.message}")
+                } else {
+                    Log.e(TAG, "HTTP 실패(${resp.code()}) → BeforeHome 이동")
                     navigateTo(BeforeHomeActivity::class.java)
                 }
-                onLoadingComplete()
-                return
+            } catch (e: Exception) {
+                Log.e(TAG, "등록된 기기 조회 실패: ${e.message}")
+                navigateTo(BeforeHomeActivity::class.java)
             }
-
-            Log.d(TAG, "기기 등록 확인 완료 (ID=$deviceId) → AfterHomeActivity 이동")
-            navigateTo(AfterHomeActivity::class.java)
-            onLoadingComplete()
+            safeCallOnComplete(onLoadingComplete)
+            return
 
         } catch (e: Exception) {
             Log.e(TAG, "자동 로그인 체크 실패: ${e.message}", e)
-            navigateTo(LoginActivity::class.java)
-            onLoadingComplete()
+            // 이미 navigateTo()가 호출되었을 수 있으므로 확인
+            if (!hasNavigated) {
+                navigateTo(LoginActivity::class.java)
+            }
+            safeCallOnComplete(onLoadingComplete)
+        } finally {
+            isCheckingSession = false
         }
     }
 
     private fun navigateTo(target: Class<*>) {
+        if (hasNavigated) {
+            Log.w(TAG, "이미 네비게이션 완료 - 중복 이동 방지")
+            return
+        }
+        hasNavigated = true
         val intent = Intent(context, target).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         context.startActivity(intent)
+        // 네비게이션 후 코루틴 취소하여 추가 실행 방지
+        currentJob?.cancel()
+    }
+    
+    private fun safeCallOnComplete(onLoadingComplete: () -> Unit) {
+        if (!isCompleteCalled) {
+            isCompleteCalled = true
+            onLoadingComplete()
+        } else {
+            Log.w(TAG, "onLoadingComplete 이미 호출됨 - 중복 호출 방지")
+        }
     }
 
     fun cleanup() {
         handler.removeCallbacksAndMessages(null)
+        coroutineScope.cancel()
+        hasNavigated = false
+        isLoadingStarted = false
+        isCheckingSession = false
+        isCompleteCalled = false
         Log.d(TAG, "LoadingController 정리 완료")
     }
 }

@@ -106,18 +106,37 @@ class SharedPreferencesTokenManager(private val context: Context) : TokenManager
         }
     }
 
-    // 세션 만료 시 Login 화면 이동
     override fun forceLogout() {
         try {
             clearTokens()
             clearRegisteredDeviceId()
+
+            Log.w(
+                "TokenManager",
+                "세션 만료 → LoginActivity로 이동 준비 (Context: ${context.javaClass.simpleName})"
+            )
+
             val intent = Intent(context, LoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
-            context.startActivity(intent)
-            Log.w("TokenManager", "세션 만료 -> LoginActivity로 강제 이동")
+
+            when (context) {
+                is android.app.Activity -> {
+                    // Activity context일 때: 안전하게 전환
+                    context.startActivity(intent)
+                    context.finish()
+                    Log.d("TokenManager", "Activity Context에서 Logout 처리 완료")
+                }
+
+                else -> {
+                    // ApplicationContext일 때
+                    context.startActivity(intent)
+                    Log.d("TokenManager", "Application Context에서 Logout 처리 완료")
+                }
+            }
+
         } catch (e: Exception) {
-            Log.e("TokenManager", "LoginActivity 이동 실패: ${e.message}")
+            Log.e("TokenManager", "LoginActivity 이동 실패: ${e.message}", e)
         }
     }
 

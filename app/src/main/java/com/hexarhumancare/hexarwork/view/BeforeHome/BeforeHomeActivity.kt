@@ -123,10 +123,20 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 	override fun onResume() {
 		super.onResume()
 		startPeriodicProfileRefresh()
+        try {
+            beforeHomeController.startBleScanLoop()
+        } catch (e: Exception) {
+            Log.e(TAG, "BLE 스캔 루프 시작 실패", e)
+        }
 	}
 
 	override fun onPause() {
-		stopPeriodicProfileRefresh()
+        stopPeriodicProfileRefresh()
+        try {
+            beforeHomeController.stopBleScanLoop()
+        } catch (e: Exception) {
+            Log.e(TAG, "BLE 스캔 루프 중지 실패", e)
+        }
 		super.onPause()
 	}
 
