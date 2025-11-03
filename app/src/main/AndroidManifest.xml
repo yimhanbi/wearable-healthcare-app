@@ -67,6 +67,7 @@
         <activity
             android:name="com.hexarhumancare.hexarwork.view.Loading.LoadingActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.HexarWorkDemo" />
 
         <!-- 로그인 화면 -->

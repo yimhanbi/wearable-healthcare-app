@@ -94,48 +94,34 @@ object QRDataUtils {
 
     data class ParsedHexar(val macAddress: String, val hexarId: String)
 
+    /**
+     * QR 코드에서 UUID만 추출 (새로운 로직)
+     * UUID 형식만 지원: ^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$
+     * @param qr QR 코드 문자열
+     * @return UUID 문자열, 파싱 실패 시 null
+     */
+    fun parseUuidFromQr(qr: String): String? {
+        val raw = qr.trim()
+        val uuidPattern = Regex("^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
+        return if (uuidPattern.matches(raw)) {
+            raw
+        } else {
+            null
+        }
+    }
 
-
+    /**
+     * 레거시 파싱 함수 (하위 호환성 유지)
+     * @deprecated UUID 형식만 사용하도록 parseUuidFromQr 사용 권장
+     */
+    @Deprecated("Use parseUuidFromQr instead. Legacy formats are no longer supported.")
     fun parseHexarHC(qr: String): ParsedHexar? {
         val raw = qr.trim()
 
-        // 1) Legacy protocol: Hexar_HC_AABBCCDDEEFF_XXXXXXXX
-        if (raw.startsWith(LEGACY_PREFIX)) {
-            val body = raw.removePrefix(LEGACY_PREFIX)
-            val parts = body.split("_")
-            if (parts.size != 2) return null
-            val macNoColon = parts[0]
-            val hexarId = parts[1]
-            if (!macNoColon.matches(Regex("^[A-Fa-f0-9]{12}$"))) return null
-            val mac = macNoColon.chunked(2).joinToString(":") { it.uppercase() }
-            return ParsedHexar(macAddress = mac, hexarId = hexarId)
-        }
-
-        // 2) Simplified protocol: hexarhc_{BLE_ADDRESS}
-        val lower = raw.lowercase()
-        if (lower.startsWith("hexarhc_")) {
-            val addr = raw.substringAfter("_").trim()
-            val mac = when {
-                // AA:BB:CC:DD:EE:FF
-                addr.matches(Regex("^[A-Fa-f0-9]{2}(:[A-Fa-f0-9]{2}){5}$")) -> addr.uppercase()
-                // AABBCCDDEEFF
-                addr.matches(Regex("^[A-Fa-f0-9]{12}$")) -> addr.chunked(2).joinToString(":") { it.uppercase() }
-                else -> return null
-            }
-            return ParsedHexar(macAddress = mac, hexarId = "")
-        }
-
-        val uuidPatterns = Regex("^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
-        if (uuidPatterns.matches(raw)) {
-
-            val cleanUuid = raw.replace("-","").uppercase()
-            val seed = macToSeed(cleanUuid)
-            val rng = SeededRandom(seed)
-            val generatedId = rng.nextString(8,"0123456789ABCDEF")
-
-            android.util.Log.d("QRDataUtils", "UUID QR 감지됨 -> Hexar ID 자동 생성: $generatedId")
-
-            return ParsedHexar(macAddress = raw, hexarId = generatedId)
+        // UUID 형식만 파싱
+        val uuidPattern = Regex("^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
+        if (uuidPattern.matches(raw)) {
+            return ParsedHexar(macAddress = raw, hexarId = "")
         }
 
         return null

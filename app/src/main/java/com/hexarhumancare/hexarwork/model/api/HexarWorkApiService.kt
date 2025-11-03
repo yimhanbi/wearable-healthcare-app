@@ -17,6 +17,10 @@ import com.hexarhumancare.hexarwork.model.location.LocationCreateRequest
 import com.hexarhumancare.hexarwork.model.device.CreateDeviceRequest
 import com.hexarhumancare.hexarwork.model.device.CreateDeviceResponse
 import com.hexarhumancare.hexarwork.model.device.DeviceResponse
+import com.hexarhumancare.hexarwork.model.device.DeviceByUuidResponse
+import com.hexarhumancare.hexarwork.model.device.RegisterDeviceRequest
+import com.hexarhumancare.hexarwork.model.device.RegisterDeviceResponse
+import com.hexarhumancare.hexarwork.model.device.RegisteredDeviceOneResponse
 import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
 import com.hexarhumancare.hexarwork.utils.LumbarCreateResponse
 import retrofit2.Response
@@ -154,9 +158,48 @@ interface HexarWorkApiService {
         @Header("authorization") authorization: String,
         @Body request: CreateDeviceRequest
     ): Response<ApiResponse<CreateDeviceResponse>>
+
     @GET("device/one/id")
     suspend fun getDeviceById(
         @Header("authorization") authorization: String,
         @Query("device_id") deviceId: Int
     ): Response<DeviceResponse>
+
+    /**
+     * UUID 기반 단일 기기 조회 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param uuid 기기 UUID
+     * @return 기기 조회 응답
+     */
+    @GET("device/one/uuid")
+    suspend fun getDeviceByUuid(
+        @Header("authorization") authorization: String,
+        @Query("uuid") uuid: String
+    ): Response<ApiResponse<DeviceByUuidResponse>>
+
+    /**
+     * 등록된 기기 추가 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     * @param request 기기 등록 요청 데이터 (device_id)
+     * @return 기기 등록 응답
+     */
+    @PUT("device/regist/create")
+    @Headers(
+        "Content-Type: application/json",
+        "Accept: application/json"
+    )
+    suspend fun registerDevice(
+        @Header("authorization") authorization: String,
+        @Body request: RegisterDeviceRequest
+    ): Response<ApiResponse<RegisterDeviceResponse>>
+
+    /**
+     * 사용자 AccessToken 기반 등록된 단일 기기 조회 API
+     * @param authorization Bearer 토큰 (예: "Bearer {AccessToken}")
+     */
+    @GET("device/regist/one/token")
+    suspend fun getRegisteredDevice(
+        @Header("authorization") authorization: String
+    ): Response<ApiResponse<RegisteredDeviceOneResponse>>
+
 }

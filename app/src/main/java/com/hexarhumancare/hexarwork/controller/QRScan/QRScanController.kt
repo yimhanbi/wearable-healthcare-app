@@ -71,40 +71,45 @@ class QRScanController(
                     .build()
                     .also {
                         it.setAnalyzer(cameraExecutor, QRCodeAnalyzer { qrCode ->
-                            Log.d(TAG,"QR 인식됨: $qrCode")
+                            Log.d(TAG, "QR 인식됨: $qrCode")
 
-                            val parsed = QRDataUtils.parseHexarHC(qrCode)
-                            if (parsed == null){
-                                Log.e(TAG,"QR 파싱 실패, 형식 불일치: $qrCode")
-                                onError("유효하지 않은 QR 코드 형식입니다")
-                            } else {
-                                Log.d(TAG,"QR 파싱 성공 - MAC 주소: 않은 QR 코드 형식입니다\" ${parsed.macAddress}, Hexar ID: ${parsed.hexarId}")
-                                onQRCodeDetected ("${parsed.macAddress}|$qrCode")
+                            val uuidRegex = Regex("^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
+                            val macRegex = Regex("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
+                            val code = qrCode.trim()
 
-
-                                val deviceController = DeviceController(context)
-                                deviceController.createDevice(
-                                    uuid = parsed.macAddress,
-                                    name = if (parsed.hexarId.isNotEmpty()) parsed.hexarId else "",
-                                    onSuccess = {
-                                        Toast.makeText(
-                                            context,
-                                            "기기가 성공적으로 추가되었습니다",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-
-                                        //AfterHome view 로 이동
-                                        val intent = Intent(context, AfterHomeActivity::class.java)
-                                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                        context.startActivity(intent)
-                                    },
-                                    onError = { error->
-                                        Toast.makeText(context, "기기 등록이 실패하였습니다: $error", Toast.LENGTH_LONG).show()
-
-
-                                    }
-                                )
+                            if (!uuidRegex.matches(code) && !macRegex.matches(code)) {
+                                Log.e(TAG, "지원하지 않는 QR 형식: $qrCode")
+                                onError("유효하지 않은 QR 코드 형식입니다 (UUID 또는 MAC 필요)")
+                                return@QRCodeAnalyzer
                             }
+
+                            val deviceController = DeviceController(context)
+                            deviceController.registerDeviceFromUuid(
+                                uuid = code,
+                                onSuccess = {
+                                    Toast.makeText(
+                                        context,
+                                        "기기가 성공적으로 추가되었습니다",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    val intent = Intent(context, AfterHomeActivity::class.java)
+                                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                    context.startActivity(intent)
+                                },
+                                onError = { error ->
+                                    val msg = if (error.contains("이미 등록된 기기")) {
+                                        "이미 등록된 기기입니다"
+                                    } else {
+                                        "기기 등록이 실패하였습니다: $error"
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        msg,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            )
                         })
                     }
                 

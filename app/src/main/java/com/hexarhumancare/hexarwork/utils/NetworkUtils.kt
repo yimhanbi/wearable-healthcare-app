@@ -1,6 +1,8 @@
 package com.hexarhumancare.hexarwork.utils
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.hexarhumancare.hexarwork.model.api.HexarWorkApiService
 import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
@@ -104,5 +106,18 @@ object NetworkUtils {
             .build()
 
         return retrofit.create(HexarWorkApiService::class.java)
+    }
+
+    /**
+     * Check current network availability.
+     */
+    fun isNetworkAvailable(context: Context): Boolean {
+        val connectivityManager: ConnectivityManager =
+            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = connectivityManager.activeNetwork ?: return false
+        val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
+        val hasInternet: Boolean = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val isValidated: Boolean = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return hasInternet && isValidated
     }
 }
