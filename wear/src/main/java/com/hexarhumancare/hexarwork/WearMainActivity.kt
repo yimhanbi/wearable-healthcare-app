@@ -16,14 +16,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import com.hexarhumancare.hexarwork.controller.SensorController
 import com.hexarhumancare.hexarwork.controller.service.SensorForegroundService
 import com.hexarhumancare.hexarwork.model.SensorData
 import com.hexarhumancare.hexarwork.controller.helper.WearableDataSender
 
 class WearMainActivity : ComponentActivity() {
 
-    private lateinit var sensorController: SensorController
     private var isTracking = false
 
     private lateinit var tvStatus: TextView
@@ -72,10 +70,9 @@ class WearMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wear_main)
 
-        //화면 꺼짐 방지 플래그 추가 
+        //화면 꺼짐 방지 플래그 추가
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        sensorController = SensorController(this)
         initializeViews()
         setupClickListeners()
         // Service broadcasts will feed the UI; observing local controller is optional
@@ -111,17 +108,12 @@ class WearMainActivity : ComponentActivity() {
         }
 
         btnClearData.setOnClickListener {
-            sensorController.clearDataHistory()
             resetSensorDataDisplay()
-            Toast.makeText(this, "센서 데이터 초기화 완료", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "센서 데이터 초기화", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun observeSensorData() {
-        sensorController.getSensorData().observe(this) { data ->
-            if (isTracking && data.isValid()) updateSensorDataDisplay(data)
-        }
-    }
+    private fun observeSensorData() { /* no-op: service drives UI via broadcasts */ }
 
     private fun updateSensorDataDisplay(data: SensorData) {
         tvHeartRate.text = if (data.heartRate != -1) "심박수: ${data.heartRate} bpm" else "심박수: --"
@@ -207,7 +199,6 @@ class WearMainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (isTracking) stopService(Intent(this, com.hexarhumancare.hexarwork.controller.service.SensorForegroundService::class.java))
-        sensorController.onDestroy()
         try { unregisterReceiver(sensorDataReceiver) } catch (_: Exception) {}
     }
 }
