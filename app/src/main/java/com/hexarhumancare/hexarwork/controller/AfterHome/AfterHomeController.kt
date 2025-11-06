@@ -16,6 +16,11 @@ import com.hexarhumancare.hexarwork.utils.WearableListenerService
 import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
 import com.hexarhumancare.hexarwork.utils.WatchHealthDataManager
+import com.hexarhumancare.hexarwork.utils.LumbarCreateRequest
+import com.hexarhumancare.hexarwork.utils.LumbarAngleItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataController
 import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataControllerImpl
 import com.hexarhumancare.hexarwork.model.health.HealthModelImpl
@@ -91,6 +96,11 @@ class AfterHomeController(private val context: Context) {
     // 현재 헬스 데이터 상태
     private var currentHealthData = HealthDataState()
     private var lumbarAngleSmoothed: Double? = null
+    
+    // 허리각도 서버 전송 관련
+    private var lastLumbarSentAtMs: Long = 0L
+    private val lumbarSendIntervalMs: Long = 1000L // 1초 간격
+    private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
     // RX characteristic and start trigger management
     private var rxCharacteristicRef: BluetoothGattCharacteristic? = null
@@ -684,8 +694,9 @@ class AfterHomeController(private val context: Context) {
         try {
             var lumbarAngle = 0
             var lumbarAngleFloat: Float? = null
+            var lbAngleFloat: Float? = null
             var freeFallFlag = false
-            Log.d(TAG, "Lumbar Raw Data = $data")
+            Log.d(TAG, "[BLE 수신] 원본 데이터: $data")
             
             // 원본 데이터를 그대로 브로드캐스트 (모든 필드 포함)
             broadcastOriginalArduinoData(data)
@@ -706,11 +717,20 @@ class AfterHomeController(private val context: Context) {
 
                     // angle 키 탐색 (우선순위: angle, LumbarAngle, LumbarFEAng)
                     val angleStr = dataMap.entries.firstOrNull {
-                        it.key.equals("angle", true) || it.key.equals("LumbarAngle", true) || it.key.equals("LumbarFEAng", true)
+                        it.key.equals("angle", true) || it.key.equals("LumbarAngle", true) || it.key.equals("LumbarFEAng", true) || it.key.equals("feAngle", true)
                     }?.value
                     angleStr?.toFloatOrNull()?.let {
                         lumbarAngleFloat = it
                         lumbarAngle = it.roundToInt()
+                    }
+                    
+                    // lbAngle 키 탐색 (LumbarLBAng, lbAngle)
+                    val lbAngleStr = dataMap.entries.firstOrNull {
+                        it.key.equals("lbAngle", true) || it.key.equals("LumbarLBAng", true) || it.key.equals("LBAng", true)
+                    }?.value
+                    lbAngleStr?.toFloatOrNull()?.let {
+                        lbAngleFloat = it
+                        Log.d(TAG, "[lbAngle 파싱] 파이프 형식: key=${dataMap.entries.firstOrNull { it.key.equals("lbAngle", true) || it.key.equals("LumbarLBAng", true) || it.key.equals("LBAng", true) }?.key}, value=$lbAngleStr → lbAngle=$it")
                     }
 
                     // 낙상 플래그 탐색 (fall, freeFall, freeFallFlag)
@@ -718,11 +738,15 @@ class AfterHomeController(private val context: Context) {
                         it.key.equals("fall", true) || it.key.equals("freeFall", true) || it.key.equals("freeFallFlag", true)
                     }?.value
                     if (fallStr != null) {
+                        val beforeFlag = freeFallFlag
                         freeFallFlag = when (fallStr.trim()) {
                             "1" -> true
                             "0" -> false
                             else -> fallStr.equals("true", true)
                         }
+                        Log.d(TAG, "[낙상플래그 파싱] 파이프 형식: key=${dataMap.entries.firstOrNull { it.key.equals("fall", true) || it.key.equals("freeFall", true) || it.key.equals("freeFallFlag", true) }?.key}, value=$fallStr → freeFallFlag=$freeFallFlag (변경: ${beforeFlag != freeFallFlag})")
+                    } else {
+                        Log.d(TAG, "[낙상플래그 파싱] 파이프 형식: fall/freeFall/freeFallFlag 키를 찾지 못함. 사용 가능한 키: ${dataMap.keys.joinToString(", ")}")
                     }
 
                     // elapse 로그 참고용
@@ -734,17 +758,31 @@ class AfterHomeController(private val context: Context) {
 
             // 텍스트 키-값 정규식 파싱 (파이프 파싱 실패 시)
             if (lumbarAngleFloat == null) {
-                val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+                val angleMatch = Regex("(?i)(?:Lumbar(?:FE)?Ang(?:le)?|angle|feAngle)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
                 if (angleMatch != null) {
                     lumbarAngleFloat = angleMatch.groupValues[1].toFloatOrNull()
                     lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
                 }
             }
-
-                val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
-                if (freeFallMatch != null) {
-                    freeFallFlag = freeFallMatch.groupValues[1] == "1"
+            
+            // lbAngle 정규식 파싱
+            if (lbAngleFloat == null) {
+                val lbAngleMatch = Regex("(?i)(?:LumbarLBAng|lbAngle|LBAng)\\s*[:=]\\s*([+-]?\\d+(?:\\.\\d+)?)").find(data)
+                if (lbAngleMatch != null) {
+                    lbAngleFloat = lbAngleMatch.groupValues[1].toFloatOrNull()
+                    Log.d(TAG, "[lbAngle 파싱] 정규식: 매칭=${lbAngleMatch.value} → lbAngle=$lbAngleFloat")
                 }
+            }
+
+            // 낙상 플래그 정규식 파싱
+            val beforeFlag = freeFallFlag
+            val freeFallMatch = Regex("(?i)free\\s*fall(?:Flag)?\\s*[:=]\\s*([01])").find(data)
+            if (freeFallMatch != null) {
+                freeFallFlag = freeFallMatch.groupValues[1] == "1"
+                Log.d(TAG, "[낙상플래그 파싱] 정규식: 매칭=${freeFallMatch.value} → freeFallFlag=$freeFallFlag (변경: ${beforeFlag != freeFallFlag})")
+            } else {
+                Log.d(TAG, "[낙상플래그 파싱] 정규식: freeFall(?:Flag)? 패턴을 찾지 못함")
+            }
 
             // JSON 폴백
             if (lumbarAngleFloat == null) {
@@ -763,9 +801,23 @@ class AfterHomeController(private val context: Context) {
                         } else if (obj.has("angle")) {
                             lumbarAngleFloat = obj.optDouble("angle").toFloat()
                             lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
+                        } else if (obj.has("feAngle")) {
+                            lumbarAngleFloat = obj.optDouble("feAngle").toFloat()
+                            lumbarAngle = ((lumbarAngleFloat ?: 0f)).roundToInt()
                         }
+                        
+                        // lbAngle JSON 파싱
+                        if (obj.has("LumbarLBAng")) {
+                            lbAngleFloat = obj.optDouble("LumbarLBAng").toFloat()
+                            Log.d(TAG, "[lbAngle 파싱] JSON: LumbarLBAng=${obj.optDouble("LumbarLBAng")} → lbAngle=$lbAngleFloat")
+                        } else if (obj.has("lbAngle")) {
+                            lbAngleFloat = obj.optDouble("lbAngle").toFloat()
+                            Log.d(TAG, "[lbAngle 파싱] JSON: lbAngle=${obj.optDouble("lbAngle")} → lbAngle=$lbAngleFloat")
+                        }
+                        val beforeFlag = freeFallFlag
                         if (obj.has("freeFallFlag")) {
                             freeFallFlag = obj.optInt("freeFallFlag", 0) == 1
+                            Log.d(TAG, "[낙상플래그 파싱] JSON: freeFallFlag=${obj.optInt("freeFallFlag", 0)} → freeFallFlag=$freeFallFlag (변경: ${beforeFlag != freeFallFlag})")
                         } else if (obj.has("freeFall")) {
                             val v = obj.opt("freeFall")
                             freeFallFlag = when (v) {
@@ -774,15 +826,18 @@ class AfterHomeController(private val context: Context) {
                                 is String -> v.trim().equals("1", true) || v.trim().equals("true", true)
                                 else -> false
                             }
+                            Log.d(TAG, "[낙상플래그 파싱] JSON: freeFall=$v → freeFallFlag=$freeFallFlag (변경: ${beforeFlag != freeFallFlag})")
+                        } else {
+                            Log.d(TAG, "[낙상플래그 파싱] JSON: freeFallFlag/freeFall 키 없음. 사용 가능한 키: ${obj.keys().asSequence().joinToString(", ")}")
                         }
                     }
                 } catch (_: JSONException) {}
             }
 
             if (lumbarAngleFloat != null) {
-                Log.d(TAG, "파싱된 허리각: int=$lumbarAngle, raw=${lumbarAngleFloat}")
+                Log.d(TAG, "파싱된 허리각: fe=$lumbarAngle (raw=${lumbarAngleFloat}), lb=${lbAngleFloat ?: 0f}, 낙상플래그=$freeFallFlag")
             } else {
-                Log.w(TAG, "허리각 값을 파싱하지 못했습니다.")
+                Log.w(TAG, "허리각 값을 파싱하지 못했습니다. 낙상플래그=$freeFallFlag")
             }
 
             // 데이터 검증 및 반영
@@ -795,6 +850,11 @@ class AfterHomeController(private val context: Context) {
                     freeFallDetected = freeFallFlag
                 )
                 saveHealthDataToServer(lumbarAngle = lumbarAngle)
+                
+                // 허리각도 서버 전송 (1초 간격 제한)
+                lumbarAngleFloat?.let { feAngle ->
+                    trySendLumbarToServer(feAngle, lbAngleFloat ?: 0f, freeFallFlag)
+                }
 
                 // UI에 소수 포함 허리각 브로드캐스트 + 직접 콜백
                 try {
@@ -961,6 +1021,47 @@ class AfterHomeController(private val context: Context) {
     private fun fetchLatestHealthData() {
         // 코루틴 기반 컨트롤러에 위임
         healthController.loadLatestHealthData()
+    }
+    
+    /**
+     * 허리각도 서버 전송 (1초 간격 제한)
+     */
+    private fun trySendLumbarToServer(feAngle: Float, lbAngle: Float, fall: Boolean) {
+        val now: Long = System.currentTimeMillis()
+        val elapsed: Long = now - lastLumbarSentAtMs
+        if (elapsed < lumbarSendIntervalMs) {
+            Log.v(TAG, "[허리각도 서버 전송] 스킵: ${elapsed}ms < ${lumbarSendIntervalMs}ms (최소 간격)")
+            return
+        }
+
+        coroutineScope.launch {
+            try {
+                val accessToken = tokenManager.getAccessToken()
+                if (accessToken.isNullOrEmpty()) {
+                    Log.w(TAG, "[허리각도 서버 전송] AccessToken 없음 - 업로드 스킵")
+                    return@launch
+                }
+
+                val api = NetworkUtils.getHexarWorkApiService(context)
+                val angleItem = LumbarAngleItem(
+                    fe = feAngle.toDouble(),
+                    lb = lbAngle.toDouble(),
+                    fall = fall
+                )
+                val request = LumbarCreateRequest(
+                    angles = listOf(angleItem)
+                )
+                val res = api.createLumbarData("Bearer $accessToken", request)
+                if (res.isSuccessful) {
+                    lastLumbarSentAtMs = now
+                    Log.d(TAG, "[허리각도 서버 전송] 성공: fe=$feAngle, lb=$lbAngle, fall=$fall")
+                } else {
+                    Log.w(TAG, "[허리각도 서버 전송] 실패: code=${res.code()}")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "[허리각도 서버 전송] 오류: ${e.message}", e)
+            }
+        }
     }
 
     /**

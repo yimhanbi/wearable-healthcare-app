@@ -48,11 +48,13 @@ class LumbarControllerImpl(
                 // 액세스 토큰 가져오기 (실제 구현에서는 TokenManager 사용)
                 val accessToken = "Bearer YOUR_ACCESS_TOKEN_HERE" // TODO: 실제 토큰 관리 로직 구현
                 
-                val request = LumbarCreateRequest(
+                val angleItem = com.hexarhumancare.hexarwork.utils.LumbarAngleItem(
                     fe = fe,
                     lb = lb,
-                    rot = rot,
-                    rpe = rpe
+                    fall = false  // TODO: 낙상 플래그는 별도 파라미터로 받거나 계산 필요
+                )
+                val request = LumbarCreateRequest(
+                    angles = listOf(angleItem)
                 )
 
                 val result = lumbarDataModel.createLumbarData(accessToken, request)
