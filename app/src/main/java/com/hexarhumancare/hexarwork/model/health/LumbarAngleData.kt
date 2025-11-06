@@ -10,14 +10,13 @@ data class LumbarAngleData(
     val timestamp: Long,
     val feAngle: Float,    // Flexion-Extension Angle (전후 굴곡각)
     val lbAngle: Float,    // Lateral Bending Angle (좌우 측굴각)
-    val rotAngle: Float,   // Rotation Angle (회전각)
     val freeFallFlag: Int  // 낙상 감지 플래그 (0: 정상, 1: 낙상 감지)
 ) {
     /**
      * CSV 행 데이터로 변환
      */
     fun toCsvRow(): String {
-        return "$timestamp,$feAngle,$lbAngle,$rotAngle,$freeFallFlag"
+        return "$timestamp,$feAngle,$lbAngle,$freeFallFlag"
     }
 
     companion object {
@@ -39,7 +38,6 @@ data class LumbarAngleData(
                 var sampleTime: Long = 0
                 var feAngle: Float = 0f
                 var lbAngle: Float = 0f
-                var rotAngle: Float = 0f
                 var freeFallFlag: Int = 0
 
                 // 파이프 형식 파싱 (|elapsed:0|angle:74.00|fall:0)
@@ -57,8 +55,11 @@ data class LumbarAngleData(
                                     "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
                                     "feAngle" -> feAngle = value.toFloatOrNull() ?: 0f
                                     "lbAngle" -> lbAngle = value.toFloatOrNull() ?: 0f
-                                    "rotAngle" -> rotAngle = value.toFloatOrNull() ?: 0f
-                                    "fall" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                    "fall" -> {
+                                        val oldFlag = freeFallFlag
+                                        freeFallFlag = value.toIntOrNull() ?: 0
+                                        Log.d("LumbarAngleData", "[낙상플래그 파싱] 파이프 형식: fall=$value → freeFallFlag=$freeFallFlag (변경: ${oldFlag != freeFallFlag})")
+                                    }
                                 }
                             }
                         }
@@ -79,22 +80,24 @@ data class LumbarAngleData(
                                     "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
                                     "LumbarFEAng" -> feAngle = value.toFloatOrNull() ?: 0f
                                     "LumbarLBAng" -> lbAngle = value.toFloatOrNull() ?: 0f
-                                    "LumbarRotAng" -> rotAngle = value.toFloatOrNull() ?: 0f
-                                    "freeFallFlag" -> freeFallFlag = value.toIntOrNull() ?: 0
+                                    "freeFallFlag" -> {
+                                        val oldFlag = freeFallFlag
+                                        freeFallFlag = value.toIntOrNull() ?: 0
+                                        Log.d("LumbarAngleData", "[낙상플래그 파싱] 공백 형식: freeFallFlag=$value → freeFallFlag=$freeFallFlag (변경: ${oldFlag != freeFallFlag})")
+                                    }
                                 }
                             }
                         }
                     }
-                    Log.d("LumbarAngleData", "공백 형식 파싱: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
+                    Log.d("LumbarAngleData", "공백 형식 파싱: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, freeFallFlag=$freeFallFlag")
                 }
 
-                Log.d("LumbarAngleData", "최종 파싱 결과: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle, rotAngle=$rotAngle, freeFallFlag=$freeFallFlag")
+                Log.d("LumbarAngleData", "최종 파싱 결과: sampleTime=$sampleTime, feAngle=$feAngle, lbAngle=$lbAngle,freeFallFlag=$freeFallFlag")
 
                 LumbarAngleData(
                     timestamp = System.currentTimeMillis() + sampleTime,
                     feAngle = feAngle,
                     lbAngle = lbAngle,
-                    rotAngle = rotAngle,
                     freeFallFlag = freeFallFlag
                 )
             } catch (e: Exception) {

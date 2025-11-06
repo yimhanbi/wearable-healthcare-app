@@ -206,11 +206,13 @@ class HealthModelImpl(
                 return Result.failure(IllegalStateException("AccessToken not found"))
             }
 
-            val request = LumbarCreateRequest(
+            val angleItem = com.hexarhumancare.hexarwork.utils.LumbarAngleItem(
                 fe = feAngle,
                 lb = rbAngle,
-                rot = rotAngle,
-                rpe = 0  // 기본값 또는 계산된 RPE 값
+                fall = false  // TODO: 낙상 플래그는 별도 파라미터로 받거나 계산 필요
+            )
+            val request = LumbarCreateRequest(
+                angles = listOf(angleItem)
             )
 
             val response = apiService.createLumbarData("Bearer $accessToken", request)

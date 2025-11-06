@@ -7,7 +7,8 @@ package com.hexarhumancare.hexarwork.model.location
  */
 data class LocationCreateRequest(
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    val count: Int
 )
 
 

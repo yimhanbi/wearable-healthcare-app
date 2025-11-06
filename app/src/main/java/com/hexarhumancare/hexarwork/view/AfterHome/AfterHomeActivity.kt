@@ -63,7 +63,7 @@ class AfterHomeActivity : ComponentActivity(),
 	companion object {
 		private const val TAG = "AfterHomeActivity"
 		private const val BLUETOOTH_PERMISSION_REQUEST = 100
-		private const val FEATURE_RPE_PREDICT_ENABLED = false
+		private const val FEATURE_RPE_PREDICT_ENABLED = true
 	}
 
 	// 기존 사용자 프로필 관련
@@ -76,6 +76,9 @@ class AfterHomeActivity : ComponentActivity(),
 
 	// 건강 데이터 컨트롤러 추가
 	private lateinit var healthController: HealthDataController
+	
+	// 허리각도 서버 자동 전송 컨트롤러
+	//private lateinit var healthDataCollector: com.hexarhumancare.hexarwork.controller.Health.HealthDataCollector
 
 	// 헬스 데이터 관련
 	private var healthReceiver: BroadcastReceiver? = null
@@ -110,15 +113,7 @@ class AfterHomeActivity : ComponentActivity(),
 
 
 	private fun getEffectiveRpe(nowMs: Long, hr: Int, rr: Int): Int {
-		val serverRpe = lastRPEPrediction?.predicted_rpe
-		val isFresh = (nowMs - lastRpePredictedAtMs) < RPE_PREDICTION_FRESH_MS && serverRpe != null
-		
-		return if (isFresh) {
-			serverRpe
-		} else {
-			// 자동 모드: 서버 예측이 없으면 이전에 저장된 RPE 값 사용, 없으면 기본값 1
-			lastSavedRpeScale ?: 1
-		}
+		return lastRPEPrediction?.predicted_rpe ?: 0
 	}
 
 	// UI 업데이트 주기 통일 (5초)
@@ -355,6 +350,10 @@ class AfterHomeActivity : ComponentActivity(),
 		} catch (e: Exception) {
 			Log.e(TAG, "HealthDataController 초기화 실패: ${e.message}", e)
 		}
+		
+		// 허리각도 서버 자동 전송 컨트롤러 초기화 (비활성화)
+		//healthDataCollector = com.hexarhumancare.hexarwork.controller.Health.HealthDataCollector(this)
+		//Log.d(TAG, "HealthDataCollector 초기화 완료")
 	}
 
 	/**
@@ -602,12 +601,11 @@ class AfterHomeActivity : ComponentActivity(),
 			)
 		}
 
-		// 서버 저장 기능: 유효 데이터가 있을 때만 저장 (자동 모드 비활성화)
+		// 서버 저장 기능: 유효 데이터가 있을 때만 저장 (자동 모드 활성화)
 		val readyForSave = hasValidHr && hasValidRr && hasValidTemp && hasValidAmb
 		if (readyForSave) {
-			// 자동 모드 RPE 예측 기능 비활성화 
-			/*
-			if (isAutoCollecting) {
+			// 자동 모드 RPE 예측 기능 활성화
+			if (FEATURE_RPE_PREDICT_ENABLED) {
 				predictAndSaveHealthData(
 					heartRate = if (hasValidHr) heartRate else -1,
 					respiratoryRate = if (hasValidRr) respiratoryRate else -1,
@@ -616,12 +614,12 @@ class AfterHomeActivity : ComponentActivity(),
 					lumbarAngle = lumbarAngle
 				)
 			}
-			*/
 		} else {
 			Log.v(TAG, "서버 저장 스킵: 불완전/유효하지 않은 바이탈 (HR=$heartRate, RR=$respiratoryRate, OT=$objectTemp, AT=$ambientTemp)")
 		}
 
-		// 수동 모드 RPE Scale 다이얼로그 표시 (자동 모드 비활성화)
+		// 수동 모드 RPE Scale 다이얼로그 표시 (비활성화)
+		/*
 		Log.d(TAG, "[RPE_DEBUG] 다이얼로그 조건 체크: isDataCollecting=$isDataCollecting, isRPESelecting=$isRPESelecting")
 		if (isDataCollecting && !isRPESelecting) {
 			Log.d(TAG, "[RPE_DEBUG] 다이얼로그 표시 조건 만족 - showManualRpeDialog 호출")
@@ -629,6 +627,7 @@ class AfterHomeActivity : ComponentActivity(),
 		} else {
 			Log.d(TAG, "[RPE_DEBUG] 다이얼로그 표시 조건 불만족 - 스킵")
 		}
+		*/
 	}
 
 	// 새로 추가: 서버 저장 함수
@@ -1191,7 +1190,6 @@ private fun updateLumbarDataRaw(angle: Float, freeFallDetected: Boolean) {
             timestamp = System.currentTimeMillis(),
             feAngle = angle,
             lbAngle = 0f, // 현재는 단일 각도만 받고 있음
-            rotAngle = 0f, // 현재는 단일 각도만 받고 있음
             freeFallFlag = if (freeFallDetected) 1 else 0
         )
 
@@ -1211,7 +1209,7 @@ private fun parseArduinoData(dataString: String) {
         
         val lumbarData = LumbarAngleData.parseFromString(dataString)
         if (lumbarData != null) {
-            Log.d(TAG, "파싱된 허리각 데이터: FE=${lumbarData.feAngle}, LB=${lumbarData.lbAngle}, Rot=${lumbarData.rotAngle}, Fall=${lumbarData.freeFallFlag}")
+            Log.d(TAG, "파싱된 허리각 데이터: FE=${lumbarData.feAngle}, LB=${lumbarData.lbAngle}, Fall=${lumbarData.freeFallFlag}")
             
             // 허리각 데이터 수집 중이면 데이터 추가
             if (isAngleCollecting) {
@@ -1606,17 +1604,8 @@ private fun parseArduinoData(dataString: String) {
 			
 			Log.d(TAG, "[RPE_DEBUG] 서버 응답: predicted_rpe=$predictedRPE, confidence=$confidence")
 
-			// 자동 모드: 서버가 0을 보낼 때 이전 값 사용
-			val finalRpe = if (predictedRPE == 0) {
-				val fallbackRpe = lastSavedRpeScale ?: 1
-				Log.w(TAG, "[RPE_DEBUG] 서버가 0을 보냄 - 이전 값 사용: $fallbackRpe")
-				fallbackRpe
-			} else {
-				// 정상적인 AI 예측값 사용하고 이전 값 업데이트
-				lastSavedRpeScale = predictedRPE
-				Log.d(TAG, "[RPE_DEBUG] 정상 AI 예측값 사용: $predictedRPE")
-				predictedRPE
-			}
+			// 서버 스케일(1..3)로 변환: 모델 예측(0..2) → 1..3
+			val finalRpe = (predictedRPE + 1).coerceIn(1, 3)
 
 			// UI에 RPE 결과 표시
 			setActivityStrengthText(finalRpe)

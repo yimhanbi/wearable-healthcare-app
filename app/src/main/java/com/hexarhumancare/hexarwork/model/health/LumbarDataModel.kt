@@ -33,7 +33,7 @@ class LumbarDataModelImpl(private val apiService: HexarWorkApiService) : LumbarD
 
     override suspend fun createLumbarData(accessToken: String, request: LumbarCreateRequest): Result<LumbarCreateResponse> {
         return try {
-            Log.d(TAG, "허리각도 데이터 생성 요청: fe=${request.fe}, lb=${request.lb}, rot=${request.rot}, rpe=${request.rpe}")
+            Log.d(TAG, "허리각도 데이터 생성 요청: angles=${request.angles.size}개")
             
             // 요청 데이터 유효성 검증
             val validationResult = validateLumbarRequest(request)
@@ -88,21 +88,24 @@ class LumbarDataModelImpl(private val apiService: HexarWorkApiService) : LumbarD
      */
     private fun validateLumbarRequest(request: LumbarCreateRequest): Result<Unit> {
         return try {
-            // 필수 필드 존재 여부 확인
+            // angles 배열이 비어있지 않은지 확인
+            if (request.angles.isEmpty()) {
+                val errorMessage = "Missing or invalid parameters: angles array is empty"
+                Log.e(TAG, errorMessage)
+                return Result.failure(IllegalArgumentException(errorMessage))
+            }
+            
+            // 각 항목의 필수 필드 존재 여부 확인
             val missingFields = mutableListOf<String>()
             
-            // 각 필드가 유효한 값인지 확인
-            if (request.fe.isNaN() || request.fe.isInfinite()) {
-                missingFields.add("fe")
-            }
-            if (request.lb.isNaN() || request.lb.isInfinite()) {
-                missingFields.add("lb")
-            }
-            if (request.rot.isNaN() || request.rot.isInfinite()) {
-                missingFields.add("rot")
-            }
-            if (request.rpe < 1 || request.rpe > 10) {
-                missingFields.add("rpe")
+            request.angles.forEachIndexed { index, item ->
+                if (item.fe.isNaN() || item.fe.isInfinite()) {
+                    missingFields.add("angles[$index].fe")
+                }
+                if (item.lb.isNaN() || item.lb.isInfinite()) {
+                    missingFields.add("angles[$index].lb")
+                }
+                // fall은 Boolean이므로 항상 유효
             }
 
             if (missingFields.isNotEmpty()) {
@@ -110,7 +113,7 @@ class LumbarDataModelImpl(private val apiService: HexarWorkApiService) : LumbarD
                 Log.e(TAG, errorMessage)
                 Result.failure(IllegalArgumentException(errorMessage))
             } else {
-                Log.d(TAG, "요청 데이터 유효성 검증 통과")
+                Log.d(TAG, "요청 데이터 유효성 검증 통과: ${request.angles.size}개 항목")
                 Result.success(Unit)
             }
         } catch (e: Exception) {

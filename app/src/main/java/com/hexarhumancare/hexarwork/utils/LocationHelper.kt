@@ -219,6 +219,7 @@ object LocationHelper {
         accessToken: String,
         intervalMs: Long = 5_000L,
         minIntervalMs: Long = 2_000L,
+        getCount: (() -> Int)? = null,
         onUpdate: (Double, Double) -> Unit,
         onServerSaveSuccess: (Double, Double) -> Unit,
         onServerSaveError: (String) -> Unit
@@ -246,7 +247,8 @@ object LocationHelper {
                     onUpdate(loc.latitude, loc.longitude)
                     
                     // 서버에 위치 정보 저장
-                    saveLocationToServer(activity, apiService, accessToken, loc.latitude, loc.longitude, onServerSaveSuccess, onServerSaveError)
+                    val count: Int = getCount?.invoke() ?: 0
+                    saveLocationToServer(activity, apiService, accessToken, loc.latitude, loc.longitude, count, onServerSaveSuccess, onServerSaveError)
                 } else {
                     Log.w(TAG, "위치 업데이트 수신했지만 location이 null")
                 }
@@ -275,6 +277,7 @@ object LocationHelper {
         activity: Activity,
         apiService: HexarWorkApiService,
         accessToken: String,
+        getCount: (() -> Int)? = null,
         onSuccess: ((Double, Double) -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
@@ -289,7 +292,8 @@ object LocationHelper {
             Log.i(TAG, "위치 조회 성공: $lat, $lng")
             
             // 서버에 위치 정보 저장
-            saveLocationToServer(activity, apiService, accessToken, lat, lng, onSuccess, onError)
+            val count: Int = getCount?.invoke() ?: 0
+            saveLocationToServer(activity, apiService, accessToken, lat, lng, count, onSuccess, onError)
         }
     }
 
@@ -302,14 +306,21 @@ object LocationHelper {
         accessToken: String,
         latitude: Double,
         longitude: Double,
+        count: Int = 0,
         onSuccess: ((Double, Double) -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val requestId: Long = System.currentTimeMillis()
+                Log.d(
+                    TAG,
+                    "위치 저장 요청 준비: requestId=" + requestId + ", lat=" + latitude + ", lng=" + longitude + ", count=" + count
+                )
                 val request = LocationCreateRequest(
                     latitude = latitude,
-                    longitude = longitude
+                    longitude = longitude,
+                    count = count
                 )
 
                 val response = apiService.createLocation(
@@ -336,7 +347,10 @@ object LocationHelper {
                         }
                     }
                 } else {
-                    val errorMsg = "네트워크 오류: ${response.code()} ${response.message()}"
+                    val rawRequestUrl: String = response.raw().request.url.toString()
+                    val method: String = response.raw().request.method
+                    val errorBody: String? = try { response.errorBody()?.string() } catch (e: Exception) { null }
+                    val errorMsg = "네트워크 오류: ${response.code()} ${response.message()} | method=" + method + ", url=" + rawRequestUrl + (if (errorBody != null) ", errorBody=" + errorBody else "")
                     Log.e(TAG, errorMsg)
                     CoroutineScope(Dispatchers.Main).launch {
                         onError?.invoke(errorMsg)
