@@ -38,6 +38,7 @@ class HealthDataControllerImpl(
 
     private var job: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var lastWatchSaveAtMs: Long = 0L
 
     override fun saveHealthData(healthData: HealthDataRequest) {
         view.clearErrors()
@@ -74,18 +75,60 @@ class HealthDataControllerImpl(
             return
         }
 
-        job?.cancel()
+        // Correlation: attach requestId and payload log
+        val requestId: Long = System.currentTimeMillis()
+        android.util.Log.d(
+            "HealthDataController",
+            "워치 건강 데이터 저장 요청 준비: requestId=" + requestId +
+                ", heartRate=" + heartRate +
+                ", respiratoryRate=" + respiratoryRate +
+                ", bodyTemperature=" + bodyTemperature +
+                ", ambientTemperature=" + ambientTemperature +
+                ", rpe=" + (rpe?.toString() ?: "null")
+        )
+
+        // Throttle: skip if called within 1000ms since last
+        val now: Long = System.currentTimeMillis()
+        if (now - lastWatchSaveAtMs < 1000L) {
+            android.util.Log.v(
+                "HealthDataController",
+                "워치 데이터 저장 스로틀링: requestId=" + requestId + ", sinceLastMs=" + (now - lastWatchSaveAtMs)
+            )
+            return
+        }
+        // In-flight guard: avoid cancelling active upload; skip instead
+        if (job?.isActive == true) {
+            android.util.Log.v(
+                "HealthDataController",
+                "워치 데이터 저장 진행 중 → 신규 요청 스킵, requestId=" + requestId
+            )
+            return
+        }
+        lastWatchSaveAtMs = now
+
         job = scope.launch {
             try {
                 model.saveHealthData(accessToken, healthData)
                     .onSuccess { response ->
-                        android.util.Log.i("HealthDataController", "워치 건강 데이터 저장 완료 (토스트 없음)")
+                        android.util.Log.i(
+                            "HealthDataController",
+                            "워치 건강 데이터 저장 완료 (토스트 없음), requestId=" + requestId
+                        )
                     }
                     .onFailure { exception ->
-                        android.util.Log.e("HealthDataController", "워치 건강 데이터 저장 실패: ${exception.javaClass.simpleName} - ${exception.message}")
+                        android.util.Log.e(
+                            "HealthDataController",
+                            "워치 건강 데이터 저장 실패: " + exception.javaClass.simpleName +
+                                " - " + exception.message +
+                                ", requestId=" + requestId
+                        )
                     }
             } catch (e: Exception) {
-                android.util.Log.e("HealthDataController", "워치 건강 데이터 저장 중 예외 발생", e)
+                android.util.Log.e(
+                    "HealthDataController",
+                    "워치 건강 데이터 저장 중 예외 발생, requestId=" + requestId,
+                    e
+                )
             }
         }
     }

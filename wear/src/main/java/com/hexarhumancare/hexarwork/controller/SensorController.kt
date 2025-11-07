@@ -137,18 +137,19 @@ class SensorController(private val context: Context) {
                 // Clamp realistic ranges
                 val correctedObject = obj.coerceIn(33f, 37.5f)
                 val correctedAmbient = (amb - AMB_CALIBRATION).coerceIn(15f, 35f)
+                val adjustedObject = correctedObject + 3.5f
 
-                lastObjTemp = correctedObject
+                lastObjTemp = adjustedObject
                 lastAmbTemp = correctedAmbient
                 lastTempUpdateMs = now
 
                 Log.d(
                     "SensorController",
-                    "Temp raw obj=$objectTemp amb=$ambientTemp | corrected obj=$correctedObject amb=$correctedAmbient dt=${"%.2f".format(dtSec)}"
+                    "Temp raw obj=$objectTemp amb=$ambientTemp | corrected obj=$correctedObject amb=$correctedAmbient | adjusted obj=$adjustedObject dt=${"%.2f".format(dtSec)}"
                 )
                 // 체온/주변온도는 30초 간격으로 수집
-                model.updateTemperature(correctedObject, correctedAmbient)
-                Log.d("SensorController", "체온 데이터 수집 (30초 간격): obj=$correctedObject, amb=$correctedAmbient")
+                model.updateTemperature(adjustedObject, correctedAmbient)
+                Log.d("SensorController", "체온 데이터 수집 (30초 간격): obj=$adjustedObject, amb=$correctedAmbient")
             },
             onPPGReceived = { ppgValues ->
                 Log.d("SensorController", "onPPGReceived count=${ppgValues.size}")

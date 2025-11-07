@@ -81,7 +81,7 @@ class WearableListenerService : WearableListenerService() {
 		}
 	}
 
-	private fun trySendLumbarToServer(feAngle: Float, lbAngle: Float = 0f, rotAngle: Float = 0f, rpe: Int = 0) {
+	private fun trySendLumbarToServer(feAngle: Float, lbAngle: Float = 0f, fall: Boolean = false) {
 		val now: Long = System.currentTimeMillis()
 		val elapsed: Long = now - lastLumbarSentAtMs
 		if (elapsed < lumbarSendIntervalMs) {
@@ -98,16 +98,18 @@ class WearableListenerService : WearableListenerService() {
 				}
 
 				val api = NetworkUtils.getHexarWorkApiService(this@WearableListenerService)
-				val request = LumbarCreateRequest(
+				val angleItem = com.hexarhumancare.hexarwork.utils.LumbarAngleItem(
 					fe = feAngle.toDouble(),
 					lb = lbAngle.toDouble(),
-					rot = rotAngle.toDouble(),
-					rpe = rpe
+					fall = fall
+				)
+				val request = LumbarCreateRequest(
+					angles = listOf(angleItem)
 				)
 				val res = api.createLumbarData("Bearer $accessToken", request)
 				if (res.isSuccessful) {
 					lastLumbarSentAtMs = now
-					Log.d(TAG, "허리각 업로드 성공: fe=$feAngle")
+					Log.d(TAG, "허리각 업로드 성공: fe=$feAngle, lb=$lbAngle, fall=$fall")
 				} else {
 					Log.w(TAG, "허리각 업로드 실패: code=${res.code()}")
 				}
