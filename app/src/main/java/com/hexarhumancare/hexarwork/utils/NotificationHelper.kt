@@ -81,12 +81,12 @@ object NotificationHelper {
                 )
             }
             Severity.CAUTION -> {
-                showCautionNotification(
+                /*showCautionNotification(
                     context = context,
                     title = "심박수 주의",
                     message = "심박수가 비정상입니다 ($heartRate bpm)",
                     notificationId = NOTIFICATION_ID_HEART_RATE
-                )
+                )*/
             }
             Severity.NORMAL -> {
                 // 정상 범위는 알림 표시 안 함
@@ -110,12 +110,12 @@ object NotificationHelper {
                 )
             }
             Severity.CAUTION -> {
-                showCautionNotification(
+                /*showCautionNotification(
                     context = context,
                     title = "호흡수 주의",
                     message = "호흡수가 비정상입니다 ($rr brpm)",
                     notificationId = NOTIFICATION_ID_RESPIRATORY
-                )
+                )*/
             }
             Severity.NORMAL -> {
                 // 정상 범위는 알림 표시 안 함

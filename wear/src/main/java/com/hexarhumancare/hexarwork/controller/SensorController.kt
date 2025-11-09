@@ -137,7 +137,7 @@ class SensorController(private val context: Context) {
                 // Clamp realistic ranges
                 val correctedObject = obj.coerceIn(33f, 37.5f)
                 val correctedAmbient = (amb - AMB_CALIBRATION).coerceIn(15f, 35f)
-                val adjustedObject = correctedObject + 3.5f
+                val adjustedObject = correctedObject + 0.1f * (correctedObject - correctedAmbient)
 
                 lastObjTemp = adjustedObject
                 lastAmbTemp = correctedAmbient

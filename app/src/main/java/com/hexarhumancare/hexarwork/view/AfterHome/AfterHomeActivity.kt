@@ -1039,15 +1039,39 @@ private fun saveAutoCollectedDataToCsv() {
 		// UI 스로틀: 최소 표시 간격 유지
 		val now = System.currentTimeMillis()
 		val disp = smoothed.roundToInt().coerceIn(0, 240)
+
 		if (now - hrLastUiMs < hrUiIntervalMs) {
 			return
 		}
 		hrLastUiMs = now
 
 		tvHeartrateNumber.text = disp.toString()
+		val severity = HealthThresholds.classifyHeartRate(disp)
+		Log.d(TAG, "HR severity: $severity")
+
+		try {
+			com.hexarhumancare.hexarwork.utils.NotificationHelper.showHeartRateNotification(this, disp)
+		} catch (_: Exception) {}
+
+		if (severity == Severity.WARNING) {
+			when {
+				value >= 180 -> showMetricBanner(R.string.banner_hr_high_title, R.string.banner_hr_high_sub)
+				value <= 40 -> showMetricBanner(R.string.banner_hr_low_title, R.string.banner_hr_low_sub)
+			}
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
+		} else if (severity == Severity.CAUTION) {
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+		} else {
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
+		}
+
 		// HR 배너/색상 알림 비활성화: 기본 색 유지
-		tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
-		findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
+		//tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+		//findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 
 		updateDelta(
 			old = lastHeartRate?.toDouble(),
@@ -1070,7 +1094,6 @@ private fun saveAutoCollectedDataToCsv() {
 			return
 		}
 		rrLastUiMs = now
-
 		tvRespiratoryNumber.text = value.toString()
 		val severity = HealthThresholds.classifyRespiratoryRate(value)
 		Log.d(TAG, "RR severity: $severity")
@@ -1089,9 +1112,9 @@ private fun saveAutoCollectedDataToCsv() {
 			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 		} else if (severity == Severity.CAUTION) {
-			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
 		} else {
 			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
 			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
@@ -1152,8 +1175,8 @@ private fun saveAutoCollectedDataToCsv() {
 				}
 				severity == Severity.CAUTION -> {
 					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
-					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
-					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.warn_org_text))
+					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
 
                     try {
                         findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
@@ -1314,6 +1337,7 @@ private fun parseArduinoData(dataString: String) {
 	private fun hideFreeFallBanner() {
 		if (!isFallBannerVisible) return
 		bannerView?.animate()?.alpha(0f)?.setDuration(150)?.withEndAction {
+			bannerView?.layoutParams = ViewGroup.LayoutParams(0, 0)
 			rootContainer.removeView(bannerView)
 			bannerView = null
 			isFallBannerVisible = false
