@@ -40,15 +40,22 @@ class PPGProcessor {
         // 심박수 계산
         var hr = estimateHeartRateRobust(preprocessed, samplingRate).toDouble()
 
-        //이상치 필터링
-        if(lastHeartRate != null && abs(hr - lastHeartRate!!) > 30) {
-            Log.d(TAG,"심박수 튐 감지:$hr → 이전값 유지")
-            hr = lastHeartRate!!
+        // HR 동적 필터 + 범위 통일
+        if (lastHeartRate != null) {
+            val deltaThreshold = when {
+                lastHeartRate!! > 120 -> 50
+                lastHeartRate!! > 80 -> 40
+                else -> 30
+            }
+            if (abs(hr - lastHeartRate!!) > deltaThreshold) {
+                Log.d(TAG, "심박수 튐 감지: ${lastHeartRate} → $hr (Δ=${abs(hr - lastHeartRate!!)} > $deltaThreshold)")
+                hr = lastHeartRate!!  // 여전히 안전장치는 유지
+            }
         }
 
 //        hr = if (lastHeartRate == null) hr else 0.3 * hr + 0.7 * lastHeartRate!!
 
-        lastHeartRate = hr.coerceIn(45.0, 180.0)
+        lastHeartRate = hr.coerceIn(40.0, 200.0)
 
         return Pair(ppgAvg, lastHeartRate!!.toInt())
     }
