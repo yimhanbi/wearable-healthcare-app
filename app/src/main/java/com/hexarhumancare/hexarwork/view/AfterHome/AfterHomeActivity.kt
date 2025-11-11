@@ -56,6 +56,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AfterHomeActivity : ComponentActivity(),
 	UserProfileView,
@@ -222,6 +226,9 @@ class AfterHomeActivity : ComponentActivity(),
 		// 사용자 프로필 로드
 		userProfileController.loadUserProfile()
 
+		// 기기 이름 로드
+		loadDeviceName()
+
 		// 헬스 데이터 수신 시작
 		registerHealthReceiver()
 
@@ -238,6 +245,12 @@ class AfterHomeActivity : ComponentActivity(),
 			// 최근 건강 데이터 API 호출
 			healthController.loadLatestHealthData()
 		}
+	}
+
+	override fun onNewIntent(intent: Intent) {
+		super.onNewIntent(intent)
+		// singleTop 모드에서 알림 클릭 시 호출됨 - 아무 동작도 하지 않음 (화면 이동 방지)
+		Log.d(TAG, "onNewIntent 호출됨 - 알림 클릭으로 인한 호출이지만 아무 동작도 하지 않음")
 	}
 
 	private fun initializeViews() {
@@ -1701,6 +1714,64 @@ private fun parseArduinoData(dataString: String) {
 		profileRefreshHandler = null
 		profileRefreshRunnable = null
 		Log.d(TAG,"주기적 프로필 갱신 중지")
+	}
+
+	/**
+	 * 등록된 기기 이름을 DB에서 가져와서 표시
+	 */
+	private fun loadDeviceName() {
+		CoroutineScope(Dispatchers.IO).launch {
+			try {
+				val tokenManager = SharedPreferencesTokenManager(this@AfterHomeActivity)
+				val accessToken = tokenManager.getAccessToken()
+				if (accessToken.isNullOrEmpty()) {
+					Log.w(TAG, "AccessToken 없음 - 기기 이름 조회 생략")
+					return@launch
+				}
+				val api = NetworkUtils.getHexarWorkApiService(this@AfterHomeActivity)
+				Log.d(TAG, "등록된 기기 조회 시작")
+				val registResp = api.getRegisteredDevice("Bearer $accessToken")
+				if (!registResp.isSuccessful) {
+					Log.w(TAG, "등록된 기기 조회 실패: http=${registResp.code()}")
+					withContext(Dispatchers.Main) {
+						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
+					}
+					return@launch
+				}
+				val registDevice = registResp.body()?.body?.registDevice
+				val deviceId = registDevice?.deviceId
+				if (deviceId == null) {
+					Log.w(TAG, "등록된 기기 없음")
+					withContext(Dispatchers.Main) {
+						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
+					}
+					return@launch
+				}
+				Log.d(TAG, "기기 상세 조회 시작: deviceId=$deviceId")
+				val deviceResp = api.getDeviceById(
+					authorization = "Bearer $accessToken",
+					deviceId = deviceId
+				)
+				if (deviceResp.isSuccessful) {
+					val device = deviceResp.body()?.body?.device
+					val deviceName = device?.name
+					Log.d(TAG, "기기 이름 조회 성공: $deviceName")
+					withContext(Dispatchers.Main) {
+						findViewById<TextView>(R.id.device_id).text = deviceName ?: getString(R.string.recent_device_name)
+					}
+				} else {
+					Log.w(TAG, "기기 상세 조회 실패: http=${deviceResp.code()}")
+					withContext(Dispatchers.Main) {
+						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
+					}
+				}
+			} catch (e: Exception) {
+				Log.e(TAG, "기기 이름 조회 중 오류: ${e.message}", e)
+				withContext(Dispatchers.Main) {
+					findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
+				}
+			}
+		}
 	}
 
 	override fun onDestroy() {

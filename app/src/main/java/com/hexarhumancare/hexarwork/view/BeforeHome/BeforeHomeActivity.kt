@@ -38,6 +38,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     private lateinit var beforeHomeController: BeforeHomeController
     private lateinit var tvUserName: TextView
     private lateinit var tvUserNameEn: TextView
+    private lateinit var tvRecentDeviceName: TextView
     private lateinit var userProfileController: UserProfileController
     
 
@@ -63,6 +64,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             setupUserProfileController()
             setupClickListeners()
             userProfileController.loadUserProfile()
+            loadDeviceName()
 
             Log.d(TAG, "초기화 완료")
         } catch (e: Exception) {
@@ -148,6 +150,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             tvHexarHumancare = findViewById(R.id.tv_hexar_humancare)
             tvUserName = findViewById(R.id.tv_user_name)
             tvUserNameEn = findViewById(R.id.tv_user_name_en)
+            tvRecentDeviceName = findViewById(R.id.tv_recent_device_name)
 
             Log.d(TAG, "뷰 초기화 완료")
         } catch (e: Exception) {
@@ -244,6 +247,64 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
     override fun clearErrors() {
         // 필요시 에러 상태 초기화
+    }
+
+    /**
+     * 등록된 기기 이름을 DB에서 가져와서 표시
+     */
+    private fun loadDeviceName() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val tokenManager = SharedPreferencesTokenManager(this@BeforeHomeActivity)
+                val accessToken = tokenManager.getAccessToken()
+                if (accessToken.isNullOrEmpty()) {
+                    Log.w(TAG, "AccessToken 없음 - 기기 이름 조회 생략")
+                    return@launch
+                }
+                val api = NetworkUtils.getHexarWorkApiService(this@BeforeHomeActivity)
+                Log.d(TAG, "등록된 기기 조회 시작")
+                val registResp = api.getRegisteredDevice("Bearer $accessToken")
+                if (!registResp.isSuccessful) {
+                    Log.w(TAG, "등록된 기기 조회 실패: http=${registResp.code()}")
+                    withContext(Dispatchers.Main) {
+                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                    }
+                    return@launch
+                }
+                val registDevice = registResp.body()?.body?.registDevice
+                val deviceId = registDevice?.deviceId
+                if (deviceId == null) {
+                    Log.w(TAG, "등록된 기기 없음")
+                    withContext(Dispatchers.Main) {
+                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                    }
+                    return@launch
+                }
+                Log.d(TAG, "기기 상세 조회 시작: deviceId=$deviceId")
+                val deviceResp = api.getDeviceById(
+                    authorization = "Bearer $accessToken",
+                    deviceId = deviceId
+                )
+                if (deviceResp.isSuccessful) {
+                    val device = deviceResp.body()?.body?.device
+                    val deviceName = device?.name
+                    Log.d(TAG, "기기 이름 조회 성공: $deviceName")
+                    withContext(Dispatchers.Main) {
+                        tvRecentDeviceName.text = deviceName ?: getString(R.string.recent_device_name)
+                    }
+                } else {
+                    Log.w(TAG, "기기 상세 조회 실패: http=${deviceResp.code()}")
+                    withContext(Dispatchers.Main) {
+                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "기기 이름 조회 중 오류: ${e.message}", e)
+                withContext(Dispatchers.Main) {
+                    tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                }
+            }
+        }
     }
 
     // 로딩 오버레이 표시 (ProgressBar + 배경 페이드인)
