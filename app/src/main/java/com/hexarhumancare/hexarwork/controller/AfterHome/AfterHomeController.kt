@@ -61,7 +61,7 @@ class AfterHomeController(private val context: Context) {
     private var bluetoothGatt: BluetoothGatt? = null
     private var bluetoothLeScanner: BluetoothLeScanner? = null
     private var isScanning = false
-    private val scanTimeoutMs = 20000L
+    private val scanTimeoutMs = 9000L
     private var isArduinoConnected = false
     private var isTracking = false
     private var isConnecting = false
@@ -840,11 +840,23 @@ class AfterHomeController(private val context: Context) {
                 Log.w(TAG, "허리각 값을 파싱하지 못했습니다. 낙상플래그=$freeFallFlag")
             }
 
-            // 데이터 검증 및 반영
-            if (isValidLumbarAngle(lumbarAngle)) {
-                if (freeFallFlag) {
+            // 낙상 플래그는 각도 유효성과 무관하게 우선 처리
+            if (freeFallFlag) {
+                try {
                     onFreeFallDetected?.invoke()
-                }
+                } catch (_: Exception) { }
+                // 각도가 유효하지 않더라도 낙상 신호 전달을 보장하기 위한 경량 브로드캐스트
+                try {
+                    val intent = Intent(WearableListenerService.ACTION_ARDUINO_LUMBAR).apply {
+                        setPackage(context.packageName)
+                        putExtra("freeFallDetected", true)
+                    }
+                    context.sendBroadcast(intent)
+                } catch (_: Exception) { }
+            }
+
+            // 데이터 검증 및 반영 (각도 관련 업데이트/전송은 유효 각도일 때만)
+            if (isValidLumbarAngle(lumbarAngle)) {
                 updateHealthData(
                     lumbarAngle = lumbarAngle,
                     freeFallDetected = freeFallFlag
