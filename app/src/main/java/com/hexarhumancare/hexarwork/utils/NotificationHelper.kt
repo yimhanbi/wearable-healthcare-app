@@ -2,11 +2,14 @@ package com.hexarhumancare.hexarwork.utils
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.hexarhumancare.hexarwork.R
+import com.hexarhumancare.hexarwork.view.AfterHome.AfterHomeActivity
 
 /**
  * 로컬 알림을 표시하는 헬퍼 클래스
@@ -73,10 +76,12 @@ object NotificationHelper {
         
         when (severity) {
             Severity.WARNING -> {
+                val titleRes = if (heartRate >= 180) R.string.banner_hr_high_title else R.string.banner_hr_low_title
+                val messageRes = if (heartRate >= 180) R.string.banner_hr_high_sub else R.string.banner_hr_low_sub
                 showWarningNotification(
                     context = context,
-                    title = "심박수 위험",
-                    message = "심박수가 매우 위험한 수준입니다 ($heartRate bpm)",
+                    title = context.getString(titleRes),
+                    message = context.getString(messageRes),
                     notificationId = NOTIFICATION_ID_HEART_RATE
                 )
             }
@@ -102,10 +107,12 @@ object NotificationHelper {
         
         when (severity) {
             Severity.WARNING -> {
+                val titleRes = if (rr >= 30) R.string.banner_rr_high_title else R.string.banner_rr_low_title
+                val messageRes = if (rr >= 30) R.string.banner_rr_high_sub else R.string.banner_rr_low_sub
                 showWarningNotification(
                     context = context,
-                    title = "호흡수 위험",
-                    message = "호흡수가 매우 위험한 수준입니다 ($rr brpm)",
+                    title = context.getString(titleRes),
+                    message = context.getString(messageRes),
                     notificationId = NOTIFICATION_ID_RESPIRATORY
                 )
             }
@@ -131,18 +138,22 @@ object NotificationHelper {
         
         when (severity) {
             Severity.WARNING -> {
+                val titleRes = if (temp >= 39.5) R.string.banner_temp_high_title else R.string.banner_temp_low_title
+                val messageRes = if (temp >= 39.5) R.string.banner_temp_high_sub else R.string.banner_temp_low_sub
                 showWarningNotification(
                     context = context,
-                    title = "체온 위험",
-                    message = "체온이 매우 위험한 수준입니다 (%.1f°C)".format(temp),
+                    title = context.getString(titleRes),
+                    message = context.getString(messageRes),
                     notificationId = NOTIFICATION_ID_TEMPERATURE
                 )
             }
             Severity.CAUTION -> {
+                val titleRes = if (temp >= 39.0) R.string.banner_temp_high_title else R.string.banner_temp_low_title
+                val messageRes = if (temp >= 39.0) R.string.banner_temp_high_sub else R.string.banner_temp_low_sub
                 showCautionNotification(
                     context = context,
-                    title = "체온 주의",
-                    message = "체온이 비정상입니다 (%.1f°C)".format(temp),
+                    title = context.getString(titleRes),
+                    message = context.getString(messageRes),
                     notificationId = NOTIFICATION_ID_TEMPERATURE
                 )
             }
@@ -187,8 +198,8 @@ object NotificationHelper {
     fun showFreeFallNotification(context: Context) {
         showWarningNotification(
             context = context,
-            title = "낙하 감지",
-            message = "낙하가 감지되었습니다",
+            title = context.getString(R.string.fall_banner_title),
+            message = context.getString(R.string.fall_banner_subtitle),
             notificationId = NOTIFICATION_ID_FREE_FALL
         )
     }
@@ -218,6 +229,25 @@ object NotificationHelper {
     }
     
     /**
+     * AfterHomeActivity로 이동하는 PendingIntent 생성
+     * singleTop 모드로 이미 실행 중이면 아무 동작도 하지 않음 (화면 이동 방지)
+     * FLAG_ACTIVITY_SINGLE_TOP만 사용하여 스택을 건드리지 않음
+     */
+    private fun createEmptyPendingIntent(context: Context, notificationId: Int): PendingIntent {
+        val intent = Intent(context, AfterHomeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+            // FLAG_ACTIVITY_CLEAR_TOP 제거 - 스택을 건드리지 않음
+            // 이미 실행 중이면 onNewIntent()만 호출되고 새 인스턴스 생성 안 함
+        }
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        return PendingIntent.getActivity(context, notificationId, intent, flags)
+    }
+    
+    /**
      * 주의 알림 표시 (CAUTION 레벨)
      */
     private fun showCautionNotification(
@@ -235,6 +265,8 @@ object NotificationHelper {
         }
         lastNotificationTime[notificationId] = now
         
+        // 빈 PendingIntent 설정 (화면 이동 방지)
+        val emptyPendingIntent = createEmptyPendingIntent(context, notificationId)
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_HEALTH)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -242,6 +274,7 @@ object NotificationHelper {
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
+            .setContentIntent(emptyPendingIntent)
             .build()
         
         notificationManager.notify(notificationId, notification)
@@ -266,6 +299,8 @@ object NotificationHelper {
         }
         lastNotificationTime[notificationId] = now
         
+        // 빈 PendingIntent 설정 (화면 이동 방지)
+        val emptyPendingIntent = createEmptyPendingIntent(context, notificationId)
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_WARNING)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -275,6 +310,7 @@ object NotificationHelper {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setVibrate(longArrayOf(0, 500, 250, 500))
+            .setContentIntent(emptyPendingIntent)
             .build()
         
         notificationManager.notify(notificationId, notification)
