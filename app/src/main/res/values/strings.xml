@@ -60,7 +60,7 @@
     <string name ="user_name">김우현님</string>
     <string name ="english_name">Kim Woo Hyun</string>
     <string name ="recent_device">최근 연결기기</string>
-    <string name ="recent_device_name">LAB-4855</string>
+    <string name ="recent_device_name">등록된 기기가 없습니다</string>
     <string name ="connect_other_device">다른 기기 연결하기</string>
 
     <!--QR Sacn View-->

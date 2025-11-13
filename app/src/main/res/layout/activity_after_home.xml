@@ -128,10 +128,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/text_margin_top_medium"
                     android:layout_marginBottom="@dimen/text_margin_bottom_small"
-                    android:text="@string/recent_device_name"
+                    android:text=""
                     android:textColor="@color/text_gray"
                     android:textSize="@dimen/text_medium"
-                    tools:layout_marginTop="-1dp" />
+                    tools:layout_marginTop="-1dp"
+                    tools:text="@string/recent_device_name" />
 
             </LinearLayout>
 

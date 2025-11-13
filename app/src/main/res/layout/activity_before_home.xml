@@ -90,9 +90,10 @@
                     android:id="@+id/tv_recent_device_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/recent_device_name"
+                    android:text=""
                     android:textColor="@color/text_gray"
-                    android:textSize="@dimen/text_medium" />
+                    android:textSize="@dimen/text_medium"
+                    tools:text="@string/recent_device_name" />
 
             </LinearLayout>
 
