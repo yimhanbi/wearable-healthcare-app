@@ -3,6 +3,8 @@ package com.hexarhumancare.hexarwork.view.Loading
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.widget.ImageView
 import android.widget.TextView
@@ -10,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.Loading.LoadingController
+import com.hexarhumancare.hexarwork.utils.SessionNavigator
 import com.hexarhumancare.hexarwork.view.Login.LoginActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +58,26 @@ class LoadingActivity : ComponentActivity() {
             textView.setPadding(32, 32, 32, 32)
             setContentView(textView)
         }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        Log.d(TAG, "onNewIntent 호출 - 앱이 다시 포그라운드로 돌아옴")
+        // singleTop 모드에서 이미 존재하는 Activity로 Intent가 전달될 때 호출됨
+        // SessionNavigator gate 리셋 후 로딩 다시 시작
+        SessionNavigator.resetGate()
+        if (::loadingController.isInitialized) {
+            loadingController.cleanup()
+        }
+        initializeController()
+        startLoading()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d(TAG, "onResume 호출")
+        // 앱이 백그라운드에서 포그라운드로 돌아올 때도 체크
+        // 단, 이미 로딩이 진행 중이면 다시 시작하지 않음
     }
 
     private fun checkServerStatus() {
@@ -141,7 +164,11 @@ class LoadingActivity : ComponentActivity() {
             loadingController.startLoading(
                 onLoadingComplete = {
                     Log.d(TAG, "로딩 완료 - 자동 로그인 체크 완료")
-                    finish()
+                    // SessionNavigator가 이미 LoginActivity를 시작했으므로
+                    // 약간의 지연 후 finish하여 LoginActivity가 제대로 표시되도록 함
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        finish()
+                    }, 300)
                 }
             )
         } catch (e: Exception) {
