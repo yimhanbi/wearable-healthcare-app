@@ -759,12 +759,12 @@ private fun updateHexarHumancareButtonUI(isCollecting: Boolean) {
 	if (isCollecting) {
 		// 데이터 수집 시작 시 파란색으로 변경
 		tvHexarHumancare.setTextColor(ContextCompat.getColor(this, R.color.hexar_blue))
-		Toast.makeText(this, "센서 & 모션 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
+		//Toast.makeText(this, "센서 & 모션 데이터 수집이 시작되었습니다", Toast.LENGTH_SHORT).show()
 		Log.i(TAG, "Hexar Humancare 버튼 색상 변경: 파란색 (수집 중)")
 	} else {
 		// 데이터 수집 중단 시 기본 색상으로 변경
 		tvHexarHumancare.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
-		Toast.makeText(this, "센서 & 모션 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
+		//Toast.makeText(this, "센서 & 모션 데이터 수집이 중단되었습니다", Toast.LENGTH_SHORT).show()
 		Log.i(TAG, "Hexar Humancare 버튼 색상 변경: 기본 색상 (수집 중단)")
 	}
 }
@@ -797,12 +797,12 @@ private fun saveAngleDataCsv(data: List<LumbarAngleData>) {
 		val filePath = csvExporter.exportLumbarAngleDataToCsv(data)
 		Log.d(TAG, filePath.toString());
 		if (filePath != null) {
-			Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
+			//Toast.makeText(this, "허리각도 데이터 CSV 저장 완료\n$filePath", Toast.LENGTH_LONG).show()
 		} else {
-			Toast.makeText(this, "허리각도 데이터 CSV 저장 실패", Toast.LENGTH_SHORT).show()
+			//Toast.makeText(this, "허리각도 데이터 CSV 저장 실패", Toast.LENGTH_SHORT).show()
 		}
 	} catch (e: Exception) {
-		Toast.makeText(this, "허리각도 데이터 CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
+		//Toast.makeText(this, "허리각도 데이터 CSV 저장 중 오류: ${e.message}", Toast.LENGTH_SHORT).show()
 	}
 }
 
@@ -1733,18 +1733,12 @@ private fun parseArduinoData(dataString: String) {
 				val registResp = api.getRegisteredDevice("Bearer $accessToken")
 				if (!registResp.isSuccessful) {
 					Log.w(TAG, "등록된 기기 조회 실패: http=${registResp.code()}")
-					withContext(Dispatchers.Main) {
-						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
-					}
 					return@launch
 				}
 				val registDevice = registResp.body()?.body?.registDevice
 				val deviceId = registDevice?.deviceId
 				if (deviceId == null) {
 					Log.w(TAG, "등록된 기기 없음")
-					withContext(Dispatchers.Main) {
-						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
-					}
 					return@launch
 				}
 				Log.d(TAG, "기기 상세 조회 시작: deviceId=$deviceId")
@@ -1753,23 +1747,29 @@ private fun parseArduinoData(dataString: String) {
 					deviceId = deviceId
 				)
 				if (deviceResp.isSuccessful) {
-					val device = deviceResp.body()?.body?.device
-					val deviceName = device?.name
-					Log.d(TAG, "기기 이름 조회 성공: $deviceName")
-					withContext(Dispatchers.Main) {
-						findViewById<TextView>(R.id.device_id).text = deviceName ?: getString(R.string.recent_device_name)
+					val responseBody = deviceResp.body()
+					if (responseBody != null && responseBody.code == 200) {
+						val device = responseBody.body?.device
+						val deviceName = device?.name
+						Log.d(TAG, "기기 정보 - id=${device?.id}, name=$deviceName, uuid=${device?.uuid}")
+						if (!deviceName.isNullOrBlank()) {
+							withContext(Dispatchers.Main) {
+								Log.d(TAG, "서버에서 가져온 기기 이름 표시: $deviceName")
+								findViewById<TextView>(R.id.device_id).text = deviceName
+							}
+						} else {
+							Log.w(TAG, "서버 응답은 성공했지만 기기 이름이 null이거나 비어있음")
+						}
+					} else {
+						Log.w(TAG, "서버 응답 코드 오류: code=${responseBody?.code}, message=${responseBody?.message}")
 					}
 				} else {
 					Log.w(TAG, "기기 상세 조회 실패: http=${deviceResp.code()}")
-					withContext(Dispatchers.Main) {
-						findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
-					}
+					val errorBody = deviceResp.errorBody()?.string()
+					Log.w(TAG, "에러 응답 본문: $errorBody")
 				}
 			} catch (e: Exception) {
 				Log.e(TAG, "기기 이름 조회 중 오류: ${e.message}", e)
-				withContext(Dispatchers.Main) {
-					findViewById<TextView>(R.id.device_id).text = getString(R.string.recent_device_name)
-				}
 			}
 		}
 	}

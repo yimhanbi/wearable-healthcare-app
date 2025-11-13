@@ -3,6 +3,8 @@ package com.hexarhumancare.hexarwork.view.BeforeHome
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.animation.Animator
@@ -10,12 +12,12 @@ import android.animation.AnimatorListenerAdapter
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.utils.NetworkUtils
 import com.hexarhumancare.hexarwork.model.user.User
 import com.hexarhumancare.hexarwork.model.user.UserModelImpl
 import com.hexarhumancare.hexarwork.utils.SharedPreferencesTokenManager
-import androidx.activity.ComponentActivity
-import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.BeforeHome.BeforeHomeController
 import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileController
 import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileControllerImpl
@@ -40,6 +42,8 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     private lateinit var tvUserNameEn: TextView
     private lateinit var tvRecentDeviceName: TextView
     private lateinit var userProfileController: UserProfileController
+    private var hasNavigatedToAfterHome: Boolean = false
+    private var isDeviceCheckInProgress: Boolean = false
     
 
 
@@ -47,7 +51,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
     private var isDataCollecting = false
 
 
-    private var profileRefreshHandler: android.os.Handler? = null
+    private var profileRefreshHandler: Handler? = null
     private var profileRefreshRunnable: Runnable? = null
     private val PROFILE_REFRESH_INTERVAL: Long = 60_000L // 1분
     
@@ -97,7 +101,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
 
     private fun startProfileRefresh() {
         if (profileRefreshHandler == null) {
-            profileRefreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+            profileRefreshHandler = Handler(Looper.getMainLooper())
         }
         profileRefreshRunnable = object : Runnable {
             override fun run() {
@@ -184,8 +188,7 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
             }
 
             ivLogo.setOnClickListener{
-                val intent = Intent(this, AfterHomeActivity::class.java)
-                startActivity(intent)
+                Log.d(TAG, "Hexar 로고 클릭 - 현재 이동 비활성화")
             }
 
             tvHexarHumancare.setOnClickListener {
@@ -266,18 +269,12 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
                 val registResp = api.getRegisteredDevice("Bearer $accessToken")
                 if (!registResp.isSuccessful) {
                     Log.w(TAG, "등록된 기기 조회 실패: http=${registResp.code()}")
-                    withContext(Dispatchers.Main) {
-                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
-                    }
                     return@launch
                 }
                 val registDevice = registResp.body()?.body?.registDevice
                 val deviceId = registDevice?.deviceId
                 if (deviceId == null) {
                     Log.w(TAG, "등록된 기기 없음")
-                    withContext(Dispatchers.Main) {
-                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
-                    }
                     return@launch
                 }
                 Log.d(TAG, "기기 상세 조회 시작: deviceId=$deviceId")
@@ -286,22 +283,101 @@ class BeforeHomeActivity : ComponentActivity(), UserProfileView {
                     deviceId = deviceId
                 )
                 if (deviceResp.isSuccessful) {
-                    val device = deviceResp.body()?.body?.device
-                    val deviceName = device?.name
-                    Log.d(TAG, "기기 이름 조회 성공: $deviceName")
-                    withContext(Dispatchers.Main) {
-                        tvRecentDeviceName.text = deviceName ?: getString(R.string.recent_device_name)
+                    val responseBody = deviceResp.body()
+                    if (responseBody != null && responseBody.code == 200) {
+                        val device = responseBody.body?.device
+                        val deviceName = device?.name
+                        val deviceIdFromDetail = device?.id
+                        Log.d(TAG, "기기 정보 - id=$deviceIdFromDetail, name=$deviceName, uuid=${device?.uuid}")
+                        withContext(Dispatchers.Main) {
+                            if (!deviceName.isNullOrBlank()) {
+                                Log.d(TAG, "서버에서 가져온 기기 이름 표시: $deviceName")
+                                tvRecentDeviceName.text = deviceName
+                            } else {
+                                Log.w(TAG, "서버 응답은 성공했지만 기기 이름이 null이거나 비어있음")
+                                tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                            }
+                            navigateToAfterHomeIfNeeded(deviceIdFromDetail, deviceId)
+                        }
+                    } else {
+                        Log.w(TAG, "서버 응답 코드 오류: code=${responseBody?.code}, message=${responseBody?.message}")
                     }
                 } else {
                     Log.w(TAG, "기기 상세 조회 실패: http=${deviceResp.code()}")
-                    withContext(Dispatchers.Main) {
-                        tvRecentDeviceName.text = getString(R.string.recent_device_name)
-                    }
+                    val errorBody = deviceResp.errorBody()?.string()
+                    Log.w(TAG, "에러 응답 본문: $errorBody")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "기기 이름 조회 중 오류: ${e.message}", e)
+            }
+        }
+    }
+
+    private fun navigateToAfterHomeIfNeeded(deviceIdFromDetail: Int?, registeredDeviceId: Int) {
+        if (hasNavigatedToAfterHome) {
+            Log.d(TAG, "이미 AfterHome으로 이동 완료 - 추가 이동 생략")
+            return
+        }
+        if (deviceIdFromDetail == null) {
+            Log.w(TAG, "기기 상세 정보에 ID가 없음 - AfterHome 이동 생략")
+            return
+        }
+        if (deviceIdFromDetail != registeredDeviceId) {
+            Log.w(TAG, "등록된 기기 ID와 상세 기기 ID가 일치하지 않음 - AfterHome 이동 생략")
+            return
+        }
+        Log.d(TAG, "등록된 기기와 동일한 ID 확인 - AfterHome으로 이동")
+        if (!isDeviceCheckInProgress) {
+            checkDeviceConnectionAndNavigate(registeredDeviceId)
+        } else {
+            Log.d(TAG, "기기 연결 확인 진행 중 - 중복 호출 생략")
+        }
+    }
+
+    private fun checkDeviceConnectionAndNavigate(deviceId: Int) {
+        if (isDeviceCheckInProgress || hasNavigatedToAfterHome) {
+            Log.d(TAG, "기기 확인 또는 네비게이션이 이미 진행 중")
+            return
+        }
+        isDeviceCheckInProgress = true
+        showLoadingOverlay()
+        val tokenManager = SharedPreferencesTokenManager(this)
+        val accessToken = tokenManager.getAccessToken()
+        if (accessToken.isNullOrEmpty()) {
+            Log.w(TAG, "AccessToken 없음 - AfterHome 이동 불가")
+            hideLoadingOverlay()
+            isDeviceCheckInProgress = false
+            return
+        }
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val api = NetworkUtils.getHexarWorkApiService(this@BeforeHomeActivity)
+                val response = api.getDeviceById(
+                    authorization = "Bearer $accessToken",
+                    deviceId = deviceId
+                )
                 withContext(Dispatchers.Main) {
-                    tvRecentDeviceName.text = getString(R.string.recent_device_name)
+                    hideLoadingOverlay()
+                    if (response.isSuccessful && response.body()?.body?.device != null) {
+                        Log.d(TAG, "기기 확인 성공 - AfterHome 이동")
+                        hasNavigatedToAfterHome = true
+                        val intent = Intent(this@BeforeHomeActivity, AfterHomeActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+                        startActivity(intent)
+                        finish()
+                    } else {
+                        Log.w(TAG, "기기 확인 실패 - response.isSuccessful=${response.isSuccessful}")
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    hideLoadingOverlay()
+                    Log.e(TAG, "기기 확인 중 오류: ${e.message}", e)
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    isDeviceCheckInProgress = false
                 }
             }
         }
