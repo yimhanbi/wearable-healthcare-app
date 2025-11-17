@@ -24,12 +24,15 @@ import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.hexarhumancare.hexarwork.BuildConfig
+import com.hexarhumancare.hexarwork.utils.LumbarState
 import com.hexarhumancare.hexarwork.R
 import com.hexarhumancare.hexarwork.controller.AfterHome.AfterHomeController
+import com.hexarhumancare.hexarwork.controller.Loading.LoadingController
 import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataController
 import com.hexarhumancare.hexarwork.controller.UserScreen.HealthDataControllerImpl
 import com.hexarhumancare.hexarwork.controller.UserScreen.UserProfileController
@@ -84,8 +87,14 @@ class AfterHomeActivity : ComponentActivity(),
 	// 허리각도 서버 자동 전송 컨트롤러
 	//private lateinit var healthDataCollector: com.hexarhumancare.hexarwork.controller.Health.HealthDataCollector
 
+	//줍기 각도
+	private var lastPickUpCount: Int = 0
+
 	// 헬스 데이터 관련
 	private var healthReceiver: BroadcastReceiver? = null
+
+	//Loading controller 연결
+	private var loadingController: LoadingController? = null
 
 	// 마지막 수신 데이터 (변화량 계산용)
 	private var lastHeartRate: Int? = null
@@ -1329,33 +1338,69 @@ private fun parseArduinoData(dataString: String) {
 		val inflater = LayoutInflater.from(this)
 		val bannerHost = findViewById<ViewGroup>(R.id.banner_container)
 		val view = inflater.inflate(R.layout.view_warning_banner, bannerHost, false)
+
+
 		view.findViewById<TextView>(R.id.tv_banner_title).setText(titleRes)
 		view.findViewById<TextView>(R.id.tv_banner_subtitle).setText(subRes)
-		view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+		view.layoutParams = ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.WRAP_CONTENT
+		)
+
 		view.elevation = 16f
 		bannerView = view
 		btnBannerConfirm = view.findViewById(R.id.btn_banner_confirm)
+
+
 		btnBannerConfirm?.setOnClickListener {
-			logFallConfirmation()
+
+			loadingController?.cleanup()
+
+			lifecycleScope.launch (Dispatchers.IO) {
+				logFallConfirmation()
+			}
+
 			hideFreeFallBanner()
 		}
 		bannerHost.addView(view)
 		view.bringToFront()
+
 		view.alpha = 0f
 		view.animate().alpha(1f).setDuration(200).start()
+
+
 		isFallBannerVisible = true
 		Log.w(TAG, "경고 배너 표시: ${getString(titleRes)}")
 	}
 
 	private fun hideFreeFallBanner() {
 		if (!isFallBannerVisible) return
-		bannerView?.animate()?.alpha(0f)?.setDuration(150)?.withEndAction {
-			bannerView?.layoutParams = ViewGroup.LayoutParams(0, 0)
-			rootContainer.removeView(bannerView)
-			bannerView = null
-			isFallBannerVisible = false
-		}?.start()
-		Log.d(TAG, "경고 배너 숨김")
+		if(isFinishing || isDestroyed) return
+
+
+		val banner = bannerView ?: return
+		val parent = banner.parent as? ViewGroup
+
+		banner.animate()
+			.alpha(0f)
+			.setDuration(150)
+			.withEndAction {
+			try {
+				if (!isFinishing && !isDestroyed && parent != null) {
+					parent.removeView(banner)
+					parent.requestLayout()
+					parent.invalidate()
+					rootContainer.requestLayout()
+					rootContainer.invalidate()
+				}
+			} catch (e: Exception) {
+				Log.e(TAG, "배너 제거 중 오류", e)
+			} finally {
+				bannerView = null
+				isFallBannerVisible = false
+				Log.d(TAG, "경고 배너 숨김 완료")
+			}
+		}.start()
 	}
 
 	private fun logFallConfirmation() {
@@ -1443,6 +1488,7 @@ private fun parseArduinoData(dataString: String) {
 				accessToken = accessToken,
 				intervalMs = 5000L, // 5초 간격
 				minIntervalMs = 5000L, // 최소 5초 간격
+				getCount = { LumbarState.pickUpCount },
 				onUpdate = { lat, lng ->
 					Log.i(TAG, "위치 업데이트: $lat, $lng")
 				},

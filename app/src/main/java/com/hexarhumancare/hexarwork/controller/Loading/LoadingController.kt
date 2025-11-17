@@ -16,6 +16,8 @@ class LoadingController(private val context: Context) {
     private val TAG = "LoadingController"
     private val handler = Handler(Looper.getMainLooper())
 
+    private var isStopped = false
+
     companion object {
         private const val LOADING_DURATION = 1000L
     }
@@ -33,6 +35,12 @@ class LoadingController(private val context: Context) {
     }
 
     private fun checkAutoLogin() {
+
+        if (isStopped){
+            Log.w(TAG, "checkAutoLogin 중단됨: LoadingController isStopped= true")
+            return
+        }
+
         try {
             val tokenManager = SharedPreferencesTokenManager(context)
             val access = tokenManager.getAccessToken()
@@ -73,7 +81,8 @@ class LoadingController(private val context: Context) {
     }
 
     fun cleanup() {
+        isStopped = true
         handler.removeCallbacksAndMessages(null)
-        Log.d(TAG, "LoadingController 정리 완료")
+        Log.d(TAG, "LoadingController 정리 완료 (isStopped = true)")
     }
 }
