@@ -1,6 +1,7 @@
 package com.hexarhumancare.hexarwork.model.health
 
 import android.util.Log
+import com.hexarhumancare.hexarwork.utils.LumbarState
 
 /**
  * 허리각도 데이터 모델
@@ -55,6 +56,13 @@ data class LumbarAngleData(
                                     "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
                                     "feAngle" -> feAngle = value.toFloatOrNull() ?: 0f
                                     "lbAngle" -> lbAngle = value.toFloatOrNull() ?: 0f
+
+                                    "pickUpCnt" -> {
+                                        val cnt = value.toIntOrNull() ?: 0
+                                        LumbarState.pickUpCount = cnt
+                                        Log.d("LumbarAngleData", "[픽업카운트 파싱] pickUpCnt=$cnt → LumbarState 업데이트")
+                                    }
+
                                     "fall" -> {
                                         val oldFlag = freeFallFlag
                                         freeFallFlag = value.toIntOrNull() ?: 0
@@ -75,11 +83,19 @@ data class LumbarAngleData(
                             if (keyValue.size == 2) {
                                 val key = keyValue[0]
                                 val value = keyValue[1]
-                                
+
                                 when (key) {
                                     "sampleTime" -> sampleTime = value.toLongOrNull() ?: 0L
-                                    "LumbarFEAng" -> feAngle = value.toFloatOrNull() ?: 0f
-                                    "LumbarLBAng" -> lbAngle = value.toFloatOrNull() ?: 0f
+                                    "FeAngle" -> feAngle = value.toFloatOrNull() ?: 0f
+                                    "lbAngle" -> lbAngle = value.toFloatOrNull() ?: 0f
+
+
+                                    "pickUpCnt" -> {
+                                        val cnt = value.toIntOrNull() ?:0
+                                        LumbarState.pickUpCount = cnt
+                                        Log.d("LumbarAngleData", "[픽업 카운트 파싱] pickUpCnt=$cnt → LumbarState 업데이트 완료")
+                                    }
+
                                     "freeFallFlag" -> {
                                         val oldFlag = freeFallFlag
                                         freeFallFlag = value.toIntOrNull() ?: 0
