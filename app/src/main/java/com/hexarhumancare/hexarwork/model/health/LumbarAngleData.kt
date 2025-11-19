@@ -2,6 +2,7 @@ package com.hexarhumancare.hexarwork.model.health
 
 import android.util.Log
 import com.hexarhumancare.hexarwork.utils.LumbarState
+import kotlin.math.pow
 
 /**
  * 허리각도 데이터 모델
@@ -93,6 +94,7 @@ data class LumbarAngleData(
                                     "pickUpCnt" -> {
                                         val cnt = value.toIntOrNull() ?:0
                                         LumbarState.pickUpCount = cnt
+
                                         Log.d("LumbarAngleData", "[픽업 카운트 파싱] pickUpCnt=$cnt → LumbarState 업데이트 완료")
                                     }
 

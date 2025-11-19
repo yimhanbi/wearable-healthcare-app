@@ -35,13 +35,15 @@ class LoadingController(private val context: Context) {
     }
 
     private fun checkAutoLogin() {
-
-        if (isStopped){
+        if (isStopped) {
             Log.w(TAG, "checkAutoLogin 중단됨: LoadingController isStopped= true")
             return
         }
-
         try {
+            // 자동 로그인 비활성화 - 항상 로그인 화면으로 이동
+            Log.d(TAG, "자동 로그인 비활성화 → 로그인 화면으로 이동")
+            navigateToLogin()
+            /* 자동 로그인 로직 (주석 처리)
             val tokenManager = SharedPreferencesTokenManager(context)
             val access = tokenManager.getAccessToken()
             val refresh = tokenManager.getRefreshToken()
@@ -53,6 +55,7 @@ class LoadingController(private val context: Context) {
                 Log.d(TAG, "토큰 없음 → Login 이동")
                 navigateToLogin()
             }
+            */
         } catch (e: Exception) {
             Log.e(TAG, "자동 로그인 체크 실패: ${e.message}", e)
             navigateToLogin()
