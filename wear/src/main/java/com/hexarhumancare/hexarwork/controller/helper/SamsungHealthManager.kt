@@ -71,6 +71,7 @@ class   SamsungHealthManager private constructor(
     private var temperatureTracker: HealthTracker? = null
     private var ppgTracker: HealthTracker? = null
 
+
     private val ppgDataBuffer = mutableListOf<Double>()
 
     /** SDK 연결 */
@@ -262,7 +263,7 @@ class   SamsungHealthManager private constructor(
             return
         }
 
-        timer(period=30000){
+        timer(period=60000){
             if(isConnected){
                 heartRateTracker!!.flush()
             }else{
@@ -413,4 +414,14 @@ class   SamsungHealthManager private constructor(
             override fun onError(error: HealthTracker.TrackerError?) {}
         })
     }
+    fun requestHeartRateOnDemand(){
+        try {
+            Log.w("SamsungHealthManager", "HR On-Demand flush() 요청")
+            heartRateTracker?.flush()
+        } catch (e: Exception) {
+            Log.e ("SamsungHealthManager", "HR On-Demand  HR flush() 실패")
+        }
+    }
+
 }
+

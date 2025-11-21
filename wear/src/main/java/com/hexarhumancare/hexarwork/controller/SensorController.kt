@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.cancel
+import kotlin.math.max
 
 class SensorController(private val context: Context) {
 
@@ -24,6 +25,10 @@ class SensorController(private val context: Context) {
     private val ppgProcessor = PPGProcessor()
     private val wearableDataSender = WearableDataSender(context)
     private var healthManager: SamsungHealthManager? = null
+
+
+    //HR 1분 버퍼
+    private val hrBuffer = mutableListOf<Int>()
     
     // Coroutine scope for asynchronous operations
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
@@ -36,7 +41,7 @@ class SensorController(private val context: Context) {
         override fun run() {
             Log.d("SensorController", "타이머 실행 체크: isTracking=$isTracking, isTimerRunning=$isTimerRunning")
             if (isTracking && isTimerRunning) {
-                Log.d("SensorController", "5초 타이머 실행 - sendAggregatedData 호출")
+//                Log.d("SensorController", "5초 타이머 실행 - sendAggregatedData 호출")
                 sendAggregatedData()
                 // 다음 타이머 예약
                 if (isTracking && isTimerRunning) {
@@ -56,9 +61,26 @@ class SensorController(private val context: Context) {
     private var lastAmbTemp: Float? = null
     private var lastTempUpdateMs: Long = 0L
 
-    // 데이터 수집 시간 제어
+    //샘플 카운터 (1분 간 수집 횟수 체크용)
+    private var hrSampleCount = 0
+    private var ppgSampleCount = 0
+    private var tempSampleCount = 0
+
+
+    //PPG 카운터 (1분당 PPG 콜백 횟수)
+    private var ppgCallbackCount = 0
+
+    //1분 동안 수집된 총 PPG 샘플 개수
+    private var ppgRawSampleCount = 0
+
+
+    //HR 카운터 (1분 동안 HR 콜백 횟수)
+    private var hrCallbackCount = 0
+    private var hrRawSampleCount = 0
+
+    // 데이터 수집 시간 제어(HR,PPG)
     private var lastDataCollectionMs: Long = 0L
-    private val DATA_COLLECTION_INTERVAL_MS: Long = 30000L // 30초
+    private val DATA_COLLECTION_INTERVAL_MS: Long = 60000L // 60초
     
     // 체온 수집 간격 (60초마다)
     private var lastTempCollectionMs: Long = 0L
@@ -67,28 +89,86 @@ class SensorController(private val context: Context) {
     private var isTracking = false
     private var isConnected = false
 
+
+
+    //HR 이동평균 (window) 5,20,60,120
+    private val hrMA5 = MovingWindow(5)
+    private val hrMA20 = MovingWindow(20)
+    private val hrMA60 = MovingWindow(60)
+    private val hrMA120  = MovingWindow(120)
+
+
+    //PPG 이동 평균 (window) 5,20,60,120
+    private val ppgMA5 = MovingWindow(5)
+    private val ppgMA20 = MovingWindow(20)
+    private val ppgMA60 = MovingWindow(60)
+    private val ppgMA120 = MovingWindow(120)
+
+
+
+
+
+
     /** 데이터 수집 시간 체크 (1분마다만 수집) */
     private fun shouldCollectData(): Boolean {
         val now = System.currentTimeMillis()
+
         if (now - lastDataCollectionMs >= DATA_COLLECTION_INTERVAL_MS) {
+
             lastDataCollectionMs = now
-            Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
+
+
+            //HR 평균 계산
+            val hrAvg = if (hrBuffer.isNotEmpty()){
+                hrBuffer.sum() / hrBuffer.size
+            }else{
+                Log.w("SensorController", "1분 동안 HR 입력 업음 > onDemand HR 실행 ")
+                requestOnDemandHR()
+                -1
+            }
+
+            Log.w(
+                "SensorController",
+                "=== [1분 HR 평균] HR_AVG=$hrAvg, HR_Count=${hrBuffer.size} ==="
+            )
+
+            hrBuffer.clear()
+
+//            Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
             // 배터리 절약을 위해 비프음 제거
             // val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
             // toneGen.startTone(ToneGenerator.TONE_CDMA_PIP, 200)
             return true
         }
-        val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
-        Log.d("SensorController", "데이터 수집 스킵: ${remaining}ms 남음 (심박수/호흡수)")
+//        val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
+//        Log.d("SensorController", "데이터 수집 스킵: ${remaining}ms 남음 (심박수/호흡수)")
         return false
     }
-    
-    /** 체온 데이터 수집 시간 체크 (30초마다) */
+
+
+    private fun requestOnDemandHR() {
+        try {
+            healthManager?.requestHeartRateOnDemand()
+            Log.w("SensorController", "onDemand HR 요청 실행")
+        } catch (e: Exception) {
+            Log.e("SensorController", "onDemand HR 요청 실패", e)
+        }
+    }
+
     private fun shouldCollectTemperatureData(): Boolean {
         val now = System.currentTimeMillis()
+
         if (now - lastTempCollectionMs >= TEMP_COLLECTION_INTERVAL_MS) {
             lastTempCollectionMs = now
-            Log.d("SensorController", "체온 데이터 수집 허용: 30초 간격")
+
+
+            Log.w(
+                "SensorController",
+                "=== [1분 온도 요약] Temp=$tempSampleCount 회 ==="
+            )
+
+            tempSampleCount = 0
+
             return true
         }
         val remaining = TEMP_COLLECTION_INTERVAL_MS - (now - lastTempCollectionMs)
@@ -113,8 +193,33 @@ class SensorController(private val context: Context) {
 
             //삼성에서 온거만 사용
             onHeartRateReceived = { hr ->
-                Log.d("SensorController", "onHeartRateReceived=$hr")
+
+                hrCallbackCount++
+                hrRawSampleCount++
+
+
+
+                val ma5 = hrMA5.add(hr.toDouble())
+                val ma20 = hrMA20.add(hr.toDouble())
+                val ma60 = hrMA60.add(hr.toDouble())
+                val ma120 = hrMA120.add(hr.toDouble())
+
+                Log.d("HR-MA",
+                    "HR=$hr | MA5=$ma5 | MA20=$ma20 | MA60=$ma60 | MA120=$ma120"
+                )
+
+                Log.d(
+                    "SensorController",
+                    "[HR] callback= $hrCallbackCount, value=$hr, rawTotal= $hrRawSampleCount"
+                )
+
                 model.updateHeartRate(hr)
+
+
+//                Log.d("SensorController", "onHeartRateReceived=$hr")
+//                model.updateHeartRate(hr)
+
+
                 /*if (shouldCollectData()) {
                     //model.updateHeartRate(hr)
                     Log.d("SensorController", "심박수 데이터 수집: $hr bpm")
@@ -124,10 +229,12 @@ class SensorController(private val context: Context) {
             },
             onAccelerometerReceived = { _, _, _ -> },
             onTemperatureReceived = { objectTemp, ambientTemp ->
-                // 배터리 절약을 위해 체온도 30초 간격으로 수집
-                if (!shouldCollectTemperatureData()) {
-                    Log.d("SensorController", "체온 데이터 스킵: 30초 간격 제어")
-                }
+                tempSampleCount++
+                Log.d("SensorController", "[TEMP] 샘플 수집 obj=$objectTemp amb=$ambientTemp (tempCount=$tempSampleCount)")
+//                // 배터리 절약을 위해 체온도 30초 간격으로 수집
+//                if (!shouldCollectTemperatureData()) {
+//                    Log.d("SensorController", "체온 데이터 스킵: 30초 간격 제어")
+//                }
                 
                 val now = System.currentTimeMillis()
                 val dtSec = ((now - lastTempUpdateMs).coerceAtLeast(1L)).toFloat() / 1000f
@@ -147,13 +254,42 @@ class SensorController(private val context: Context) {
                     "SensorController",
                     "Temp raw obj=$objectTemp amb=$ambientTemp | corrected obj=$correctedObject amb=$correctedAmbient | adjusted obj=$adjustedObject dt=${"%.2f".format(dtSec)}"
                 )
-                // 체온/주변온도는 30초 간격으로 수집
+                // 체온/주변온도는 60초 간격으로 수집
                 model.updateTemperature(adjustedObject, correctedAmbient)
-                Log.d("SensorController", "체온 데이터 수집 (30초 간격): obj=$adjustedObject, amb=$correctedAmbient")
+                Log.d("SensorController", "체온 데이터 수집 (60초 간격): obj=$adjustedObject, amb=$correctedAmbient")
             },
             onPPGReceived = { ppgValues ->
-                Log.d("SensorController", "onPPGReceived count=${ppgValues.size}")
-                handlePPGData(ppgValues) // handlePPGData 내부에서 1분 간격 제어 처리
+
+                ppgCallbackCount++
+                ppgSampleCount++
+                ppgRawSampleCount += ppgValues.size
+
+
+                var ma5 =0.0
+                var ma20 = 0.0
+                var ma60 = 0.0
+                var ma120 = 0.0
+
+                for ( v in ppgValues){
+                    ma5 = ppgMA5.add(v)
+                    ma20 = ppgMA20.add(v)
+                    ma60 = ppgMA60.add(v)
+                    ma120 = ppgMA120.add(v)
+
+                }
+
+                Log.d("PPG-MA",
+                    "PPG MA5=$ma5 | MA20=$ma20 | MA60=$ma60 | MA120=$ma120"
+                )
+
+                //상세 로그 출력
+                Log.d(
+                    "SensorController",
+                    "[PPG] callback = $ppgCallbackCount, 샘플 수집 count=${ppgValues.size}, rawTotal= $ppgRawSampleCount"
+                )
+                handlePPGData(ppgValues)
+//                Log.d("SensorController", "onPPGReceived count=${ppgValues.size}")
+//                handlePPGData(ppgValues) // handlePPGData 내부에서 1분 간격 제어 처리
             },
             onConnectionFailed = {
                 Log.e("SensorController", "SamsungHealth connect failed")
@@ -268,9 +404,30 @@ class SensorController(private val context: Context) {
         healthManager = null
     }
 
+    class MovingWindow(private val size : Int) {
+        private val window = ArrayDeque<Double>()
+        private var sum = 0.0
+
+        fun add(value: Double): Double {
+            sum += value
+            window.addLast(value)
+
+            if (window.size > size ) {
+                val removed = window.removeFirst()
+                sum -= removed
+            }
+
+            return getMean()
+        }
+
+        fun getMean(): Double {
+            return if (window.isEmpty()) 0.0 else sum / window.size
+        }
+    }
+
     companion object {
         // UI 업데이트 간격
-        private const val UI_UPDATE_INTERVAL_MS: Long = 5000L
+        private const val UI_UPDATE_INTERVAL_MS: Long = 60000L
         
         // Calibration factors: adjust as needed per device/environment
         private const val OBJECT_TEMP_OFFSET_C: Float = 1.8f
@@ -282,4 +439,5 @@ class SensorController(private val context: Context) {
         private const val AMB_MAX_DELTA_PER_SEC: Float = 0.5f
         private const val AMB_CALIBRATION: Float = 12.54f
     }
+
 }
