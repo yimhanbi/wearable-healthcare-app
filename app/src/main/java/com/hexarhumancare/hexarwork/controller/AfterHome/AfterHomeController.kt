@@ -1235,13 +1235,13 @@ class AfterHomeController(private val context: Context) {
         lumbarAngle: Int? = null
     ) {
         try {
-            healthController.saveWatchHealthData(
-                heartRate = heartRate ?: currentHealthData.heartRate,
-                respiratoryRate = respiratoryRate ?: currentHealthData.respiratoryRate,
-                bodyTemperature = (bodyTemp ?: currentHealthData.bodyTemp).toDouble(),
-                ambientTemperature = (ambientTemp ?: currentHealthData.ambientTemp).toDouble(),
-                rpe = 1
-            )
+//            healthController.saveWatchHealthData(
+//                heartRate = heartRate ?: currentHealthData.heartRate,
+//                respiratoryRate = respiratoryRate ?: currentHealthData.respiratoryRate,
+//                bodyTemperature = (bodyTemp ?: currentHealthData.bodyTemp).toDouble(),
+//                ambientTemperature = (ambientTemp ?: currentHealthData.ambientTemp).toDouble(),
+//                rpe = null
+//            )
         } catch (e: Exception) {
             Log.e(TAG, "Health 저장 위임 실패", e)
             onApiError?.invoke("데이터 저장 실패: ${e.message}")

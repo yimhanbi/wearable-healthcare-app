@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.controller.UserScreen
 
+import android.util.Log
 import com.hexarhumancare.hexarwork.model.health.HealthModel
 import com.hexarhumancare.hexarwork.model.health.HealthDataRequest
 import com.hexarhumancare.hexarwork.model.health.HealthData
@@ -18,7 +19,7 @@ interface HealthDataController {
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        rpe: Int? = null
+        rpe: Int
     )
     fun loadLatestHealthData()
     fun predictRPE(
@@ -58,7 +59,7 @@ class HealthDataControllerImpl(
         respiratoryRate: Int,
         bodyTemperature: Double,
         ambientTemperature: Double,
-        rpe: Int?
+        rpe: Int
     ) {
         val healthData = HealthDataRequest(
             heart_rate = heartRate,
@@ -67,7 +68,7 @@ class HealthDataControllerImpl(
             ambient_temperature = ambientTemperature,
             rpe = rpe
         )
-        
+        Log.d("HealthDataController", "RPE in HTTP Request (2) = " + rpe.toString())
         
         val accessToken = tokenManager.getAccessToken()
         if (accessToken.isNullOrEmpty()) {
@@ -97,15 +98,15 @@ class HealthDataControllerImpl(
             return
         }
         // In-flight guard: avoid cancelling active upload; skip instead
-        if (job?.isActive == true) {
-            android.util.Log.v(
-                "HealthDataController",
-                "워치 데이터 저장 진행 중 → 신규 요청 스킵, requestId=" + requestId
-            )
-            return
-        }
+//        if (job?.isActive == true) {
+//            android.util.Log.v(
+//                "HealthDataController",
+//                "워치 데이터 저장 진행 중 → 신규 요청 스킵, requestId=" + requestId
+//            )
+//            return
+//        }
         lastWatchSaveAtMs = now
-
+        job?.cancel()
         job = scope.launch {
             try {
                 model.saveHealthData(accessToken, healthData)

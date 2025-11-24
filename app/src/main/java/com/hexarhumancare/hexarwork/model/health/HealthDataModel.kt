@@ -1,5 +1,6 @@
 package com.hexarhumancare.hexarwork.model.health
 
+import android.util.Log
 import com.hexarhumancare.hexarwork.model.api.HexarWorkApiService
 import com.hexarhumancare.hexarwork.model.user.ApiException
 import com.hexarhumancare.hexarwork.model.common.ValidationResult
@@ -35,12 +36,14 @@ class HealthModelImpl(
         healthData: HealthDataRequest
     ): Result<HealthDataResponse> {
         return try {
+            Log.d("HealthDataModel", "RPE in HTTP Request (1) = " + healthData.rpe.toString())
             val response = apiService.saveHealthData("Bearer $accessToken", healthData)
 
             when (response.code()) {
                 200 -> {
                     val body = response.body()
                     if (body != null) {
+                        Log.d("HealthDataModel", "HTTP Response (3)  =" + body.code)
                         Result.success(
                             HealthDataResponse(
                                 code = body.code,

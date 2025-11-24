@@ -54,13 +54,13 @@ class WatchHealthDataManager(
                 Log.i(TAG, "서버 전송 데이터: HR=$validHeartRate, RR=$validRespiratory, OT=$validObjectTemp")
 
                 // 서버 저장 호출
-                healthController.saveWatchHealthData(
-                    heartRate = validHeartRate,
-                    respiratoryRate = validRespiratory,
-                    bodyTemperature = validObjectTemp,
-                    ambientTemperature = validAmbientTemp,
-                    rpe = 1
-                )
+//                healthController.saveWatchHealthData(
+//                    heartRate = validHeartRate,
+//                    respiratoryRate = validRespiratory,
+//                    bodyTemperature = validObjectTemp,
+//                    ambientTemperature = validAmbientTemp,
+//                    rpe = null
+//                )
 
                 Log.i(TAG, "건강 데이터 서버 저장 완료")
 

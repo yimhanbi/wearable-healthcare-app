@@ -658,7 +658,7 @@ class AfterHomeActivity : ComponentActivity(),
 		respiratoryRate: Int,
 		objectTemp: Float,
 		ambientTemp: Float,
-		rpe: Int? = null
+		rpe: Int
 	) {
 		try {
 			// 유효한 데이터가 하나라도 있는지 확인
@@ -674,7 +674,7 @@ class AfterHomeActivity : ComponentActivity(),
 			val validAmbientTemp = if (ambientTemp >= 0f) ambientTemp.toDouble() else 0.0  // Double
 			//val validLumbarAngle = if (lumbarAngle >= 0f) lumbarAngle.toDouble() else 0.0  // Double
 
-			Log.d(TAG, "서버 저장 시도: HR=$validHeartRate, RR=$validRespiratory, OT=$validObjectTemp")
+			Log.d(TAG, "서버 저장 시도: HR=$validHeartRate, RR=$validRespiratory, OT=$validObjectTemp, RPE=$rpe")
 
 			// HealthDataController를 통해 서버 저장
 			if (::healthController.isInitialized) {
