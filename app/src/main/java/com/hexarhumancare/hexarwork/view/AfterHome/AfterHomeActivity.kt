@@ -1084,8 +1084,8 @@ private fun saveAutoCollectedDataToCsv() {
 
 			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 		} else if (severity == Severity.CAUTION) {
-			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
-			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 		} else {
 			tvHeartrateNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
 			findViewById<TextView>(R.id.tv_heartrate_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
@@ -1134,9 +1134,9 @@ private fun saveAutoCollectedDataToCsv() {
 			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, R.color.warn_red_text))
 		} else if (severity == Severity.CAUTION) {
-			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
-			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
-			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
+			findViewById<TextView>(R.id.tv_respiratory_count_label).setTextColor(ContextCompat.getColor(this, android.R.color.white))
 		} else {
 			tvRespiratoryNumber.setTextColor(ContextCompat.getColor(this, android.R.color.white))
 			findViewById<TextView>(R.id.tv_respiratory_unit).setTextColor(ContextCompat.getColor(this, android.R.color.white))
@@ -1196,9 +1196,9 @@ private fun saveAutoCollectedDataToCsv() {
                     } catch (_: Exception) {}
 				}
 				severity == Severity.CAUTION -> {
-					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.cardiac_caution_orange_border)
-					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
-					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, android.R.color.holo_orange_light))
+					containerTemperature.background = ContextCompat.getDrawable(this, R.drawable.card_white_border_light_gray)
+					tvTemperatureValue.setTextColor(ContextCompat.getColor(this, R.color.text_black))
+					tvTemperatureAmbient.setTextColor(ContextCompat.getColor(this, R.color.text_mid_gray))
 
                     try {
                         findViewById<TextView>(R.id.tv_temperature_ambient).setCompoundDrawables(null, null, null, null)
@@ -1494,6 +1494,8 @@ private fun parseArduinoData(dataString: String) {
 				},
 				onServerSaveSuccess = { lat, lng ->
 					Log.d(TAG, "위치 서버 저장 완료: $lat, $lng")
+					arduinoController.sendToArduino("1000")
+					LumbarState.pickUpCount = 0
 				},
 				onServerSaveError = { error ->
 					Log.e(TAG, "위치 서버 저장 실패: $error")

@@ -148,14 +148,14 @@ object NotificationHelper {
                 )
             }
             Severity.CAUTION -> {
-                val titleRes = if (temp >= 39.0) R.string.banner_temp_high_title else R.string.banner_temp_low_title
-                val messageRes = if (temp >= 39.0) R.string.banner_temp_high_sub else R.string.banner_temp_low_sub
-                showCautionNotification(
-                    context = context,
-                    title = context.getString(titleRes),
-                    message = context.getString(messageRes),
-                    notificationId = NOTIFICATION_ID_TEMPERATURE
-                )
+////                val titleRes = if (temp >= 39.0) R.string.banner_temp_high_title else R.string.banner_temp_low_title
+////                val messageRes = if (temp >= 39.0) R.string.banner_temp_high_sub else R.string.banner_temp_low_sub
+////                showCautionNotification(
+////                    context = context,
+////                    title = context.getString(titleRes),
+////                    message = context.getString(messageRes),
+////                    notificationId = NOTIFICATION_ID_TEMPERATURE
+//                )
             }
             Severity.NORMAL -> {
                 // 정상 범위는 알림 표시 안 함
