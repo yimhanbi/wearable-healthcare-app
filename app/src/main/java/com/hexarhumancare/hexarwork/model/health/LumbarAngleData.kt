@@ -92,8 +92,10 @@ data class LumbarAngleData(
 
 
                                     "pickUpCnt" -> {
-                                        val cnt = value.toIntOrNull() ?:0
-                                        LumbarState.pickUpCount = cnt
+                                        val cnt = value.toIntOrNull(2) ?:0
+                                        if(cnt > 0){
+                                            LumbarState.pickUpCount = cnt
+                                        }
 
                                         Log.d("LumbarAngleData", "[픽업 카운트 파싱] pickUpCnt=$cnt → LumbarState 업데이트 완료")
                                     }
