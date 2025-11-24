@@ -985,7 +985,7 @@ private fun saveAutoCollectedDataToCsv() {
 	}
 
 	/**
-	 * RPE 예측 후 건강 데이터 저장 (자동 모드 - 비활성화)
+	 * RPE 예측 후 건강 데이터 저장 (자동 모드 )
 	 */
 	private fun predictAndSaveHealthData(
 		heartRate: Int,
@@ -1689,14 +1689,8 @@ private fun parseArduinoData(dataString: String) {
 			
 			Log.d(TAG, "[RPE_DEBUG] 서버 응답: predicted_rpe=$predictedRPE, confidence=$confidence")
 
-			// 서버 스케일(0-10)을 UI 스케일(1-3)로 변환
-			// 0-2 → 1 (안정), 3-4 → 2 (보통), 5-10 → 3 (강함)
-			val finalRpe = when {
-				predictedRPE in 0..2 -> 1  // 안정
-				predictedRPE in 3..4 -> 2  // 보통
-				predictedRPE in 5..10 -> 3 // 강함
-				else -> 1  // 기본값 (안정)
-			}
+			// 서버 스케일(0-2)을 UI 스케일(1-3)로 변환: 서버 값 + 1
+			val finalRpe = (predictedRPE + 1).coerceIn(1, 3)
 
 			// UI에 RPE 결과 표시
 			setActivityStrengthText(finalRpe)
