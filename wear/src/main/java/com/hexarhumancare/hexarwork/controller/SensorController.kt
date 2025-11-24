@@ -29,7 +29,7 @@ class SensorController(private val context: Context) {
 
     //HR 1분 버퍼
     private val hrBuffer = mutableListOf<Int>()
-    
+
     // Coroutine scope for asynchronous operations
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
@@ -81,7 +81,7 @@ class SensorController(private val context: Context) {
     // 데이터 수집 시간 제어(HR,PPG)
     private var lastDataCollectionMs: Long = 0L
     private val DATA_COLLECTION_INTERVAL_MS: Long = 60000L // 60초
-    
+
     // 체온 수집 간격 (60초마다)
     private var lastTempCollectionMs: Long = 0L
     private val TEMP_COLLECTION_INTERVAL_MS: Long = 60000L // 60초
@@ -112,7 +112,6 @@ class SensorController(private val context: Context) {
     /** 데이터 수집 시간 체크 (1분마다만 수집) */
     private fun shouldCollectData(): Boolean {
         val now = System.currentTimeMillis()
-
         if (now - lastDataCollectionMs >= DATA_COLLECTION_INTERVAL_MS) {
 
             lastDataCollectionMs = now
@@ -132,7 +131,12 @@ class SensorController(private val context: Context) {
                 "=== [1분 HR 평균] HR_AVG=$hrAvg, HR_Count=${hrBuffer.size} ==="
             )
 
+            if(hrAvg > 0){
+                sendHeartRateToServer(hrAvg)
+            }
+
             hrBuffer.clear()
+            lastDataCollectionMs = now
 
 //            Log.d("SensorController", "데이터 수집 허용: 1분 간격 (심박수/호흡수)")
             // 배터리 절약을 위해 비프음 제거
@@ -143,6 +147,10 @@ class SensorController(private val context: Context) {
 //        val remaining = DATA_COLLECTION_INTERVAL_MS - (now - lastDataCollectionMs)
 //        Log.d("SensorController", "데이터 수집 스킵: ${remaining}ms 남음 (심박수/호흡수)")
         return false
+    }
+
+    private fun sendHeartRateToServer(avgHr: Int){
+        Log.i ("SensorController","서버로 전송 > HR=$avgHr")
     }
 
 
@@ -181,18 +189,21 @@ class SensorController(private val context: Context) {
         if (isTracking) return
 
         Log.d("SensorController", "startTracking() invoked")
-        
+
         // 5초 간격 UI 업데이트 타이머 시작 (연결 전에 미리 시작)
         // 체온/주변온도는 실시간 수집, 심박수/호흡수는 1분 간격 수집
         isTimerRunning = true
         Log.d("SensorController", "타이머 시작: isTimerRunning=$isTimerRunning")
         handler.post(uiUpdateRunnable)
-        
+
         healthManager = SamsungHealthManager.getInstance(
             context,
 
             //삼성에서 온거만 사용
             onHeartRateReceived = { hr ->
+
+
+                hrBuffer.add(hr)
 
                 hrCallbackCount++
                 hrRawSampleCount++
@@ -235,7 +246,7 @@ class SensorController(private val context: Context) {
 //                if (!shouldCollectTemperatureData()) {
 //                    Log.d("SensorController", "체온 데이터 스킵: 30초 간격 제어")
 //                }
-                
+
                 val now = System.currentTimeMillis()
                 val dtSec = ((now - lastTempUpdateMs).coerceAtLeast(1L)).toFloat() / 1000f
                 var obj=objectTemp
@@ -310,25 +321,23 @@ class SensorController(private val context: Context) {
         if (ppgValues.isEmpty()) return
 
         Log.d("SensorController", "PPG 데이터 비동기 처리 시작: ${ppgValues.size}")
-        if(shouldCollectData()){
-            // 비동기로 PPG 데이터 처리 실행
-            coroutineScope.launch {
-                try {
-                    processPPGDataAsync(ppgValues)
-                } catch (e: Exception) {
-                    Log.e("SensorController", "PPG 데이터 처리 중 오류 발생", e)
-                }
+
+        coroutineScope.launch {
+            try {
+                processPPGDataAsync(ppgValues)
+            } catch (e: Exception) {
+                Log.e("SensorController", "PPG 데이터 처리 중 오류 발생", e)
             }
         }
 
     }
-    
+
     /** PPG 데이터 비동기 처리 내부 함수 */
     private suspend fun processPPGDataAsync(ppgValues: List<Double>) = withContext(Dispatchers.IO) {
         // 호흡수 계산 (다중 방법론 기반 고급 알고리즘, 1분 간격 제어 적용)
         if (ppgValues.size >= 1500) { // 최소 10초~20초 분량 권장
             val (_, rr) = ppgProcessor.processAndCalculateRespirationRate(ppgValues)
-            
+
             // UI 스레드에서 모델 업데이트
             withContext(Dispatchers.Main) {
                 if (rr in 8..40) {
@@ -375,11 +384,11 @@ class SensorController(private val context: Context) {
     /** 센서 추적 중단 */
     fun stopTracking() {
         if (!isTracking) return
-        
+
         // UI 업데이트 타이머 중단
         isTimerRunning = false
         handler.removeCallbacks(uiUpdateRunnable)
-        
+
         healthManager?.disconnect()
         healthManager = null
         isTracking = false
@@ -428,7 +437,7 @@ class SensorController(private val context: Context) {
     companion object {
         // UI 업데이트 간격
         private const val UI_UPDATE_INTERVAL_MS: Long = 60000L
-        
+
         // Calibration factors: adjust as needed per device/environment
         private const val OBJECT_TEMP_OFFSET_C: Float = 1.8f
         private const val OBJECT_TEMP_SCALE: Float = 1.00f

@@ -7,6 +7,8 @@ import android.util.Log
 import com.samsung.android.service.health.tracking.*
 import com.samsung.android.service.health.tracking.data.*
 import kotlin.concurrent.timer
+import java.util.Timer
+
 
 class   SamsungHealthManager private constructor(
     private val context: Context,
@@ -73,6 +75,8 @@ class   SamsungHealthManager private constructor(
 
 
     private val ppgDataBuffer = mutableListOf<Double>()
+
+    private var hrFlushTimer: Timer? = null
 
     /** SDK 연결 */
     fun connect() {
@@ -248,6 +252,32 @@ class   SamsungHealthManager private constructor(
         } else Log.w(TAG, "SKIN_TEMPERATURE_CONTINUOUS not supported")
     }
 
+
+    private fun startHeartRateFlushTimer() {
+        if (hrFlushTimer != null){
+            Log.w(TAG, "HR flush timer already running")
+            return
+        }
+
+        hrFlushTimer = timer(period = 60000){
+            if(!isConnected || heartRateTracker == null) {
+                Log.w(TAG, "HR flush timer stopped: disconnected or tracker null ")
+                this.cancel()
+                hrFlushTimer = null
+                return@timer
+            }
+
+            try {
+                Log.w(TAG,"[HR] 60초 주기 flush 실행")
+                heartRateTracker?.flush()
+            } catch (e: Exception){
+                Log.e(TAG, "HR flush error: ${e.message}",e)
+                this.cancel()
+                hrFlushTimer = null
+            }
+        }
+    }
+
     /** On-Demand HeartRate */
     private fun setupHeartRateTracker() {
         if (isHeartRateTrackerInitialized) {
@@ -263,21 +293,14 @@ class   SamsungHealthManager private constructor(
             return
         }
 
-        timer(period=60000){
-            if(isConnected){
-                heartRateTracker!!.flush()
-            }else{
-                this.cancel()
-            }
-        }
-        
         heartRateTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
                 Log.d(TAG, "HeartRate onDataReceived 호출됨, 데이터 포인트 수: ${dataPoints.size}")
                 dataPoints.firstOrNull()?.let { dp ->
+
                     val hr = dp.getValue(ValueKey.HeartRateSet.HEART_RATE)
-                    Log.d(TAG, "HR onDataReceived: $hr")
-                    
+                    Log.d(TAG, "[HR] 수신됨 -> $hr bpm")
+
                     // 심박수 유효성 검사
                     if (hr > 0 && hr in 40..200) {
                         Log.i(TAG, "유효한 심박수 데이터: $hr bpm")
@@ -297,6 +320,9 @@ class   SamsungHealthManager private constructor(
         
         isHeartRateTrackerInitialized = true
         Log.d(TAG, "HeartRate 이벤트 리스너 설정 완료")
+
+        startHeartRateFlushTimer()
+
     }
 
     /** Continuous Accelerometer */
@@ -341,15 +367,12 @@ class   SamsungHealthManager private constructor(
             Log.e(TAG, "getHealthTracker(SKIN_TEMPERATURE_CONTINUOUS) failed: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
-        timer(period=60000){
-            if(isConnected){
-                temperatureTracker!!.flush()
-            }else{
-                this.cancel()
-            }
-        }
+
         temperatureTracker?.setEventListener(object : HealthTracker.TrackerEventListener {
             override fun onDataReceived(dataPoints: List<DataPoint?>) {
+                Log.d(TAG, "Temperature onDataReceived 호출됨, 데이터 포인트 수: ${dataPoints.size}")
+
+
                 dataPoints.firstOrNull()?.let { dp ->
                     val objTemp = dp.getValue(ValueKey.SkinTemperatureSet.OBJECT_TEMPERATURE)
                     val ambTemp = dp.getValue(ValueKey.SkinTemperatureSet.AMBIENT_TEMPERATURE)
