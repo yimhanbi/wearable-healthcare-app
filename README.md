@@ -76,18 +76,29 @@ AI 기반 기능을 개발·실증하는 과정에 참여했습니다.
 
 ## 📂 프로젝트 구조(요약)
 
-HexarWork/
-├── app/ # Android 앱
-│ ├── controller/ # 비즈니스 로직
-│ ├── model/ # 데이터 모델 및 API
-│ ├── view/ # 화면 및 UI
-│ └── utils/ # 유틸리티
-│
-└── wear/ # Wear OS 앱
-├── controller/
-├── model/
-└── utils/
 
+```
+HexarWork/
+├── app/                    # 메인 Android 앱
+│   ├── src/main/
+│   │   ├── java/com/hexarhumancare/hexarwork/
+│   │   │   ├── controller/     # 비즈니스 로직 컨트롤러
+│   │   │   ├── model/         # 데이터 모델 및 API 서비스
+│   │   │   ├── view/          # UI Activity 및 View
+│   │   │   └── utils/        # 유틸리티 클래스
+│   │   └── res/              # 리소스 파일
+│   └── build.gradle.kts
+│
+├── wear/                   # Wear OS 워치 앱
+│   ├── src/main/
+│   │   ├── java/com/hexarhumancare/hexarwork/
+│   │   │   ├── controller/   # 센서 컨트롤러 및 서비스
+│   │   │   └── model/        # 센서 데이터 모델
+│   │   └── res/
+│   └── build.gradle.kts
+│
+└── settings.gradle.kts
+```
 
 ---
 
