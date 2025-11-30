@@ -356,6 +356,6 @@ export APP_KEY_PASSWORD=your_key_password
 ## 🔗 관련 문서
 
 - [기기 등록 로직 정리](./기기_등록_로직_정리.md)
-- [사용자 프로필 API 문서]([./Hexarwork-Fire-Department-App/USER_PROFILE_API_README.md](http://211.188.57.171:5000/api-docs/))
+- [사용자 프로필 API 문서](http://211.188.57.171:5000/api-docs/))
 
 
